@@ -1,3 +1,4 @@
+
 package com.sunkku.sistema.kihonsystem.model;
 
 import jakarta.persistence.Column;

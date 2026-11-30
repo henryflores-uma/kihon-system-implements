@@ -1,3 +1,4 @@
+
 package com.sunkku.sistema.kihonsystem.model;
 
 import jakarta.persistence.Column;
@@ -45,10 +46,27 @@ public class DetalleVenta {
     @Column(name = "precio_unitario", nullable = false, columnDefinition = "numeric")
     private BigDecimal precioUnitario;
 
+    // Descuento monetario total aplicado a esta línea.
     @Column(nullable = false, columnDefinition = "numeric")
     @ColumnDefault("0")
     private BigDecimal descuento = BigDecimal.ZERO;
 
+    // Subtotal neto de la línea, después del descuento.
     @Column(nullable = false, columnDefinition = "numeric")
     private BigDecimal subtotal;
+
+    // Identificador de la promoción aplicada.
+    // Se mantiene como Long hasta incorporar el modelo Promocion.
+    @Column(name = "promocion_id")
+    private Long promocionId;
+
+    // Datos históricos de la promoción aplicada.
+    @Column(name = "promocion_nombre")
+    private String promocionNombre;
+
+    @Column(name = "promocion_tipo")
+    private String promocionTipo;
+
+    @Column(name = "promocion_valor", columnDefinition = "numeric")
+    private BigDecimal promocionValor;
 }

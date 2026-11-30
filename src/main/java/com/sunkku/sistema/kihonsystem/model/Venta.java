@@ -1,3 +1,4 @@
+
 package com.sunkku.sistema.kihonsystem.model;
 
 import jakarta.persistence.Column;
@@ -32,8 +33,9 @@ public class Venta {
     @JoinColumn(name = "cliente_id")
     private Cliente cliente;
 
-    @ManyToOne(fetch = FetchType.LAZY, optional = false)
-    @JoinColumn(name = "usuario_id", nullable = false)
+    // Puede ser NULL cuando la compra se realiza desde la web.
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "usuario_id")
     private Usuario usuario;
 
     @CreationTimestamp
@@ -54,6 +56,13 @@ public class Venta {
     private BigDecimal total = BigDecimal.ZERO;
 
     @Column(nullable = false, columnDefinition = "character varying")
-    @ColumnDefault("'COMPLETADA'")
-    private String estado = "COMPLETADA";
+    @ColumnDefault("'PENDIENTE'")
+    private String estado = "PENDIENTE";
+
+    @Column(nullable = false, columnDefinition = "character varying")
+    @ColumnDefault("'ADMIN'")
+    private String origen = "ADMIN";
+
+    @Column(name = "fecha_limite_pago")
+    private LocalDateTime fechaLimitePago;
 }

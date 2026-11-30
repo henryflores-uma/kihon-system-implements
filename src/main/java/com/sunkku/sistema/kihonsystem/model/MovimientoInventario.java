@@ -1,3 +1,4 @@
+
 package com.sunkku.sistema.kihonsystem.model;
 
 import jakarta.persistence.Column;
@@ -9,6 +10,9 @@ import jakarta.persistence.Id;
 import jakarta.persistence.JoinColumn;
 import jakarta.persistence.ManyToOne;
 import jakarta.persistence.Table;
+import jakarta.validation.constraints.Min;
+import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.NotNull;
 import java.time.LocalDateTime;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
@@ -31,18 +35,30 @@ public class MovimientoInventario {
     @JoinColumn(name = "producto_id", nullable = false)
     private Producto producto;
 
-    @ManyToOne(fetch = FetchType.LAZY, optional = false)
-    @JoinColumn(name = "usuario_id", nullable = false)
+    // Puede ser NULL para movimientos WEB o SISTEMA.
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "usuario_id")
     private Usuario usuario;
 
+    // Venta que originó el movimiento, si corresponde.
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "venta_id")
+    private Venta venta;
+
+    @NotBlank(message = "El tipo de movimiento es obligatorio")
     @Column(nullable = false, columnDefinition = "character varying")
     private String tipo;
 
+    @NotNull(message = "La cantidad es obligatoria")
+    @Min(value = 1, message = "La cantidad debe ser mayor que cero")
     @Column(nullable = false)
     private Integer cantidad;
 
     @Column(columnDefinition = "character varying")
     private String motivo;
+
+    @Column(nullable = false, columnDefinition = "character varying")
+    private String origen;
 
     @CreationTimestamp
     @Column(name = "fecha_movimiento", nullable = false, updatable = false)

@@ -85,6 +85,12 @@ public class PagoService {
 
         validarId(ventaId);
 
+        // Verificar que la venta exista.
+        if (!ventaRepository.existsById(ventaId)) {
+            throw new EntityNotFoundException(
+                    "Venta no encontrada");
+        }
+
         List<Pago> pagos = pagoRepository
                 .findByVentaIdAndEstado(ventaId, CONFIRMADO);
 

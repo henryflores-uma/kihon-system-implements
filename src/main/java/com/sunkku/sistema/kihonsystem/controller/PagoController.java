@@ -1,118 +1,170 @@
 
 package com.sunkku.sistema.kihonsystem.controller;
 
+import com.sunkku.sistema.kihonsystem.dto.PagoRequestDTO;
+import com.sunkku.sistema.kihonsystem.dto.PagoResponseDTO;
+
+import com.sunkku.sistema.kihonsystem.model.FormaPago;
 import com.sunkku.sistema.kihonsystem.model.Pago;
+import com.sunkku.sistema.kihonsystem.model.Venta;
+
 import com.sunkku.sistema.kihonsystem.service.PagoService;
 
 import jakarta.persistence.EntityNotFoundException;
-
-import org.springframework.http.ResponseEntity;
-import org.springframework.web.bind.annotation.*;
+import jakarta.validation.Valid;
 
 import java.math.BigDecimal;
 import java.util.List;
+
+import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
+
+import org.springframework.web.bind.annotation.*;
 
 @RestController
 @RequestMapping("/api/pagos")
 public class PagoController {
 
-    private final PagoService pagoService;
+        private final PagoService pagoService;
 
-    public PagoController(PagoService pagoService) {
-        this.pagoService = pagoService;
-    }
+        public PagoController(PagoService pagoService) {
+                this.pagoService = pagoService;
+        }
 
-    // =========================================================
-    // CONSULTAS
-    // =========================================================
+        // =========================================================
+        // CONSULTAS
+        // =========================================================
 
-    // Listar todos los pagos
-    @GetMapping
-    public ResponseEntity<List<Pago>> listarTodas() {
-        return ResponseEntity.ok(pagoService.listarTodas());
-    }
+        // Listar todos los pagos
+        @GetMapping
+        public ResponseEntity<List<PagoResponseDTO>> listarTodas() {
 
-    // Buscar un pago por ID
-    @GetMapping("/{id}")
-    public ResponseEntity<Pago> buscarPorId(
-            @PathVariable Long id) {
+                List<PagoResponseDTO> respuesta = pagoService.listarTodas()
+                                .stream()
+                                .map(this::convertirDTO)
+                                .toList();
 
-        Pago pago = pagoService.buscarPorId(id)
-                .orElseThrow(() -> new EntityNotFoundException("Pago no encontrado"));
+                return ResponseEntity.ok(respuesta);
+        }
 
-        return ResponseEntity.ok(pago);
-    }
+        // Buscar un pago por ID
+        @GetMapping("/{id}")
+        public ResponseEntity<PagoResponseDTO> buscarPorId(
+                        @PathVariable Long id) {
 
-    // Listar pagos asociados a una venta
-    @GetMapping("/venta/{ventaId}")
-    public ResponseEntity<List<Pago>> listarPorVenta(
-            @PathVariable Long ventaId) {
+                Pago pago = pagoService.buscarPorId(id)
+                                .orElseThrow(() -> new EntityNotFoundException(
+                                                "Pago no encontrado"));
 
-        return ResponseEntity.ok(
-                pagoService.listarPorVenta(ventaId));
-    }
+                return ResponseEntity.ok(convertirDTO(pago));
+        }
 
-    // =========================================================
-    // SALDOS
-    // =========================================================
+        // Listar pagos asociados a una venta
+        @GetMapping("/venta/{ventaId}")
+        public ResponseEntity<List<PagoResponseDTO>> listarPorVenta(
+                        @PathVariable Long ventaId) {
 
-    // Consultar total pagado
-    @GetMapping("/venta/{ventaId}/total-pagado")
-    public ResponseEntity<BigDecimal> calcularTotalPagado(
-            @PathVariable Long ventaId) {
+                List<PagoResponseDTO> respuesta = pagoService.listarPorVenta(ventaId)
+                                .stream()
+                                .map(this::convertirDTO)
+                                .toList();
 
-        return ResponseEntity.ok(
-                pagoService.calcularTotalPagado(ventaId));
-    }
+                return ResponseEntity.ok(respuesta);
+        }
 
-    // Consultar saldo pendiente
-    @GetMapping("/venta/{ventaId}/saldo")
-    public ResponseEntity<BigDecimal> calcularSaldoPendiente(
-            @PathVariable Long ventaId) {
+        // =========================================================
+        // SALDOS
+        // =========================================================
 
-        return ResponseEntity.ok(
-                pagoService.calcularSaldoPendiente(ventaId));
-    }
+        // Consultar total pagado
+        @GetMapping("/venta/{ventaId}/total-pagado")
+        public ResponseEntity<BigDecimal> calcularTotalPagado(
+                        @PathVariable Long ventaId) {
 
-    // =========================================================
-    // REGISTRO DE PAGOS Y ABONOS
-    // =========================================================
+                return ResponseEntity.ok(
+                                pagoService.calcularTotalPagado(ventaId));
+        }
 
-    // Registrar un pago pendiente
-    @PostMapping
-    public ResponseEntity<Pago> guardar(
-            @RequestBody Pago pago) {
+        // Consultar saldo pendiente
+        @GetMapping("/venta/{ventaId}/saldo")
+        public ResponseEntity<BigDecimal> calcularSaldoPendiente(
+                        @PathVariable Long ventaId) {
 
-        Pago nuevoPago = pagoService.guardar(pago);
+                return ResponseEntity.ok(
+                                pagoService.calcularSaldoPendiente(ventaId));
+        }
 
-        return ResponseEntity
-                .status(201)
-                .body(nuevoPago);
-    }
+        // =========================================================
+        // REGISTRO DE PAGOS Y ABONOS
+        // =========================================================
 
-    // =========================================================
-    // CONFIRMACIÓN
-    // =========================================================
+        // Registrar un nuevo pago pendiente
+        @PostMapping
+        public ResponseEntity<PagoResponseDTO> guardar(
+                        @Valid @RequestBody PagoRequestDTO solicitud) {
 
-    // Confirmar un pago pendiente
-    @PatchMapping("/{id}/confirmar")
-    public ResponseEntity<Pago> confirmar(
-            @PathVariable Long id) {
+                Venta venta = new Venta();
+                venta.setId(solicitud.ventaId());
 
-        return ResponseEntity.ok(
-                pagoService.confirmar(id));
-    }
+                FormaPago formaPago = new FormaPago();
+                formaPago.setId(solicitud.formaPagoId());
 
-    // =========================================================
-    // ANULACIÓN
-    // =========================================================
+                Pago pago = new Pago();
 
-    // Anular un pago pendiente
-    @PatchMapping("/{id}/anular")
-    public ResponseEntity<Pago> anular(
-            @PathVariable Long id) {
+                pago.setVenta(venta);
+                pago.setFormaPago(formaPago);
+                pago.setMonto(solicitud.monto());
+                pago.setReferencia(solicitud.referencia());
 
-        return ResponseEntity.ok(
-                pagoService.anular(id));
-    }
+                Pago nuevoPago = pagoService.guardar(pago);
+
+                return ResponseEntity
+                                .status(HttpStatus.CREATED)
+                                .body(convertirDTO(nuevoPago));
+        }
+
+        // =========================================================
+        // CONFIRMACIÓN
+        // =========================================================
+
+        // Confirmar un pago pendiente
+        @PatchMapping("/{id}/confirmar")
+        public ResponseEntity<PagoResponseDTO> confirmar(
+                        @PathVariable Long id) {
+
+                Pago confirmado = pagoService.confirmar(id);
+
+                return ResponseEntity.ok(convertirDTO(confirmado));
+        }
+
+        // =========================================================
+        // ANULACIÓN
+        // =========================================================
+
+        // Anular un pago pendiente
+        @PatchMapping("/{id}/anular")
+        public ResponseEntity<PagoResponseDTO> anular(
+                        @PathVariable Long id) {
+
+                Pago anulado = pagoService.anular(id);
+
+                return ResponseEntity.ok(convertirDTO(anulado));
+        }
+
+        // =========================================================
+        // CONVERSIÓN A DTO
+        // =========================================================
+
+        private PagoResponseDTO convertirDTO(Pago pago) {
+
+                return new PagoResponseDTO(
+                                pago.getId(),
+                                pago.getVenta().getId(),
+                                pago.getFormaPago().getId(),
+                                pago.getMonto(),
+                                pago.getFechaPago(),
+                                pago.getReferencia(),
+                                pago.getEstado(),
+                                pago.getFechaConfirmacion());
+        }
 }

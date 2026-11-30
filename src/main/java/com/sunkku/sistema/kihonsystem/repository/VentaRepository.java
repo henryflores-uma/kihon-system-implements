@@ -15,6 +15,10 @@ import java.util.Optional;
 
 public interface VentaRepository extends JpaRepository<Venta, Long> {
 
+        // =========================================================
+        // CONSULTAS GENERALES
+        // =========================================================
+
         // Buscar ventas de un cliente.
         List<Venta> findByClienteIdOrderByFechaVentaDesc(Long clienteId);
 
@@ -34,6 +38,59 @@ public interface VentaRepository extends JpaRepository<Venta, Long> {
                         Long clienteId,
                         String estado);
 
+        // =========================================================
+        // CONSULTAS ADMINISTRATIVAS
+        // =========================================================
+
+        // Listar ventas con comprador y detalles.
+        @Query("""
+                        SELECT DISTINCT v
+                        FROM Venta v
+                        LEFT JOIN FETCH v.cliente c
+                        LEFT JOIN FETCH c.persona p
+                        LEFT JOIN FETCH p.tipoDocumento
+                        LEFT JOIN FETCH v.detalles d
+                        LEFT JOIN FETCH d.producto
+                        LEFT JOIN FETCH d.servicio
+                        ORDER BY v.fechaVenta DESC
+                        """)
+        List<Venta> listarVentasConComprador();
+
+        // Filtrar ventas por estado incluyendo comprador y detalles.
+        @Query("""
+                        SELECT DISTINCT v
+                        FROM Venta v
+                        LEFT JOIN FETCH v.cliente c
+                        LEFT JOIN FETCH c.persona p
+                        LEFT JOIN FETCH p.tipoDocumento
+                        LEFT JOIN FETCH v.detalles d
+                        LEFT JOIN FETCH d.producto
+                        LEFT JOIN FETCH d.servicio
+                        WHERE UPPER(v.estado) = UPPER(:estado)
+                        ORDER BY v.fechaVenta DESC
+                        """)
+        List<Venta> listarVentasPorEstadoConComprador(
+                        @Param("estado") String estado);
+
+        // Buscar una venta con comprador, detalles y artículos.
+        @Query("""
+                        SELECT DISTINCT v
+                        FROM Venta v
+                        LEFT JOIN FETCH v.cliente c
+                        LEFT JOIN FETCH c.persona p
+                        LEFT JOIN FETCH p.tipoDocumento
+                        LEFT JOIN FETCH v.detalles d
+                        LEFT JOIN FETCH d.producto
+                        LEFT JOIN FETCH d.servicio
+                        WHERE v.id = :id
+                        """)
+        Optional<Venta> buscarVentaCompleta(
+                        @Param("id") Long id);
+
+        // =========================================================
+        // CONSULTA ORIGINAL DE DETALLES
+        // =========================================================
+
         // Buscar una venta con sus detalles.
         @Query("""
                         SELECT DISTINCT v
@@ -41,7 +98,12 @@ public interface VentaRepository extends JpaRepository<Venta, Long> {
                         LEFT JOIN FETCH v.detalles
                         WHERE v.id = :id
                         """)
-        Optional<Venta> buscarVentaConDetalles(@Param("id") Long id);
+        Optional<Venta> buscarVentaConDetalles(
+                        @Param("id") Long id);
+
+        // =========================================================
+        // BLOQUEO PESIMISTA
+        // =========================================================
 
         // Buscar una venta aplicando bloqueo pesimista.
         @Lock(LockModeType.PESSIMISTIC_WRITE)
@@ -50,5 +112,6 @@ public interface VentaRepository extends JpaRepository<Venta, Long> {
                         FROM Venta v
                         WHERE v.id = :id
                         """)
-        Optional<Venta> buscarPorIdConBloqueo(@Param("id") Long id);
+        Optional<Venta> buscarPorIdConBloqueo(
+                        @Param("id") Long id);
 }

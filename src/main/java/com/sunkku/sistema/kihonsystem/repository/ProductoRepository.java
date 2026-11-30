@@ -3,6 +3,9 @@ package com.sunkku.sistema.kihonsystem.repository;
 
 import com.sunkku.sistema.kihonsystem.model.Producto;
 
+import jakarta.persistence.LockModeType;
+import org.springframework.data.jpa.repository.Lock;
+
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
@@ -12,56 +15,61 @@ import java.util.Optional;
 
 public interface ProductoRepository extends JpaRepository<Producto, Long> {
 
-    // Validar códigos duplicados
-    boolean existsByCodigoIgnoreCase(String codigo);
+        // Validar códigos duplicados
+        boolean existsByCodigoIgnoreCase(String codigo);
 
-    boolean existsByCodigoIgnoreCaseAndIdNot(String codigo, Long id);
+        boolean existsByCodigoIgnoreCaseAndIdNot(String codigo, Long id);
 
-    // Buscar producto por código
-    Optional<Producto> findByCodigoIgnoreCase(String codigo);
+        // Buscar producto por código
+        Optional<Producto> findByCodigoIgnoreCase(String codigo);
 
-    // Buscar productos por nombre
-    List<Producto> findByNombreContainingIgnoreCase(String nombre);
+        // Buscar productos por nombre
+        List<Producto> findByNombreContainingIgnoreCase(String nombre);
 
-    // Filtrar productos por categoría
-    List<Producto> findByCategoriaId(Long categoriaId);
+        // Buscar y bloquear un producto durante una operación de inventario.
+        @Lock(LockModeType.PESSIMISTIC_WRITE)
+        @Query("SELECT p FROM Producto p WHERE p.id = :id")
+        Optional<Producto> buscarPorIdConBloqueo(@Param("id") Long id);
 
-    // Filtrar productos por estado
-    List<Producto> findByEstadoIgnoreCase(String estado);
+        // Filtrar productos por categoría
+        List<Producto> findByCategoriaId(Long categoriaId);
 
-    // Buscar productos disponibles para la venta
-    List<Producto> findByEstadoIgnoreCaseAndStockActualGreaterThan(
-            String estado,
-            Integer stock);
+        // Filtrar productos por estado
+        List<Producto> findByEstadoIgnoreCase(String estado);
 
-    // Obtener productos con stock bajo
-    @Query("""
-                SELECT p
-                FROM Producto p
-                WHERE p.stockActual <= p.stockMinimo
-            """)
-    List<Producto> findProductosConStockBajo();
+        // Buscar productos disponibles para la venta
+        List<Producto> findByEstadoIgnoreCaseAndStockActualGreaterThan(
+                        String estado,
+                        Integer stock);
 
-    // Contar productos por categoría
-    @Query("""
-                SELECT p.categoria.id, COUNT(p)
-                FROM Producto p
-                GROUP BY p.categoria.id
-            """)
-    List<Object[]> contarProductosPorCategoria();
+        // Obtener productos con stock bajo
+        @Query("""
+                            SELECT p
+                            FROM Producto p
+                            WHERE p.stockActual <= p.stockMinimo
+                        """)
+        List<Producto> findProductosConStockBajo();
 
-    // Buscar productos por categoría y estado
-    List<Producto> findByCategoriaIdAndEstadoIgnoreCase(
-            Long categoriaId,
-            String estado);
+        // Contar productos por categoría
+        @Query("""
+                            SELECT p.categoria.id, COUNT(p)
+                            FROM Producto p
+                            GROUP BY p.categoria.id
+                        """)
+        List<Object[]> contarProductosPorCategoria();
 
-    // Buscar productos por nombre o código
-    @Query("""
-                SELECT p
-                FROM Producto p
-                WHERE LOWER(p.nombre) LIKE LOWER(CONCAT('%', :termino, '%'))
-                   OR LOWER(p.codigo) LIKE LOWER(CONCAT('%', :termino, '%'))
-            """)
-    List<Producto> buscarPorNombreOCodigo(
-            @Param("termino") String termino);
+        // Buscar productos por categoría y estado
+        List<Producto> findByCategoriaIdAndEstadoIgnoreCase(
+                        Long categoriaId,
+                        String estado);
+
+        // Buscar productos por nombre o código
+        @Query("""
+                            SELECT p
+                            FROM Producto p
+                            WHERE LOWER(p.nombre) LIKE LOWER(CONCAT('%', :termino, '%'))
+                               OR LOWER(p.codigo) LIKE LOWER(CONCAT('%', :termino, '%'))
+                        """)
+        List<Producto> buscarPorNombreOCodigo(
+                        @Param("termino") String termino);
 }

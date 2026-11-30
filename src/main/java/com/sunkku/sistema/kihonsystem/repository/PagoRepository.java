@@ -1,4 +1,3 @@
-
 package com.sunkku.sistema.kihonsystem.repository;
 
 import com.sunkku.sistema.kihonsystem.model.Pago;
@@ -16,7 +15,7 @@ public interface PagoRepository extends JpaRepository<Pago, Long> {
     // Buscar pagos según su estado
     List<Pago> findByEstadoOrderByIdDesc(String estado);
 
-    // Buscar pagos pendientes de una venta
+    // Buscar pagos de una venta según su estado
     List<Pago> findByVentaIdAndEstado(Long ventaId, String estado);
 
     // Obtener pagos de una venta y una forma de pago
@@ -27,4 +26,10 @@ public interface PagoRepository extends JpaRepository<Pago, Long> {
 
     // Verificar si existe un pago con determinada referencia
     boolean existsByReferencia(String referencia);
+
+    // Verificar si una venta tiene pagos confirmados
+    boolean existsByVentaIdAndEstado(Long ventaId, String estado);
+
+    // Obtener todos los pagos pendientes de una venta
+    List<Pago> findByVentaIdAndEstadoOrderByIdDesc(Long ventaId, String estado);
 }

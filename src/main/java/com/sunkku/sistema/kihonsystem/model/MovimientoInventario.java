@@ -1,4 +1,3 @@
-
 package com.sunkku.sistema.kihonsystem.model;
 
 import jakarta.persistence.Column;
@@ -50,13 +49,14 @@ public class MovimientoInventario {
     private String tipo;
 
     @NotNull(message = "La cantidad es obligatoria")
-    @Min(value = 1, message = "La cantidad debe ser mayor que cero")
+    @Min(value = 0, message = "La cantidad no puede ser negativa")
     @Column(nullable = false)
     private Integer cantidad;
 
     @Column(columnDefinition = "character varying")
     private String motivo;
 
+    @NotBlank(message = "El origen es obligatorio")
     @Column(nullable = false, columnDefinition = "character varying")
     private String origen;
 

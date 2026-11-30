@@ -1,7 +1,7 @@
 
 package com.sunkku.sistema.kihonsystem.controller;
 
-import com.sunkku.sistema.kihonsystem.dto.PersonaCheckoutDTO;
+import com.sunkku.sistema.kihonsystem.dto.PersonaBusquedaCheckoutDTO;
 import com.sunkku.sistema.kihonsystem.model.Persona;
 import com.sunkku.sistema.kihonsystem.service.PersonaService;
 import com.sunkku.sistema.kihonsystem.service.TipoDocumentoService;
@@ -55,7 +55,7 @@ public class PersonaController {
 
         if (numeroDocumento == null || numeroDocumento.isBlank()) {
             return ResponseEntity.badRequest()
-                    .body("Debe proporcionar un número de documento.");
+                    .body("Ingresa un número de documento.");
         }
 
         var personaEncontrada = personaService.buscarPorDocumento(
@@ -69,10 +69,8 @@ public class PersonaController {
 
         Persona persona = personaEncontrada.get();
 
-        PersonaCheckoutDTO respuesta = new PersonaCheckoutDTO(
-                persona.getId(),
+        PersonaBusquedaCheckoutDTO respuesta = new PersonaBusquedaCheckoutDTO(
                 persona.getTipoDocumento().getId(),
-                persona.getTipoDocumento().getNombre(),
                 persona.getNumeroDocumento(),
                 persona.getNombre(),
                 persona.getApellido(),

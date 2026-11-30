@@ -23,6 +23,7 @@ document.addEventListener("DOMContentLoaded", () => {
   const contadorCarrito = document.querySelector(".carrito-contador");
   const unidadesCarrito = document.getElementById("unidadesCompraProductos");
   const totalCarrito = document.getElementById("totalCompraProductos");
+
   const resumenCarrito = document.querySelector(
     "#compraProductos .compra-resumen"
   );
@@ -33,6 +34,7 @@ document.addEventListener("DOMContentLoaded", () => {
   const seccionParticipantes = document.getElementById(
     "seccionParticipantesCompraProductos"
   );
+
   const contenedorParticipantes = document.getElementById(
     "participantesCompraProductos"
   );
@@ -47,24 +49,31 @@ document.addEventListener("DOMContentLoaded", () => {
   const confirmacionReferencia = document.getElementById(
     "confirmacionReferenciaProductos"
   );
+
   const confirmacionEstado = document.getElementById(
     "confirmacionEstadoProductos"
   );
+
   const confirmacionFechaLimite = document.getElementById(
     "confirmacionFechaLimiteProductos"
   );
+
   const confirmacionTotal = document.getElementById(
     "confirmacionTotalProductos"
   );
+
   const confirmacionAbono = document.getElementById(
     "confirmacionAbonoProductos"
   );
+
   const confirmacionSaldo = document.getElementById(
     "confirmacionSaldoProductos"
   );
+
   const detalleConfirmacion = document.getElementById(
     "detalleBoletaProductos"
   );
+
   const mensajeConfirmacion = document.getElementById(
     "mensajeBoletaProductos"
   );
@@ -84,16 +93,24 @@ document.addEventListener("DOMContentLoaded", () => {
   // =========================================================
 
   const carrito = new Map();
+  const controlesParticipantes = new Map();
 
   const URL_CHECKOUT = "/api/checkout";
+  const URL_TIPOS_DOCUMENTO = "/api/tipos-documento";
+  const URL_BUSCAR_PERSONA = "/api/personas/buscar-documento";
+
+  let tiposDocumento = [];
+  let enviando = false;
+  let pasoActual = 1;
+
+  // Identifica las solicitudes de búsqueda de cada campo.
+  const solicitudesPersona = new WeakMap();
 
   const csrfToken = document.querySelector('meta[name="_csrf"]')?.content;
+
   const csrfHeader = document.querySelector(
     'meta[name="_csrf_header"]'
   )?.content;
-
-  let enviando = false;
-  let pasoActual = 1;
 
   const formatoMoneda = new Intl.NumberFormat("es-PE", {
     style: "currency",
@@ -111,25 +128,14 @@ document.addEventListener("DOMContentLoaded", () => {
 
   function obtenerPrecio(valor) {
     const numero = Number(valor);
-    return Number.isFinite(numero) && numero >= 0 ? numero : 0;
+
+    return Number.isFinite(numero) && numero >= 0
+      ? numero
+      : 0;
   }
 
   function dinero(valor) {
     return formatoMoneda.format(obtenerPrecio(valor));
-  }
-
-  function escaparHTML(valor) {
-    return String(valor ?? "").replace(/[&<>"']/g, caracter => {
-      const entidades = {
-        "&": "&amp;",
-        "<": "&lt;",
-        ">": "&gt;",
-        '"': "&quot;",
-        "'": "&#39;"
-      };
-
-      return entidades[caracter];
-    });
   }
 
   function mostrarError(mensaje) {
@@ -146,35 +152,37 @@ document.addEventListener("DOMContentLoaded", () => {
     errorCheckout.hidden = true;
   }
 
+  function mostrarAviso(mensaje) {
+    window.alert(mensaje);
+  }
+
+  // =========================================================
+  // PASOS DEL CHECKOUT
+  // =========================================================
+
   function mostrarPaso(numero) {
     pasoActual = numero;
 
-    // Paso 1: carrito
     if (listaCarrito) {
       listaCarrito.hidden = numero !== 1;
     }
 
-    // Paso 2: datos y pago
     if (formulario) {
       formulario.hidden = numero !== 2;
     }
 
-    // Resumen: solamente visible en los pasos 1 y 2
     if (resumenCarrito) {
       resumenCarrito.hidden = numero === 3;
     }
 
-    // Paso 3: comprobante
     if (confirmacion) {
       confirmacion.hidden = numero !== 3;
     }
 
-    // Indicador de pasos
     if (paso) {
       paso.textContent = `Paso ${numero} de 3`;
     }
 
-    // Título
     if (titulo) {
       const titulos = {
         1: "Carrito de compras",
@@ -201,93 +209,375 @@ document.addEventListener("DOMContentLoaded", () => {
     }
   }
 
+  // =========================================================
+  // TIPOS DE DOCUMENTO
+  // =========================================================
+
   function obtenerTipoDocumento(id) {
-    return Number(id);
+    return tiposDocumento.find(
+      tipo => Number(tipo.id) === Number(id)
+    );
+  }
+
+  function normalizarNombreTipo(nombre) {
+    return String(nombre ?? "")
+      .normalize("NFD")
+      .replace(/[\u0300-\u036f]/g, "")
+      .trim()
+      .toUpperCase();
+  }
+
+  function poblarSelectDocumento(select) {
+    if (!select) return;
+
+    const valorAnterior = select.value;
+
+    select.replaceChildren();
+
+    const opcionInicial = document.createElement("option");
+    opcionInicial.value = "";
+    opcionInicial.textContent = "Selecciona un documento";
+
+    select.appendChild(opcionInicial);
+
+    tiposDocumento.forEach(tipo => {
+      const opcion = document.createElement("option");
+
+      opcion.value = String(tipo.id);
+      opcion.textContent = tipo.nombre;
+
+      select.appendChild(opcion);
+    });
+
+    if (
+      tiposDocumento.some(
+        tipo => String(tipo.id) === valorAnterior
+      )
+    ) {
+      select.value = valorAnterior;
+    }
+
+    // Habilitar el selector después de cargar los tipos.
+    select.disabled = tiposDocumento.length === 0;
+  }
+
+  async function cargarTiposDocumento() {
+    const respuesta = await fetch(URL_TIPOS_DOCUMENTO, {
+      method: "GET",
+      headers: {
+        Accept: "application/json"
+      },
+      credentials: "same-origin"
+    });
+
+    if (!respuesta.ok) {
+      throw new Error(
+        "No fue posible cargar los tipos de documento."
+      );
+    }
+
+    const datos = await respuesta.json();
+
+    if (!Array.isArray(datos)) {
+      throw new Error(
+        "La respuesta de tipos de documento no es válida."
+      );
+    }
+
+    tiposDocumento = datos
+      .filter(tipo =>
+        tipo &&
+        Number.isInteger(Number(tipo.id)) &&
+        Number(tipo.id) > 0 &&
+        normalizarTexto(tipo.nombre)
+      )
+      .sort((a, b) => Number(a.id) - Number(b.id));
+
+    if (tiposDocumento.length === 0) {
+      throw new Error(
+        "No existen tipos de documento registrados."
+      );
+    }
+
+    poblarSelectDocumento(camposComprador.tipoDocumento);
+
+    controlesParticipantes.forEach(control => {
+      poblarSelectDocumento(control.tipoDocumento);
+    });
+
+    actualizarConfiguracionDocumento(
+      camposComprador.tipoDocumento,
+      camposComprador.numeroDocumento,
+      true
+    );
+
+    controlesParticipantes.forEach(control => {
+      actualizarConfiguracionDocumento(
+        control.tipoDocumento,
+        control.numeroDocumento,
+        true
+      );
+    });
   }
 
   // =========================================================
   // VALIDACIÓN DE DOCUMENTOS
   // =========================================================
 
-  function validarDocumento(tipo, numero) {
+  function validarDocumento(tipoId, numero) {
     const documento = normalizarTexto(numero).toUpperCase();
+    const tipo = obtenerTipoDocumento(tipoId);
 
-    switch (obtenerTipoDocumento(tipo)) {
-      case 1:
-        return /^\d{8}$/.test(documento);
+    if (!tipo || !documento) return false;
 
-      case 2:
-        return /^\d{9,12}$/.test(documento);
+    const nombreTipo = normalizarNombreTipo(tipo.nombre);
 
-      case 3:
-        return /^[A-Z0-9]{6,12}$/.test(documento);
+    if (nombreTipo === "DNI") {
+      return /^\d{8}$/.test(documento);
+    }
 
-      case 4:
-        return /^\d{11}$/.test(documento);
+    if (nombreTipo.includes("EXTRANJERIA")) {
+      return /^\d{9,12}$/.test(documento);
+    }
 
-      default:
-        return false;
+    if (nombreTipo === "PASAPORTE") {
+      return /^[A-Z0-9]{6,12}$/.test(documento);
+    }
+
+    if (nombreTipo === "RUC") {
+      return /^\d{11}$/.test(documento);
+    }
+
+    // Validación genérica para otros tipos de documento.
+    return /^[A-Z0-9-]{4,30}$/.test(documento);
+  }
+
+  function actualizarConfiguracionDocumento(
+    tipoSelect,
+    numeroInput,
+    permitirRuc = true
+  ) {
+    if (!tipoSelect || !numeroInput) return;
+
+    const tipo = obtenerTipoDocumento(tipoSelect.value);
+    const nombreTipo = normalizarNombreTipo(tipo?.nombre);
+
+    numeroInput.maxLength = 30;
+    numeroInput.inputMode = "text";
+    numeroInput.placeholder = "Ingresa tu documento";
+
+    if (nombreTipo === "DNI") {
+      numeroInput.maxLength = 8;
+      numeroInput.inputMode = "numeric";
+      numeroInput.placeholder = "8 dígitos";
+    } else if (nombreTipo.includes("EXTRANJERIA")) {
+      numeroInput.maxLength = 12;
+      numeroInput.inputMode = "numeric";
+      numeroInput.placeholder = "9 a 12 dígitos";
+    } else if (nombreTipo === "PASAPORTE") {
+      numeroInput.maxLength = 12;
+      numeroInput.inputMode = "text";
+      numeroInput.placeholder = "6 a 12 caracteres";
+    } else if (nombreTipo === "RUC" && permitirRuc) {
+      numeroInput.maxLength = 11;
+      numeroInput.inputMode = "numeric";
+      numeroInput.placeholder = "11 dígitos";
+    }
+
+    numeroInput.setCustomValidity("");
+  }
+
+  // =========================================================
+  // BÚSQUEDA DE PERSONAS POR DOCUMENTO
+  // =========================================================
+
+  async function buscarPersonaPorDocumento(
+    tipoSelect,
+    numeroInput,
+    campos
+  ) {
+    const tipoDocumentoId = Number(tipoSelect.value);
+
+    const numeroDocumento = normalizarTexto(
+      numeroInput.value
+    ).toUpperCase();
+
+    if (
+      !tipoDocumentoId ||
+      !validarDocumento(tipoDocumentoId, numeroDocumento)
+    ) {
+      return;
+    }
+
+    const solicitudActual =
+      (solicitudesPersona.get(numeroInput) ?? 0) + 1;
+
+    solicitudesPersona.set(numeroInput, solicitudActual);
+
+    const parametros = new URLSearchParams({
+      tipoDocumentoId: String(tipoDocumentoId),
+      numeroDocumento
+    });
+
+    try {
+      const respuesta = await fetch(
+        `${URL_BUSCAR_PERSONA}?${parametros.toString()}`,
+        {
+          method: "GET",
+          headers: {
+            Accept: "application/json"
+          },
+          credentials: "same-origin"
+        }
+      );
+
+      if (
+        solicitudesPersona.get(numeroInput) !== solicitudActual
+      ) {
+        return;
+      }
+
+      // Si no existe, el usuario podrá completar los datos manualmente.
+      if (respuesta.status === 404) {
+        return;
+      }
+
+      if (!respuesta.ok) {
+        throw new Error(
+          "No fue posible consultar el documento."
+        );
+      }
+
+      const persona = await respuesta.json();
+
+      if (
+        solicitudesPersona.get(numeroInput) !== solicitudActual
+      ) {
+        return;
+      }
+
+      // Evitar completar campos si el usuario modificó el documento.
+      if (
+        Number(tipoSelect.value) !== tipoDocumentoId ||
+        normalizarTexto(numeroInput.value).toUpperCase() !==
+        numeroDocumento
+      ) {
+        return;
+      }
+
+      if (campos.nombre) {
+        campos.nombre.value = persona.nombre ?? "";
+        campos.nombre.setCustomValidity("");
+      }
+
+      if (campos.apellido) {
+        campos.apellido.value = persona.apellido ?? "";
+        campos.apellido.setCustomValidity("");
+      }
+
+      if (campos.fechaNacimiento) {
+        campos.fechaNacimiento.value =
+          persona.fechaNacimiento ?? "";
+
+        campos.fechaNacimiento.setCustomValidity("");
+      }
+
+      if (campos.telefono) {
+        campos.telefono.value = String(
+          persona.telefono ?? ""
+        ).replace(/\D/g, "").slice(0, 15);
+
+        campos.telefono.setCustomValidity("");
+      }
+
+      if (campos.correo) {
+        campos.correo.value = persona.correo ?? "";
+        campos.correo.setCustomValidity("");
+      }
+
+    } catch (error) {
+      console.error("Error al buscar persona:", error);
     }
   }
 
-  function configurarDocumento(tipoSelect, numeroInput, permitirRuc = true) {
+  function configurarDocumento(
+    tipoSelect,
+    numeroInput,
+    permitirRuc = true,
+    camposPersona = {}
+  ) {
     if (!tipoSelect || !numeroInput) return;
 
-    const actualizar = () => {
-      const tipo = Number(tipoSelect.value);
+    tipoSelect.addEventListener("change", () => {
+      // Invalidar una búsqueda anterior.
+      solicitudesPersona.set(
+        numeroInput,
+        (solicitudesPersona.get(numeroInput) ?? 0) + 1
+      );
 
-      numeroInput.value = numeroInput.value.toUpperCase();
-
-      if (tipo === 1) {
-        numeroInput.maxLength = 8;
-        numeroInput.inputMode = "numeric";
-        numeroInput.placeholder = "8 dígitos";
-      } else if (tipo === 2) {
-        numeroInput.maxLength = 12;
-        numeroInput.inputMode = "numeric";
-        numeroInput.placeholder = "9 a 12 dígitos";
-      } else if (tipo === 3) {
-        numeroInput.maxLength = 12;
-        numeroInput.inputMode = "text";
-        numeroInput.placeholder = "6 a 12 caracteres";
-      } else if (tipo === 4 && permitirRuc) {
-        numeroInput.maxLength = 11;
-        numeroInput.inputMode = "numeric";
-        numeroInput.placeholder = "11 dígitos";
-      }
-
-      numeroInput.setCustomValidity("");
-    };
-
-    tipoSelect.addEventListener("change", actualizar);
+      actualizarConfiguracionDocumento(
+        tipoSelect,
+        numeroInput,
+        permitirRuc
+      );
+    });
 
     numeroInput.addEventListener("input", () => {
-      const tipo = Number(tipoSelect.value);
+      const tipo = obtenerTipoDocumento(tipoSelect.value);
+      const nombreTipo = normalizarNombreTipo(tipo?.nombre);
 
-      if (tipo === 3) {
+      // Invalidar búsquedas anteriores cuando cambia el documento.
+      solicitudesPersona.set(
+        numeroInput,
+        (solicitudesPersona.get(numeroInput) ?? 0) + 1
+      );
+
+      if (nombreTipo === "PASAPORTE") {
         numeroInput.value = numeroInput.value
           .toUpperCase()
           .replace(/[^A-Z0-9]/g, "");
-      } else {
+      } else if (
+        nombreTipo === "DNI" ||
+        nombreTipo.includes("EXTRANJERIA") ||
+        nombreTipo === "RUC"
+      ) {
         numeroInput.value = numeroInput.value.replace(/\D/g, "");
+      } else if (tipo) {
+        numeroInput.value = numeroInput.value
+          .toUpperCase()
+          .replace(/[^A-Z0-9-]/g, "");
       }
 
       numeroInput.setCustomValidity("");
     });
 
-    numeroInput.addEventListener("blur", () => {
-      if (!numeroInput.value) return;
+    numeroInput.addEventListener("blur", async () => {
+      const numero = normalizarTexto(numeroInput.value);
 
-      if (!validarDocumento(tipoSelect.value, numeroInput.value)) {
+      if (!numero) return;
+
+      if (!validarDocumento(tipoSelect.value, numero)) {
         numeroInput.setCustomValidity(
           "El número de documento no corresponde al tipo seleccionado."
         );
-      } else {
-        numeroInput.setCustomValidity("");
+
+        return;
       }
+
+      numeroInput.setCustomValidity("");
+
+      await buscarPersonaPorDocumento(
+        tipoSelect,
+        numeroInput,
+        camposPersona
+      );
     });
 
-    actualizar();
+    actualizarConfiguracionDocumento(
+      tipoSelect,
+      numeroInput,
+      permitirRuc
+    );
   }
 
   // =========================================================
@@ -309,7 +599,9 @@ document.addEventListener("DOMContentLoaded", () => {
       input.value = normalizarTexto(input.value);
 
       if (input.value && input.value.length < 2) {
-        input.setCustomValidity("Ingresa al menos 2 caracteres.");
+        input.setCustomValidity(
+          "Ingresa al menos 2 caracteres."
+        );
       } else {
         input.setCustomValidity("");
       }
@@ -325,7 +617,10 @@ document.addEventListener("DOMContentLoaded", () => {
     });
 
     input.addEventListener("blur", () => {
-      if (input.value && (input.value.length < 9 || input.value.length > 15)) {
+      if (
+        input.value &&
+        (input.value.length < 9 || input.value.length > 15)
+      ) {
         input.setCustomValidity(
           "El teléfono debe contener entre 9 y 15 dígitos."
         );
@@ -339,6 +634,7 @@ document.addEventListener("DOMContentLoaded", () => {
     if (!input) return;
 
     const hoy = new Date();
+
     const fechaLocal = new Date(
       hoy.getTime() - hoy.getTimezoneOffset() * 60000
     ).toISOString().slice(0, 10);
@@ -360,7 +656,14 @@ document.addEventListener("DOMContentLoaded", () => {
     configurarDocumento(
       camposComprador.tipoDocumento,
       camposComprador.numeroDocumento,
-      true
+      true,
+      {
+        nombre: camposComprador.nombre,
+        apellido: camposComprador.apellido,
+        fechaNacimiento: camposComprador.fechaNacimiento,
+        telefono: camposComprador.telefono,
+        correo: camposComprador.correo
+      }
     );
 
     configurarCampoTexto(camposComprador.nombre);
@@ -369,6 +672,7 @@ document.addEventListener("DOMContentLoaded", () => {
     configurarFechaNacimiento(camposComprador.fechaNacimiento);
   }
 
+  // Configurar una sola vez los eventos del comprador.
   configurarValidacionesComprador();
 
   // =========================================================
@@ -399,7 +703,10 @@ document.addEventListener("DOMContentLoaded", () => {
       throw new Error("El artículo no tiene información válida.");
     }
 
-    if (tipo === "producto" && (!Number.isInteger(stock) || stock <= 0)) {
+    if (
+      tipo === "producto" &&
+      (!Number.isInteger(stock) || stock <= 0)
+    ) {
       throw new Error("Este producto no tiene stock disponible.");
     }
 
@@ -427,12 +734,18 @@ document.addEventListener("DOMContentLoaded", () => {
         const existente = carrito.get(clave);
 
         if (existente.esServicio) {
-          mostrarAviso("Este servicio ya se encuentra en tu carrito.");
+          mostrarAviso(
+            "Este servicio ya se encuentra en tu carrito."
+          );
+
           return;
         }
 
         if (existente.cantidad >= existente.stock) {
-          mostrarAviso("No puedes superar el stock disponible.");
+          mostrarAviso(
+            "No puedes superar el stock disponible."
+          );
+
           return;
         }
 
@@ -447,17 +760,15 @@ document.addEventListener("DOMContentLoaded", () => {
       if (dialogo && !dialogo.open) {
         dialogo.showModal();
       }
+
     } catch (error) {
       mostrarAviso(error.message);
     }
   }
 
-  function mostrarAviso(mensaje) {
-    window.alert(mensaje);
-  }
-
   function cambiarCantidad(clave, cambio) {
     const item = carrito.get(clave);
+
     if (!item) return;
 
     const nuevaCantidad = item.cantidad + cambio;
@@ -597,6 +908,7 @@ document.addEventListener("DOMContentLoaded", () => {
 
     const legend = document.createElement("legend");
     legend.textContent = `Participante: ${item.nombre}`;
+
     fieldset.appendChild(legend);
 
     const identificador = `${item.tipo}-${item.id}-${indice}`;
@@ -612,7 +924,10 @@ document.addEventListener("DOMContentLoaded", () => {
     radioMismo.value = "mismo";
     radioMismo.checked = true;
 
-    labelMismo.append(radioMismo, document.createTextNode(" Yo recibiré el servicio"));
+    labelMismo.append(
+      radioMismo,
+      document.createTextNode(" Yo recibiré el servicio")
+    );
 
     const labelOtro = document.createElement("label");
     const radioOtro = document.createElement("input");
@@ -621,7 +936,10 @@ document.addEventListener("DOMContentLoaded", () => {
     radioOtro.name = `participante-${identificador}`;
     radioOtro.value = "otro";
 
-    labelOtro.append(radioOtro, document.createTextNode(" Registrar a otra persona"));
+    labelOtro.append(
+      radioOtro,
+      document.createTextNode(" Registrar a otra persona")
+    );
 
     contenedorRadios.append(labelMismo, labelOtro);
     fieldset.appendChild(contenedorRadios);
@@ -632,24 +950,22 @@ document.addEventListener("DOMContentLoaded", () => {
 
     function crearLabel(texto, control) {
       const label = document.createElement("label");
+
       label.append(document.createTextNode(texto));
       label.appendChild(control);
+
       return label;
     }
 
     const tipoDocumento = document.createElement("select");
     tipoDocumento.required = true;
-    tipoDocumento.innerHTML = `
-      <option value="">Selecciona un documento</option>
-      <option value="1">DNI</option>
-      <option value="2">Carné de extranjería</option>
-      <option value="3">Pasaporte</option>
-    `;
+
+    poblarSelectDocumento(tipoDocumento);
 
     const numeroDocumento = document.createElement("input");
     numeroDocumento.type = "text";
     numeroDocumento.required = true;
-    numeroDocumento.maxLength = 12;
+    numeroDocumento.maxLength = 30;
     numeroDocumento.autocomplete = "off";
 
     const nombre = document.createElement("input");
@@ -689,7 +1005,19 @@ document.addEventListener("DOMContentLoaded", () => {
 
     fieldset.appendChild(datosOtro);
 
-    configurarDocumento(tipoDocumento, numeroDocumento, false);
+    configurarDocumento(
+      tipoDocumento,
+      numeroDocumento,
+      true,
+      {
+        nombre,
+        apellido,
+        fechaNacimiento,
+        telefono,
+        correo
+      }
+    );
+
     configurarCampoTexto(nombre);
     configurarCampoTexto(apellido);
     configurarTelefono(telefono);
@@ -710,7 +1038,11 @@ document.addEventListener("DOMContentLoaded", () => {
         campo.disabled = !otro;
       });
 
-      [fechaNacimiento, telefono, correo].forEach(campo => {
+      [
+        fechaNacimiento,
+        telefono,
+        correo
+      ].forEach(campo => {
         campo.disabled = !otro;
       });
 
@@ -728,6 +1060,9 @@ document.addEventListener("DOMContentLoaded", () => {
 
     return {
       fieldset,
+      tipoDocumento,
+      numeroDocumento,
+
       obtenerDatos: () => {
         if (radioMismo.checked) {
           return {
@@ -745,7 +1080,9 @@ document.addEventListener("DOMContentLoaded", () => {
         return {
           mismoComprador: false,
           tipoDocumentoId: Number(tipoDocumento.value),
-          numeroDocumento: normalizarTexto(numeroDocumento.value).toUpperCase(),
+          numeroDocumento: normalizarTexto(
+            numeroDocumento.value
+          ).toUpperCase(),
           nombre: normalizarTexto(nombre.value),
           apellido: normalizarTexto(apellido.value),
           telefono: telefono.value || null,
@@ -756,10 +1093,10 @@ document.addEventListener("DOMContentLoaded", () => {
     };
   }
 
-  const controlesParticipantes = new Map();
-
   function actualizarParticipantes() {
-    if (!contenedorParticipantes || !seccionParticipantes) return;
+    if (!contenedorParticipantes || !seccionParticipantes) {
+      return;
+    }
 
     const clavesActuales = new Set();
 
@@ -767,6 +1104,7 @@ document.addEventListener("DOMContentLoaded", () => {
       if (!item.esServicio) return;
 
       const clave = obtenerClave(item.tipo, item.id);
+
       clavesActuales.add(clave);
 
       if (!controlesParticipantes.has(clave)) {
@@ -789,7 +1127,8 @@ document.addEventListener("DOMContentLoaded", () => {
       contenedorParticipantes.appendChild(control.fieldset);
     });
 
-    seccionParticipantes.hidden = controlesParticipantes.size === 0;
+    seccionParticipantes.hidden =
+      controlesParticipantes.size === 0;
   }
 
   function obtenerParticipantes(item) {
@@ -807,14 +1146,21 @@ document.addEventListener("DOMContentLoaded", () => {
 
   function validarComprador() {
     const tipo = camposComprador.tipoDocumento.value;
-    const numero = normalizarTexto(camposComprador.numeroDocumento.value);
+
+    const numero = normalizarTexto(
+      camposComprador.numeroDocumento.value
+    );
 
     if (!tipo) {
-      throw new Error("Selecciona el tipo de documento del comprador.");
+      throw new Error(
+        "Selecciona el tipo de documento del comprador."
+      );
     }
 
     if (!validarDocumento(tipo, numero)) {
-      throw new Error("El documento del comprador no tiene un formato válido.");
+      throw new Error(
+        "El documento del comprador no tiene un formato válido."
+      );
     }
 
     if (normalizarTexto(camposComprador.nombre.value).length < 2) {
@@ -834,19 +1180,24 @@ document.addEventListener("DOMContentLoaded", () => {
     const telefono = camposComprador.telefono.value;
 
     if (telefono && (telefono.length < 7 || telefono.length > 15)) {
-      throw new Error("El teléfono debe tener entre 7 y 15 dígitos.");
+      throw new Error(
+        "El teléfono debe tener entre 7 y 15 dígitos."
+      );
     }
 
     const fecha = camposComprador.fechaNacimiento.value;
 
     if (fecha) {
       const hoy = new Date();
+
       const fechaLocal = new Date(
         hoy.getTime() - hoy.getTimezoneOffset() * 60000
       ).toISOString().slice(0, 10);
 
       if (fecha > fechaLocal) {
-        throw new Error("La fecha de nacimiento no puede ser futura.");
+        throw new Error(
+          "La fecha de nacimiento no puede ser futura."
+        );
       }
     }
   }
@@ -870,13 +1221,17 @@ document.addEventListener("DOMContentLoaded", () => {
         );
       }
 
-      if (participante.nombre.length < 2 || participante.apellido.length < 2) {
+      if (
+        participante.nombre.length < 2 ||
+        participante.apellido.length < 2
+      ) {
         throw new Error(
           "Completa el nombre y apellido de cada participante."
         );
       }
 
-      const clave = `${participante.tipoDocumentoId}-${participante.numeroDocumento}`;
+      const clave =
+        `${participante.tipoDocumentoId}-${participante.numeroDocumento}`;
 
       if (documentosUsados.has(clave)) {
         throw new Error(
@@ -893,7 +1248,9 @@ document.addEventListener("DOMContentLoaded", () => {
       'input[name="metodoPago"]:checked'
     );
 
-    return seleccionado ? Number(seleccionado.value) : null;
+    return seleccionado
+      ? Number(seleccionado.value)
+      : null;
   }
 
   function validarPago() {
@@ -907,7 +1264,9 @@ document.addEventListener("DOMContentLoaded", () => {
     const total = calcularTotalReferencial();
 
     if (!Number.isFinite(monto) || monto <= 0) {
-      throw new Error("El primer pago debe ser mayor que cero.");
+      throw new Error(
+        "El primer pago debe ser mayor que cero."
+      );
     }
 
     if (monto > total) {
@@ -943,15 +1302,24 @@ document.addEventListener("DOMContentLoaded", () => {
     const pago = validarPago();
 
     const comprador = {
-      tipoDocumentoId: Number(camposComprador.tipoDocumento.value),
+      tipoDocumentoId: Number(
+        camposComprador.tipoDocumento.value
+      ),
       numeroDocumento: normalizarTexto(
         camposComprador.numeroDocumento.value
       ).toUpperCase(),
-      nombre: normalizarTexto(camposComprador.nombre.value),
-      apellido: normalizarTexto(camposComprador.apellido.value),
+      nombre: normalizarTexto(
+        camposComprador.nombre.value
+      ),
+      apellido: normalizarTexto(
+        camposComprador.apellido.value
+      ),
       telefono: camposComprador.telefono.value || null,
-      correo: normalizarTexto(camposComprador.correo.value) || null,
-      fechaNacimiento: camposComprador.fechaNacimiento.value || null
+      correo: normalizarTexto(
+        camposComprador.correo.value
+      ) || null,
+      fechaNacimiento:
+        camposComprador.fechaNacimiento.value || null
     };
 
     const items = Array.from(carrito.values()).map(item => ({
@@ -992,61 +1360,88 @@ document.addEventListener("DOMContentLoaded", () => {
 
   function mostrarConfirmacion(respuesta) {
     if (!respuesta || typeof respuesta !== "object") {
-      throw new Error("La respuesta del servidor no contiene los datos del pedido.");
+      throw new Error(
+        "La respuesta del servidor no contiene los datos del pedido."
+      );
     }
 
     const total = Number(respuesta.total ?? 0);
     const abono = Number(respuesta.montoPago ?? 0);
 
     if (!Number.isFinite(total) || !Number.isFinite(abono)) {
-      throw new Error("El servidor devolvió importes inválidos.");
+      throw new Error(
+        "El servidor devolvió importes inválidos."
+      );
     }
 
     const saldoNoRegistrado = Math.max(0, total - abono);
 
-    confirmacionReferencia.textContent =
-      `Pedido N.º ${respuesta.ventaId}`;
-
-    confirmacionEstado.textContent =
-      respuesta.estadoVenta ?? "PENDIENTE";
-
-    confirmacionFechaLimite.textContent =
-      formatearFecha(respuesta.fechaLimitePago);
-
-    confirmacionTotal.textContent = dinero(total);
-    confirmacionAbono.textContent = dinero(abono);
-    confirmacionSaldo.textContent = dinero(saldoNoRegistrado);
-
-    detalleConfirmacion.replaceChildren();
-
-    if (!Array.isArray(respuesta.detalles) || respuesta.detalles.length === 0) {
-      const fila = document.createElement("tr");
-      const celda = document.createElement("td");
-
-      celda.colSpan = 3;
-      celda.textContent = "No se recibieron detalles del pedido.";
-
-      fila.appendChild(celda);
-      detalleConfirmacion.appendChild(fila);
-    } else {
-      respuesta.detalles.forEach(detalle => {
-        const fila = document.createElement("tr");
-
-        const concepto = document.createElement("td");
-        const cantidad = document.createElement("td");
-        const importe = document.createElement("td");
-
-        concepto.textContent = detalle.nombre ?? "Artículo";
-        cantidad.textContent = detalle.cantidad ?? 0;
-        importe.textContent = dinero(detalle.subtotal ?? 0);
-
-        fila.append(concepto, cantidad, importe);
-        detalleConfirmacion.appendChild(fila);
-      });
+    if (confirmacionReferencia) {
+      confirmacionReferencia.textContent =
+        `Pedido N.º ${respuesta.ventaId}`;
     }
 
-    mensajeConfirmacion.textContent =
-      `Tu pedido se registró correctamente. Estado del pago: ${respuesta.estadoPago ?? "PENDIENTE"}. La academia deberá verificarlo.`;
+    if (confirmacionEstado) {
+      confirmacionEstado.textContent =
+        respuesta.estadoVenta ?? "PENDIENTE";
+    }
+
+    if (confirmacionFechaLimite) {
+      confirmacionFechaLimite.textContent =
+        formatearFecha(respuesta.fechaLimitePago);
+    }
+
+    if (confirmacionTotal) {
+      confirmacionTotal.textContent = dinero(total);
+    }
+
+    if (confirmacionAbono) {
+      confirmacionAbono.textContent = dinero(abono);
+    }
+
+    if (confirmacionSaldo) {
+      confirmacionSaldo.textContent = dinero(saldoNoRegistrado);
+    }
+
+    if (detalleConfirmacion) {
+      detalleConfirmacion.replaceChildren();
+
+      if (
+        !Array.isArray(respuesta.detalles) ||
+        respuesta.detalles.length === 0
+      ) {
+        const fila = document.createElement("tr");
+        const celda = document.createElement("td");
+
+        celda.colSpan = 3;
+        celda.textContent =
+          "No se recibieron detalles del pedido.";
+
+        fila.appendChild(celda);
+        detalleConfirmacion.appendChild(fila);
+
+      } else {
+        respuesta.detalles.forEach(detalle => {
+          const fila = document.createElement("tr");
+
+          const concepto = document.createElement("td");
+          const cantidad = document.createElement("td");
+          const importe = document.createElement("td");
+
+          concepto.textContent = detalle.nombre ?? "Artículo";
+          cantidad.textContent = detalle.cantidad ?? 0;
+          importe.textContent = dinero(detalle.subtotal ?? 0);
+
+          fila.append(concepto, cantidad, importe);
+          detalleConfirmacion.appendChild(fila);
+        });
+      }
+    }
+
+    if (mensajeConfirmacion) {
+      mensajeConfirmacion.textContent =
+        `Tu pedido se registró correctamente. Estado del pago: ${respuesta.estadoPago ?? "PENDIENTE"}. La academia deberá verificarlo.`;
+    }
 
     mostrarPaso(3);
   }
@@ -1072,7 +1467,7 @@ document.addEventListener("DOMContentLoaded", () => {
   async function registrarPedido(solicitud) {
     const headers = {
       "Content-Type": "application/json",
-      "Accept": "application/json"
+      Accept: "application/json"
     };
 
     if (csrfToken && csrfHeader) {
@@ -1126,13 +1521,20 @@ document.addEventListener("DOMContentLoaded", () => {
         throw new Error("Tu carrito está vacío.");
       }
 
-      validarFormularioCompleto();
+      const formularioValido = validarFormularioCompleto();
+
+      if (formularioValido === false) {
+        return;
+      }
 
       const solicitud = construirSolicitud();
 
       enviando = true;
-      botonFinalizar.disabled = true;
-      botonFinalizar.textContent = "Registrando pedido...";
+
+      if (botonFinalizar) {
+        botonFinalizar.disabled = true;
+        botonFinalizar.textContent = "Registrando pedido...";
+      }
 
       const respuesta = await registrarPedido(solicitud);
 
@@ -1142,10 +1544,32 @@ document.addEventListener("DOMContentLoaded", () => {
       actualizarCarrito();
 
       formulario.reset();
-      configurarValidacionesComprador();
+
+      // Invalidar consultas anteriores del comprador.
+      solicitudesPersona.set(
+        camposComprador.numeroDocumento,
+        (solicitudesPersona.get(
+          camposComprador.numeroDocumento
+        ) ?? 0) + 1
+      );
+
+      // Limpiar posibles errores de validación personalizados.
+      formulario.querySelectorAll("input, select").forEach(campo => {
+        campo.setCustomValidity("");
+      });
+
+      // No volver a configurar los eventos: ya están registrados.
+      actualizarConfiguracionDocumento(
+        camposComprador.tipoDocumento,
+        camposComprador.numeroDocumento,
+        true
+      );
 
     } catch (error) {
-      mostrarError(error.message || "Ocurrió un error al registrar el pedido.");
+      mostrarError(
+        error.message ||
+        "Ocurrió un error al registrar el pedido."
+      );
 
       if (formulario && pasoActual === 2) {
         formulario.reportValidity();
@@ -1211,7 +1635,10 @@ document.addEventListener("DOMContentLoaded", () => {
 
   botonContinuar?.addEventListener("click", () => {
     if (carrito.size === 0) {
-      mostrarAviso("Agrega al menos un artículo al carrito.");
+      mostrarAviso(
+        "Agrega al menos un artículo al carrito."
+      );
+
       return;
     }
 
@@ -1246,4 +1673,20 @@ document.addEventListener("DOMContentLoaded", () => {
 
   actualizarCarrito();
   mostrarPaso(1);
+
+  cargarTiposDocumento().catch(error => {
+    console.error(
+      "Error al cargar tipos de documento:",
+      error
+    );
+
+    if (camposComprador.tipoDocumento) {
+      camposComprador.tipoDocumento.disabled = true;
+    }
+
+    mostrarError(
+      "No fue posible cargar los tipos de documento. Recarga la página."
+    );
+  });
+
 });

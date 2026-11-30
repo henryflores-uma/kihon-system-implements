@@ -5658,7 +5658,7 @@ img {
 }
 
 /* ==========================================
-   CHECKOUT DE SERVICIOS Y PRODUCTOS
+   VENTANA PRINCIPAL DEL CHECKOUT
    ========================================== */
 .compra-servicio {
   position: fixed;
@@ -5776,9 +5776,6 @@ img {
 }
 
 /* ==========================================
-   PARTICIPANTES
-   ========================================== */
-/* ==========================================
    RESUMEN DE COMPRA
    ========================================== */
 .compra-resumen {
@@ -5853,7 +5850,7 @@ img {
 }
 
 /* ==========================================
-   ACCIONES
+   ACCIONES DEL CHECKOUT
    ========================================== */
 .compra-acciones {
   display: flex;
@@ -5881,12 +5878,15 @@ img {
 }
 
 /* ==========================================
-   CARRITO DE PRODUCTOS
+   VENTANA DEL CARRITO DE PRODUCTOS
    ========================================== */
 .compra-productos {
   width: min(980px, 100% - 2rem);
 }
 
+/* ==========================================
+   LISTADO DE PRODUCTOS
+   ========================================== */
 .carrito-lista {
   display: grid;
   gap: 0.75rem;
@@ -5894,6 +5894,9 @@ img {
   list-style: none;
 }
 
+/* ==========================================
+   ELEMENTO DEL CARRITO
+   ========================================== */
 .carrito-item {
   display: grid;
   grid-template-columns: 68px minmax(0, 1fr) auto;
@@ -5905,6 +5908,9 @@ img {
   background: #1B1B1B;
 }
 
+/* ==========================================
+   IMAGEN DEL PRODUCTO
+   ========================================== */
 .carrito-foto {
   display: grid;
   place-items: center;
@@ -5925,6 +5931,9 @@ img {
   object-fit: cover;
 }
 
+/* ==========================================
+   INFORMACIÓN DEL PRODUCTO
+   ========================================== */
 .carrito-item-datos h3 {
   margin: 0;
   font-size: 1rem;
@@ -5936,6 +5945,9 @@ img {
   font-size: 0.85rem;
 }
 
+/* ==========================================
+   CONTROL DE CANTIDAD
+   ========================================== */
 .carrito-cantidad {
   display: inline-flex;
   align-items: center;
@@ -5950,6 +5962,9 @@ img {
   color: #FFFFFF;
 }
 
+/* ==========================================
+   IMPORTE Y ELIMINACIÓN
+   ========================================== */
 .carrito-item-importe {
   display: grid;
   justify-items: end;
@@ -5966,124 +5981,7 @@ img {
 }
 
 /* ==========================================
-   BOLETA DE CONFIRMACIÓN
-   ========================================== */
-.boleta-compra {
-  padding: clamp(1rem, 4vw, 2rem);
-}
-
-.boleta-papel {
-  padding: clamp(1rem, 4vw, 2rem);
-  border: 1px solid #dedbd4;
-  border-top: 5px solid #FF2400;
-  border-radius: 12px;
-  background: #fbfaf7;
-  color: #181818;
-}
-
-.boleta-cabecera,
-.boleta-marca,
-.boleta-total {
-  display: flex;
-  align-items: center;
-  gap: 0.9rem;
-}
-
-.boleta-cabecera,
-.boleta-total {
-  justify-content: space-between;
-}
-
-.boleta-cabecera {
-  flex-wrap: wrap;
-  padding-bottom: 1.15rem;
-  border-bottom: 1px solid #ddd9d0;
-}
-.boleta-cabecera p {
-  margin: 0.25rem 0 0;
-  color: #555;
-}
-
-.boleta-marca img {
-  object-fit: contain;
-}
-
-.boleta-documento span {
-  display: inline-block;
-  margin-top: 0.45rem;
-  padding: 0.25rem 0.5rem;
-  border-radius: 4px;
-  background: #fff0b6;
-  color: #543b00;
-  font-size: 0.8rem;
-  font-weight: 700;
-}
-
-.boleta-datos {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(165px, 100%), 1fr));
-  gap: 0.85rem 1rem;
-  margin: 1.15rem 0;
-}
-.boleta-datos dt {
-  color: #555;
-  font-size: 0.8rem;
-}
-.boleta-datos dd {
-  margin: 0;
-  overflow-wrap: anywhere;
-}
-
-.boleta-tabla {
-  overflow-x: auto;
-}
-.boleta-tabla table {
-  width: 100%;
-  border-collapse: collapse;
-}
-.boleta-tabla th,
-.boleta-tabla td {
-  padding: 0.65rem 0.45rem;
-  border-bottom: 1px solid #ddd9d0;
-  text-align: right;
-}
-.boleta-tabla :is(th, td):first-child {
-  text-align: left;
-  overflow-wrap: anywhere;
-}
-.boleta-tabla :is(th, td):not(:first-child) {
-  white-space: nowrap;
-}
-.boleta-tabla th {
-  background: #ece9e2;
-  font-size: 0.82rem;
-}
-
-.boleta-total {
-  margin: 1rem 0 0;
-  font-size: 1.1rem;
-  font-weight: 800;
-}
-.boleta-total dd {
-  margin: 0;
-  overflow-wrap: anywhere;
-}
-
-.boleta-mensaje:not(:empty) {
-  margin: 0.85rem 0 0;
-  color: #FFD700;
-  overflow-wrap: anywhere;
-}
-
-/* ==========================================
-   IMPRESIÓN
-   ========================================== */
-.boleta-impresion {
-  display: none;
-}
-
-/* ==========================================
-   FORMULARIO DE PARTICIPANTES
+   SECCIÓN DE PARTICIPANTES
    ========================================== */
 .compra-participantes {
   display: grid;
@@ -6101,7 +5999,12 @@ img {
   line-height: 1.6;
 }
 
+/* ==========================================
+   FORMULARIO DE CADA PARTICIPANTE
+   ========================================== */
 .participante-servicio {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
   min-width: 0;
   margin: 0;
   padding: 1rem;
@@ -6213,11 +6116,11 @@ img {
 /* ==========================================
    ESTADOS DE VALIDACIÓN
    ========================================== */
-.compra-servicio input:invalid:not(:placeholder-shown):not(:focus),
+.compra-servicio input:invalid:not([type=radio]):not([type=checkbox]):not(:placeholder-shown):not(:focus),
 .compra-servicio select:invalid:not(:focus) {
   border-color: #FF2400;
 }
-.compra-servicio input:valid:not(:placeholder-shown),
+.compra-servicio input:valid:not([type=radio]):not([type=checkbox]):not(:placeholder-shown),
 .compra-servicio select:valid {
   border-color: #477a55;
 }
@@ -6254,42 +6157,142 @@ img {
 }
 
 /* ==========================================
-   RESPONSIVE DE PARTICIPANTES
+   BOLETA DE CONFIRMACIÓN
    ========================================== */
-@media (max-width: 400px) {
-  .datos-otro-participante {
-    grid-template-columns: 1fr;
-  }
-  .participante-servicio {
-    padding: 0.75rem;
-  }
+.boleta-compra {
+  padding: clamp(1rem, 4vw, 2rem);
 }
+
+.boleta-papel {
+  padding: clamp(1rem, 4vw, 2rem);
+  border: 1px solid #dedbd4;
+  border-top: 5px solid #FF2400;
+  border-radius: 12px;
+  background: #fbfaf7;
+  color: #181818;
+}
+
 /* ==========================================
-   RESPONSIVE
+   ENCABEZADO DE LA BOLETA
    ========================================== */
-@media (max-width: 670px) {
-  .compra-contenido {
-    grid-template-columns: 1fr;
-  }
+.boleta-cabecera,
+.boleta-marca,
+.boleta-total {
+  display: flex;
+  align-items: center;
+  gap: 0.9rem;
 }
-@media (max-width: 400px) {
-  .compra-campos {
-    grid-template-columns: 1fr;
-  }
-  .compra-acciones > button {
-    width: 100%;
-  }
-  .carrito-item {
-    grid-template-columns: 48px minmax(0, 1fr);
-  }
-  .carrito-item-importe {
-    grid-column: 2;
-    grid-template-columns: 1fr auto;
-    justify-items: start;
-  }
+
+.boleta-cabecera,
+.boleta-total {
+  justify-content: space-between;
 }
+
+.boleta-cabecera {
+  flex-wrap: wrap;
+  padding-bottom: 1.15rem;
+  border-bottom: 1px solid #ddd9d0;
+}
+.boleta-cabecera p {
+  margin: 0.25rem 0 0;
+  color: #555;
+}
+
+.boleta-marca img {
+  object-fit: contain;
+}
+
 /* ==========================================
-   ESTILOS PARA IMPRESIÓN
+   TIPO DE DOCUMENTO
+   ========================================== */
+.boleta-documento span {
+  display: inline-block;
+  margin-top: 0.45rem;
+  padding: 0.25rem 0.5rem;
+  border-radius: 4px;
+  background: #fff0b6;
+  color: #543b00;
+  font-size: 0.8rem;
+  font-weight: 700;
+}
+
+/* ==========================================
+   DATOS DE LA COMPRA
+   ========================================== */
+.boleta-datos {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(165px, 100%), 1fr));
+  gap: 0.85rem 1rem;
+  margin: 1.15rem 0;
+}
+.boleta-datos dt {
+  color: #555;
+  font-size: 0.8rem;
+}
+.boleta-datos dd {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+/* ==========================================
+   TABLA DE DETALLES
+   ========================================== */
+.boleta-tabla {
+  overflow-x: auto;
+}
+.boleta-tabla table {
+  width: 100%;
+  border-collapse: collapse;
+}
+.boleta-tabla th,
+.boleta-tabla td {
+  padding: 0.65rem 0.45rem;
+  border-bottom: 1px solid #ddd9d0;
+  text-align: right;
+}
+.boleta-tabla :is(th, td):first-child {
+  text-align: left;
+  overflow-wrap: anywhere;
+}
+.boleta-tabla :is(th, td):not(:first-child) {
+  white-space: nowrap;
+}
+.boleta-tabla th {
+  background: #ece9e2;
+  font-size: 0.82rem;
+}
+
+/* ==========================================
+   TOTAL DE LA BOLETA
+   ========================================== */
+.boleta-total {
+  margin: 1rem 0 0;
+  font-size: 1.1rem;
+  font-weight: 800;
+}
+.boleta-total dd {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+/* ==========================================
+   MENSAJE DEL COMPROBANTE
+   ========================================== */
+.boleta-mensaje:not(:empty) {
+  margin: 0.85rem 0 0;
+  color: #FFD700;
+  overflow-wrap: anywhere;
+}
+
+/* ==========================================
+   CONTENEDOR DE IMPRESIÓN
+   ========================================== */
+.boleta-impresion {
+  display: none;
+}
+
+/* ==========================================
+   REGLAS DE IMPRESIÓN
    ========================================== */
 @media print {
   body:has(> .boleta-impresion) {
@@ -6310,6 +6313,39 @@ img {
   }
   .boleta-impresion tr {
     break-inside: avoid;
+  }
+}
+/* ==========================================
+   TABLETS Y PANTALLAS MEDIANAS
+   ========================================== */
+@media (max-width: 670px) {
+  .compra-contenido {
+    grid-template-columns: 1fr;
+  }
+}
+/* ==========================================
+   CELULARES
+   ========================================== */
+@media (max-width: 400px) {
+  .compra-campos {
+    grid-template-columns: 1fr;
+  }
+  .compra-acciones > button {
+    width: 100%;
+  }
+  .carrito-item {
+    grid-template-columns: 48px minmax(0, 1fr);
+  }
+  .carrito-item-importe {
+    grid-column: 2;
+    grid-template-columns: 1fr auto;
+    justify-items: start;
+  }
+  .datos-otro-participante {
+    grid-template-columns: 1fr;
+  }
+  .participante-servicio {
+    padding: 0.75rem;
   }
 }
 /* ==========================================

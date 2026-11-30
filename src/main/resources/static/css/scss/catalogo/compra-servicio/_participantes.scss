@@ -1,0 +1,210 @@
+/* ==========================================
+   SECCIÓN DE PARTICIPANTES
+   ========================================== */
+
+.compra-participantes {
+    display: grid;
+    gap: 1rem;
+    min-width: 0;
+
+    >h3 {
+        margin: 0;
+        color: $color-yellow;
+        font-size: 1.15rem;
+    }
+
+    >p {
+        margin: 0;
+        color: $color-text-secondary;
+        line-height: 1.6;
+    }
+}
+
+/* ==========================================
+   FORMULARIO DE CADA PARTICIPANTE
+   ========================================== */
+
+.participante-servicio {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    min-width: 0;
+    margin: 0;
+    padding: 1rem;
+    border: 1px solid $color-border;
+    border-radius: 12px;
+    background: $color-surface;
+
+    legend {
+        float: none;
+        width: auto;
+        margin-bottom: .85rem;
+        padding: 0 .4rem;
+        color: $color-yellow;
+        font-size: 1rem;
+        font-weight: 700;
+    }
+}
+
+/* ==========================================
+   OPCIONES DEL PARTICIPANTE
+   ========================================== */
+
+.participante-opciones {
+    display: grid;
+    gap: .75rem;
+    margin-bottom: 1rem;
+
+    label {
+        display: flex;
+        align-items: center;
+        gap: .65rem;
+        padding: .75rem;
+        border: 1px solid $color-border;
+        border-radius: 8px;
+        background: $color-background;
+        color: $color-white;
+        font-size: .9rem;
+        cursor: pointer;
+
+        &:has(:checked) {
+            border-color: $color-yellow;
+            background: #292719;
+        }
+    }
+
+    input {
+        flex: 0 0 auto;
+        width: 17px;
+        height: 17px;
+        margin: 0;
+        accent-color: $color-yellow;
+    }
+}
+
+/* ==========================================
+   DATOS DE OTRA PERSONA
+   ========================================== */
+
+.datos-otro-participante {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 1rem;
+    padding-top: 1rem;
+    border-top: 1px solid $color-border;
+
+    &[hidden] {
+        display: none;
+    }
+
+    label {
+        display: grid;
+        align-content: start;
+        gap: .4rem;
+        min-width: 0;
+        color: $color-text-secondary;
+        font-size: .88rem;
+        font-weight: 600;
+    }
+}
+
+/* ==========================================
+   SELECTS E INPUTS DEL CHECKOUT
+   ========================================== */
+
+.compra-servicio {
+
+    select,
+    input:not([type="radio"]):not([type="checkbox"]) {
+        width: 100%;
+        min-width: 0;
+        min-height: 44px;
+        padding: .6rem .75rem;
+        border: 1px solid #555;
+        border-radius: 8px;
+        background-color: $color-surface;
+        color: $color-white;
+        color-scheme: dark;
+        font: inherit;
+        transition:
+            border-color .2s ease,
+            box-shadow .2s ease;
+
+        &:focus {
+            border-color: $color-yellow;
+            outline: none;
+        }
+
+        &:disabled {
+            opacity: .5;
+            cursor: not-allowed;
+            background-color: #151515;
+        }
+
+        &::placeholder {
+            color: #aaa;
+        }
+    }
+
+    input[type="radio"] {
+        accent-color: $color-yellow;
+    }
+}
+
+/* ==========================================
+   ESTADOS DE VALIDACIÓN
+   ========================================== */
+
+.compra-servicio {
+
+    input:invalid:not([type="radio"]):not([type="checkbox"]):not(:placeholder-shown):not(:focus),
+    select:invalid:not(:focus) {
+        border-color: $color-red;
+    }
+
+    input:valid:not([type="radio"]):not([type="checkbox"]):not(:placeholder-shown),
+    select:valid {
+        border-color: #477a55;
+    }
+}
+
+/* ==========================================
+   MENSAJES DE ERROR DEL CHECKOUT
+   ========================================== */
+
+#errorCheckoutProductos {
+    margin-top: 1rem;
+    padding: .85rem 1rem;
+    border: 1px solid $color-red;
+    border-left: 4px solid $color-red;
+    border-radius: 8px;
+    background: #2b1715;
+    color: #ffaaa0;
+    font-size: .9rem;
+    line-height: 1.5;
+
+    &[hidden] {
+        display: none;
+    }
+}
+
+/* ==========================================
+   ESTADOS DE BOTONES
+   ========================================== */
+
+.compra-servicio {
+    button {
+        transition:
+            background-color .2s ease,
+            border-color .2s ease,
+            opacity .2s ease,
+            transform .2s ease;
+
+        &:not(:disabled):hover {
+            filter: brightness(1.12);
+        }
+
+        &:not(:disabled):active {
+            transform: scale(.98);
+        }
+    }
+}

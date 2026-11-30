@@ -1,0 +1,189 @@
+/* ==========================================
+   BOLETA DE CONFIRMACIÓN
+   ========================================== */
+
+.boleta-compra {
+    padding: clamp(1rem, 4vw, 2rem);
+}
+
+.boleta-papel {
+    padding: clamp(1rem, 4vw, 2rem);
+    border: 1px solid #dedbd4;
+    border-top: 5px solid $color-red;
+    border-radius: 12px;
+    background: #fbfaf7;
+    color: #181818;
+}
+
+/* ==========================================
+   ENCABEZADO DE LA BOLETA
+   ========================================== */
+
+.boleta-cabecera,
+.boleta-marca,
+.boleta-total {
+    display: flex;
+    align-items: center;
+    gap: .9rem;
+}
+
+.boleta-cabecera,
+.boleta-total {
+    justify-content: space-between;
+}
+
+.boleta-cabecera {
+    flex-wrap: wrap;
+    padding-bottom: 1.15rem;
+    border-bottom: 1px solid #ddd9d0;
+
+    p {
+        margin: .25rem 0 0;
+        color: #555;
+    }
+}
+
+.boleta-marca {
+    img {
+        object-fit: contain;
+    }
+}
+
+/* ==========================================
+   TIPO DE DOCUMENTO
+   ========================================== */
+
+.boleta-documento {
+    span {
+        display: inline-block;
+        margin-top: .45rem;
+        padding: .25rem .5rem;
+        border-radius: 4px;
+        background: #fff0b6;
+        color: #543b00;
+        font-size: .8rem;
+        font-weight: 700;
+    }
+}
+
+/* ==========================================
+   DATOS DE LA COMPRA
+   ========================================== */
+
+.boleta-datos {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(165px, 100%), 1fr));
+    gap: .85rem 1rem;
+    margin: 1.15rem 0;
+
+    dt {
+        color: #555;
+        font-size: .8rem;
+    }
+
+    dd {
+        margin: 0;
+        overflow-wrap: anywhere;
+    }
+}
+
+/* ==========================================
+   TABLA DE DETALLES
+   ========================================== */
+
+.boleta-tabla {
+    overflow-x: auto;
+
+    table {
+        width: 100%;
+        border-collapse: collapse;
+    }
+
+    th,
+    td {
+        padding: .65rem .45rem;
+        border-bottom: 1px solid #ddd9d0;
+        text-align: right;
+    }
+
+    :is(th, td):first-child {
+        text-align: left;
+        overflow-wrap: anywhere;
+    }
+
+    :is(th, td):not(:first-child) {
+        white-space: nowrap;
+    }
+
+    th {
+        background: #ece9e2;
+        font-size: .82rem;
+    }
+}
+
+/* ==========================================
+   TOTAL DE LA BOLETA
+   ========================================== */
+
+.boleta-total {
+    margin: 1rem 0 0;
+    font-size: 1.1rem;
+    font-weight: 800;
+
+    dd {
+        margin: 0;
+        overflow-wrap: anywhere;
+    }
+}
+
+/* ==========================================
+   MENSAJE DEL COMPROBANTE
+   ========================================== */
+
+.boleta-mensaje {
+    &:not(:empty) {
+        margin: .85rem 0 0;
+        color: $color-yellow;
+        overflow-wrap: anywhere;
+    }
+}
+
+/* ==========================================
+   CONTENEDOR DE IMPRESIÓN
+   ========================================== */
+
+.boleta-impresion {
+    display: none;
+}
+
+/* ==========================================
+   REGLAS DE IMPRESIÓN
+   ========================================== */
+
+@media print {
+    body {
+        &:has(> .boleta-impresion) {
+            background: #fff;
+            overflow: visible;
+
+            > :not(.boleta-impresion) {
+                display: none;
+            }
+        }
+    }
+
+    .boleta-impresion {
+        display: block;
+        padding: 0;
+        border: 0;
+        background: #fff;
+
+        .boleta-tabla {
+            overflow: visible;
+        }
+
+        tr {
+            break-inside: avoid;
+        }
+    }
+}

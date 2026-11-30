@@ -23,6 +23,9 @@ document.addEventListener("DOMContentLoaded", () => {
   const contadorCarrito = document.querySelector(".carrito-contador");
   const unidadesCarrito = document.getElementById("unidadesCompraProductos");
   const totalCarrito = document.getElementById("totalCompraProductos");
+  const resumenCarrito = document.querySelector(
+    "#compraProductos .compra-resumen"
+  );
 
   const paso = document.getElementById("pasoCompraProductos");
   const titulo = document.getElementById("tituloCompraProductos");
@@ -143,22 +146,32 @@ document.addEventListener("DOMContentLoaded", () => {
   function mostrarPaso(numero) {
     pasoActual = numero;
 
+    // Paso 1: carrito
     if (listaCarrito) {
       listaCarrito.hidden = numero !== 1;
     }
 
+    // Paso 2: datos y pago
     if (formulario) {
       formulario.hidden = numero !== 2;
     }
 
+    // Resumen: solamente visible en los pasos 1 y 2
+    if (resumenCarrito) {
+      resumenCarrito.hidden = numero === 3;
+    }
+
+    // Paso 3: comprobante
     if (confirmacion) {
       confirmacion.hidden = numero !== 3;
     }
 
+    // Indicador de pasos
     if (paso) {
       paso.textContent = `Paso ${numero} de 3`;
     }
 
+    // Título
     if (titulo) {
       const titulos = {
         1: "Carrito de compras",
@@ -176,9 +189,12 @@ document.addEventListener("DOMContentLoaded", () => {
     }
 
     if (numero === 3) {
-      botonFinalizar.disabled = true;
+      if (botonFinalizar) {
+        botonFinalizar.disabled = true;
+      }
     } else if (!enviando && botonFinalizar) {
       botonFinalizar.disabled = false;
+      botonFinalizar.textContent = "Registrar pedido";
     }
   }
 

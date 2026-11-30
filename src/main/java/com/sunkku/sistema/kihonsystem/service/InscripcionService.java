@@ -21,7 +21,6 @@ public class InscripcionService {
 
     private static final String PENDIENTE = "PENDIENTE";
     private static final String CONFIRMADA = "CONFIRMADA";
-    private static final String VENCIDA = "VENCIDA";
     private static final String CANCELADA = "CANCELADA";
 
     private final InscripcionRepository inscripcionRepository;
@@ -97,13 +96,13 @@ public class InscripcionService {
 
         validarId(detalleVentaId);
         validarId(personaId);
+        validarObservaciones(observaciones);
 
         DetalleVenta detalleVenta = detalleVentaRepository
                 .findById(detalleVentaId)
                 .orElseThrow(() -> new IllegalArgumentException(
                         "El detalle de venta indicado no existe"));
 
-        // Verificar que el detalle corresponda a un servicio.
         if (detalleVenta.getServicio() == null
                 || detalleVenta.getProducto() != null) {
 
@@ -123,12 +122,14 @@ public class InscripcionService {
                     "Solo se pueden inscribir participantes en ventas pendientes");
         }
 
-        if (venta.getFechaLimitePago() == null) {
+        LocalDateTime fechaLimite = venta.getFechaLimitePago();
+
+        if (fechaLimite == null) {
             throw new IllegalStateException(
                     "La venta no tiene una fecha límite de pago");
         }
 
-        if (!venta.getFechaLimitePago().isAfter(LocalDateTime.now())) {
+        if (!fechaLimite.isAfter(LocalDateTime.now())) {
             throw new IllegalArgumentException(
                     "El plazo de pago de esta venta ya venció");
         }
@@ -137,24 +138,19 @@ public class InscripcionService {
                 .orElseThrow(() -> new IllegalArgumentException(
                         "La persona que deseas inscribir no existe"));
 
-        // Evitar inscripciones duplicadas.
-        if (inscripcionRepository
-                .existsByDetalleVentaIdAndPersonaId(
-                        detalleVentaId,
-                        personaId)) {
+        if (inscripcionRepository.existsByDetalleVentaIdAndPersonaId(
+                detalleVentaId, personaId)) {
 
             throw new IllegalArgumentException(
                     "Esta persona ya está inscrita en este detalle de venta");
         }
-
-        validarObservaciones(observaciones);
 
         Inscripcion inscripcion = new Inscripcion();
 
         inscripcion.setDetalleVenta(detalleVenta);
         inscripcion.setPersona(persona);
         inscripcion.setEstado(PENDIENTE);
-        inscripcion.setFechaLimitePago(venta.getFechaLimitePago());
+        inscripcion.setFechaLimitePago(fechaLimite);
 
         if (observaciones != null && !observaciones.isBlank()) {
             inscripcion.setObservaciones(observaciones.trim());
@@ -174,9 +170,25 @@ public class InscripcionService {
                     "Solo se pueden confirmar inscripciones pendientes");
         }
 
-        if (!inscripcion.getFechaLimitePago().isAfter(LocalDateTime.now())) {
+        LocalDateTime fechaLimite = inscripcion.getFechaLimitePago();
+
+        if (fechaLimite == null) {
+            throw new IllegalStateException(
+                    "La inscripción no tiene una fecha límite de pago");
+        }
+
+        LocalDateTime ahora = LocalDateTime.now();
+
+        if (!fechaLimite.isAfter(ahora)) {
             throw new IllegalArgumentException(
                     "No se puede confirmar una inscripción cuyo plazo ya venció");
+        }
+
+        if (inscripcion.getDetalleVenta() == null
+                || inscripcion.getDetalleVenta().getVenta() == null) {
+
+            throw new IllegalStateException(
+                    "La inscripción no tiene una venta asociada");
         }
 
         Venta venta = inscripcion.getDetalleVenta().getVenta();
@@ -187,7 +199,7 @@ public class InscripcionService {
         }
 
         inscripcion.setEstado(CONFIRMADA);
-        inscripcion.setFechaConfirmacion(LocalDateTime.now());
+        inscripcion.setFechaConfirmacion(ahora);
 
         return inscripcionRepository.save(inscripcion);
     }
@@ -213,26 +225,6 @@ public class InscripcionService {
         }
 
         return inscripcionRepository.save(inscripcion);
-    }
-
-    // VENCER INSCRIPCIONES PENDIENTES
-    @Transactional
-    public int vencerPendientes() {
-
-        LocalDateTime ahora = LocalDateTime.now();
-
-        List<Inscripcion> vencidas = inscripcionRepository
-                .findByEstadoAndFechaLimitePagoLessThanEqual(
-                        PENDIENTE,
-                        ahora);
-
-        for (Inscripcion inscripcion : vencidas) {
-            inscripcion.setEstado(VENCIDA);
-        }
-
-        inscripcionRepository.saveAll(vencidas);
-
-        return vencidas.size();
     }
 
     // VALIDAR IDENTIFICADORES

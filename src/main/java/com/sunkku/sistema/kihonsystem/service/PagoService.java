@@ -1,9 +1,12 @@
 
 package com.sunkku.sistema.kihonsystem.service;
 
+import com.sunkku.sistema.kihonsystem.model.DetalleVenta;
 import com.sunkku.sistema.kihonsystem.model.FormaPago;
+import com.sunkku.sistema.kihonsystem.model.Inscripcion;
 import com.sunkku.sistema.kihonsystem.model.Pago;
 import com.sunkku.sistema.kihonsystem.model.Venta;
+
 import com.sunkku.sistema.kihonsystem.repository.PagoRepository;
 import com.sunkku.sistema.kihonsystem.repository.VentaRepository;
 
@@ -25,32 +28,38 @@ public class PagoService {
     private static final String CONFIRMADO = "CONFIRMADO";
     private static final String ANULADO = "ANULADO";
     private static final String COMPLETADA = "COMPLETADA";
+    private static final String VENCIDA = "VENCIDA";
+    private static final String CANCELADA = "CANCELADA";
 
     private final PagoRepository pagoRepository;
     private final VentaRepository ventaRepository;
     private final FormaPagoService formaPagoService;
+    private final InscripcionService inscripcionService;
+    private final MovimientoInventarioService movimientoInventarioService;
 
     public PagoService(
             PagoRepository pagoRepository,
             VentaRepository ventaRepository,
-            FormaPagoService formaPagoService) {
+            FormaPagoService formaPagoService,
+            InscripcionService inscripcionService,
+            MovimientoInventarioService movimientoInventarioService) {
 
         this.pagoRepository = pagoRepository;
         this.ventaRepository = ventaRepository;
         this.formaPagoService = formaPagoService;
+        this.inscripcionService = inscripcionService;
+        this.movimientoInventarioService = movimientoInventarioService;
     }
 
     // =========================================================
     // LISTADOS Y CONSULTAS
     // =========================================================
 
-    // Listar todos los pagos
     @Transactional(readOnly = true)
     public List<Pago> listarTodas() {
         return pagoRepository.findAll();
     }
 
-    // Buscar un pago por ID
     @Transactional(readOnly = true)
     public Optional<Pago> buscarPorId(Long id) {
 
@@ -59,7 +68,6 @@ public class PagoService {
         return pagoRepository.findById(id);
     }
 
-    // Buscar todos los pagos de una venta
     @Transactional(readOnly = true)
     public List<Pago> listarPorVenta(Long ventaId) {
 
@@ -72,7 +80,6 @@ public class PagoService {
     // CÁLCULO DE PAGOS Y SALDOS
     // =========================================================
 
-    // Calcular el total de pagos confirmados de una venta
     @Transactional(readOnly = true)
     public BigDecimal calcularTotalPagado(Long ventaId) {
 
@@ -96,14 +103,14 @@ public class PagoService {
         return totalPagado.setScale(2, RoundingMode.HALF_UP);
     }
 
-    // Calcular el saldo pendiente de una venta
     @Transactional(readOnly = true)
     public BigDecimal calcularSaldoPendiente(Long ventaId) {
 
         validarId(ventaId);
 
         Venta venta = ventaRepository.findById(ventaId)
-                .orElseThrow(() -> new EntityNotFoundException("Venta no encontrada"));
+                .orElseThrow(() -> new EntityNotFoundException(
+                        "Venta no encontrada"));
 
         if (venta.getTotal() == null
                 || venta.getTotal().compareTo(BigDecimal.ZERO) < 0) {
@@ -120,11 +127,40 @@ public class PagoService {
                 .setScale(2, RoundingMode.HALF_UP);
     }
 
+    /**
+     * Calcula los importes que ya están comprometidos.
+     *
+     * Incluye pagos PENDIENTES y CONFIRMADOS.
+     * Excluye pagos ANULADOS.
+     */
+    private BigDecimal calcularTotalComprometido(Long ventaId) {
+
+        List<Pago> pagos = pagoRepository
+                .findByVentaIdOrderByIdDesc(ventaId);
+
+        BigDecimal total = BigDecimal.ZERO;
+
+        for (Pago pago : pagos) {
+
+            if (CONFIRMADO.equals(pago.getEstado())
+                    || PENDIENTE.equals(pago.getEstado())) {
+
+                if (pago.getMonto() == null) {
+                    throw new IllegalStateException(
+                            "Se encontró un pago sin monto");
+                }
+
+                total = total.add(pago.getMonto());
+            }
+        }
+
+        return total.setScale(2, RoundingMode.HALF_UP);
+    }
+
     // =========================================================
     // REGISTRAR PAGOS Y ABONOS
     // =========================================================
 
-    // Registrar un nuevo pago o abono
     @Transactional
     public Pago guardar(Pago pago) {
 
@@ -149,27 +185,32 @@ public class PagoService {
                     "Debe seleccionar una forma de pago");
         }
 
-        // Bloquear la venta para evitar operaciones concurrentes
+        // Bloquear la venta para evitar operaciones concurrentes.
         Venta venta = ventaRepository.buscarPorIdConBloqueo(
-                pago.getVenta().getId()).orElseThrow(() -> new EntityNotFoundException("Venta no encontrada"));
+                pago.getVenta().getId())
+                .orElseThrow(() -> new EntityNotFoundException(
+                        "Venta no encontrada"));
 
         validarVentaPendiente(venta);
 
-        // Verificar que la forma de pago esté activa
+        // Verificar que la forma de pago esté activa.
         FormaPago formaPago = formaPagoService.buscarActivaPorId(
                 pago.getFormaPago().getId());
 
-        // Calcular el saldo disponible
-        BigDecimal saldo = calcularSaldoPendiente(venta.getId());
+        // Calcular el importe ya comprometido.
+        BigDecimal totalComprometido = calcularTotalComprometido(venta.getId());
+
+        BigDecimal saldo = venta.getTotal()
+                .subtract(totalComprometido);
 
         if (saldo.compareTo(BigDecimal.ZERO) <= 0) {
             throw new IllegalStateException(
-                    "La venta ya se encuentra completamente pagada");
+                    "La venta ya tiene comprometido el importe total");
         }
 
         if (pago.getMonto().compareTo(saldo) > 0) {
             throw new IllegalArgumentException(
-                    "El pago supera el saldo pendiente: " + saldo);
+                    "El pago supera el saldo disponible: " + saldo);
         }
 
         pago.setVenta(venta);
@@ -185,14 +226,15 @@ public class PagoService {
     // CONFIRMAR PAGOS
     // =========================================================
 
-    // Confirmar un pago o abono
     @Transactional
     public Pago confirmar(Long pagoId) {
 
         validarId(pagoId);
 
+        // Obtener inicialmente el pago para conocer su venta.
         Pago pagoExistente = pagoRepository.findById(pagoId)
-                .orElseThrow(() -> new EntityNotFoundException("Pago no encontrado"));
+                .orElseThrow(() -> new EntityNotFoundException(
+                        "Pago no encontrado"));
 
         if (pagoExistente.getVenta() == null
                 || pagoExistente.getVenta().getId() == null) {
@@ -201,13 +243,16 @@ public class PagoService {
                     "El pago no tiene una venta asociada");
         }
 
-        // Bloquear la venta antes de confirmar el pago
+        // Bloquear primero la venta.
         Venta venta = ventaRepository.buscarPorIdConBloqueo(
-                pagoExistente.getVenta().getId()).orElseThrow(() -> new EntityNotFoundException("Venta no encontrada"));
+                pagoExistente.getVenta().getId())
+                .orElseThrow(() -> new EntityNotFoundException(
+                        "Venta no encontrada"));
 
-        // Volver a obtener el pago dentro de la transacción
+        // Volver a obtener el pago dentro de la transacción.
         Pago pago = pagoRepository.findById(pagoId)
-                .orElseThrow(() -> new EntityNotFoundException("Pago no encontrado"));
+                .orElseThrow(() -> new EntityNotFoundException(
+                        "Pago no encontrado"));
 
         if (!PENDIENTE.equals(pago.getEstado())) {
             throw new IllegalStateException(
@@ -225,7 +270,25 @@ public class PagoService {
                     "El pago supera el saldo pendiente");
         }
 
-        // Registrar confirmación
+        BigDecimal nuevoTotalPagado = totalPagado.add(pago.getMonto());
+
+        boolean completaVenta = nuevoTotalPagado.compareTo(venta.getTotal()) == 0;
+
+        Venta ventaConDetalles = null;
+
+        // Si el pago completa la venta, validar primero
+        // que las inscripciones sigan vigentes.
+        if (completaVenta) {
+
+            ventaConDetalles = ventaRepository
+                    .buscarVentaConDetalles(venta.getId())
+                    .orElseThrow(() -> new EntityNotFoundException(
+                            "No se encontraron los detalles de la venta"));
+
+            validarInscripcionesVenta(ventaConDetalles);
+        }
+
+        // Registrar la confirmación del pago.
         LocalDateTime ahora = LocalDateTime.now();
 
         pago.setEstado(CONFIRMADO);
@@ -234,32 +297,131 @@ public class PagoService {
 
         pagoRepository.save(pago);
 
-        // Calcular el nuevo total pagado
-        BigDecimal nuevoTotalPagado = totalPagado.add(pago.getMonto());
-
-        // Completar la venta cuando se cubra el total
-        if (nuevoTotalPagado.compareTo(venta.getTotal()) == 0) {
+        // Completar la venta cuando se cubra el total.
+        if (completaVenta) {
 
             venta.setEstado(COMPLETADA);
 
             ventaRepository.save(venta);
+
+            // Descontar el inventario de los productos.
+            // Los servicios no generan movimientos.
+            movimientoInventarioService.registrarSalidasVenta(
+                    ventaConDetalles);
+
+            // Confirmar las inscripciones de la venta.
+            confirmarInscripcionesVenta(ventaConDetalles);
         }
 
         return pago;
     }
 
     // =========================================================
+    // VALIDAR INSCRIPCIONES ANTES DE COMPLETAR LA VENTA
+    // =========================================================
+
+    private void validarInscripcionesVenta(Venta venta) {
+
+        if (venta.getDetalles() == null
+                || venta.getDetalles().isEmpty()) {
+
+            throw new IllegalStateException(
+                    "La venta no contiene detalles");
+        }
+
+        LocalDateTime ahora = LocalDateTime.now();
+
+        for (DetalleVenta detalle : venta.getDetalles()) {
+
+            // Los productos no necesitan inscripciones.
+            if (detalle.getServicio() == null) {
+                continue;
+            }
+
+            if (detalle.getId() == null) {
+                throw new IllegalStateException(
+                        "Se encontró un detalle de servicio sin identificador");
+            }
+
+            List<Inscripcion> inscripciones = inscripcionService.buscarPorDetalleVenta(
+                    detalle.getId());
+
+            if (detalle.getCantidad() == null
+                    || inscripciones.size() != detalle.getCantidad()) {
+
+                throw new IllegalStateException(
+                        "La cantidad de inscripciones no coincide con "
+                                + "la cantidad de servicios contratados");
+            }
+
+            for (Inscripcion inscripcion : inscripciones) {
+
+                String estado = inscripcion.getEstado();
+
+                if (CONFIRMADO.equals(estado)) {
+                    continue;
+                }
+
+                if (!PENDIENTE.equals(estado)) {
+                    throw new IllegalStateException(
+                            "No se puede completar la venta porque "
+                                    + "existe una inscripción vencida "
+                                    + "o cancelada");
+                }
+
+                if (inscripcion.getFechaLimitePago() == null
+                        || !inscripcion.getFechaLimitePago().isAfter(ahora)) {
+
+                    throw new IllegalStateException(
+                            "No se puede completar la venta porque "
+                                    + "el plazo de una inscripción ha vencido");
+                }
+            }
+        }
+    }
+
+    // =========================================================
+    // CONFIRMAR INSCRIPCIONES DE UNA VENTA
+    // =========================================================
+
+    private void confirmarInscripcionesVenta(Venta venta) {
+
+        if (venta.getDetalles() == null
+                || venta.getDetalles().isEmpty()) {
+            return;
+        }
+
+        for (DetalleVenta detalle : venta.getDetalles()) {
+
+            if (detalle.getId() == null
+                    || detalle.getServicio() == null) {
+                continue;
+            }
+
+            List<Inscripcion> inscripciones = inscripcionService.buscarPorDetalleVenta(
+                    detalle.getId());
+
+            for (Inscripcion inscripcion : inscripciones) {
+
+                if (PENDIENTE.equals(inscripcion.getEstado())) {
+                    inscripcionService.confirmar(inscripcion.getId());
+                }
+            }
+        }
+    }
+
+    // =========================================================
     // ANULAR PAGOS
     // =========================================================
 
-    // Anular un pago pendiente
     @Transactional
     public Pago anular(Long pagoId) {
 
         validarId(pagoId);
 
         Pago pagoExistente = pagoRepository.findById(pagoId)
-                .orElseThrow(() -> new EntityNotFoundException("Pago no encontrado"));
+                .orElseThrow(() -> new EntityNotFoundException(
+                        "Pago no encontrado"));
 
         if (pagoExistente.getVenta() == null
                 || pagoExistente.getVenta().getId() == null) {
@@ -268,12 +430,16 @@ public class PagoService {
                     "El pago no tiene una venta asociada");
         }
 
-        // Bloquear la venta para evitar conflictos con confirmaciones
+        // Bloquear la venta para evitar conflictos.
         ventaRepository.buscarPorIdConBloqueo(
-                pagoExistente.getVenta().getId()).orElseThrow(() -> new EntityNotFoundException("Venta no encontrada"));
+                pagoExistente.getVenta().getId())
+                .orElseThrow(() -> new EntityNotFoundException(
+                        "Venta no encontrada"));
 
+        // Volver a obtener el pago después del bloqueo.
         Pago pago = pagoRepository.findById(pagoId)
-                .orElseThrow(() -> new EntityNotFoundException("Pago no encontrado"));
+                .orElseThrow(() -> new EntityNotFoundException(
+                        "Pago no encontrado"));
 
         if (!PENDIENTE.equals(pago.getEstado())) {
             throw new IllegalStateException(
@@ -289,7 +455,6 @@ public class PagoService {
     // VALIDACIONES
     // =========================================================
 
-    // Validar que la venta siga pendiente y dentro del plazo
     private void validarVentaPendiente(Venta venta) {
 
         if (!PENDIENTE.equals(venta.getEstado())) {
@@ -298,7 +463,8 @@ public class PagoService {
         }
 
         if (venta.getFechaLimitePago() != null
-                && !venta.getFechaLimitePago().isAfter(LocalDateTime.now())) {
+                && !venta.getFechaLimitePago().isAfter(
+                        LocalDateTime.now())) {
 
             throw new IllegalStateException(
                     "El plazo de pago de esta venta ha vencido");
@@ -312,7 +478,6 @@ public class PagoService {
         }
     }
 
-    // Validar los datos del pago
     private void validarPago(Pago pago) {
 
         if (pago == null) {
@@ -342,14 +507,14 @@ public class PagoService {
         }
 
         if (pago.getReferencia() != null
-                && pagoRepository.existsByReferencia(pago.getReferencia())) {
+                && pagoRepository.existsByReferencia(
+                        pago.getReferencia())) {
 
             throw new IllegalArgumentException(
                     "La referencia del pago ya se encuentra registrada");
         }
     }
 
-    // Validar identificadores
     private void validarId(Long id) {
 
         if (id == null || id <= 0) {

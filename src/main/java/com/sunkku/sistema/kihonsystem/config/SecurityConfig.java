@@ -1,9 +1,11 @@
+
 package com.sunkku.sistema.kihonsystem.config;
 
 import com.sunkku.sistema.kihonsystem.security.CustomUserDetailsService;
 
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.http.HttpMethod;
 import org.springframework.security.authentication.dao.DaoAuthenticationProvider;
 import org.springframework.security.config.Customizer;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
@@ -22,6 +24,7 @@ public class SecurityConfig {
                 DaoAuthenticationProvider provider = new DaoAuthenticationProvider(userDetailsService);
 
                 provider.setPasswordEncoder(passwordEncoder);
+
                 return provider;
         }
 
@@ -38,8 +41,7 @@ public class SecurityConfig {
                                                 .ignoringRequestMatchers("/api/**"))
 
                                 .sessionManagement(session -> session
-                                                .sessionCreationPolicy(
-                                                                SessionCreationPolicy.IF_REQUIRED))
+                                                .sessionCreationPolicy(SessionCreationPolicy.IF_REQUIRED))
 
                                 .authorizeHttpRequests(auth -> auth
 
@@ -56,21 +58,26 @@ public class SecurityConfig {
                                                                 "/img/**")
                                                 .permitAll()
 
-                                                // APIs públicas existentes
+                                                // APIs públicas de consulta
                                                 .requestMatchers(
                                                                 "/api/productos/**",
                                                                 "/api/categorias/**",
                                                                 "/api/servicios/**")
                                                 .permitAll()
 
+                                                // Checkout: únicamente creación de compras
+                                                .requestMatchers(HttpMethod.POST, "/api/checkout")
+                                                .permitAll()
+
                                                 // Administración protegida
                                                 .requestMatchers("/admin/**")
                                                 .hasRole("ADMINISTRADOR")
 
+                                                // Autenticación
                                                 .requestMatchers("/api/auth/me")
                                                 .authenticated()
 
-                                                // El resto requiere autenticación
+                                                // Cualquier otra ruta requiere autenticación
                                                 .anyRequest().authenticated())
 
                                 .formLogin(form -> form

@@ -284,6 +284,46 @@ public class SupabaseStorageService {
         }
 
         /**
+         * Elimina un archivo del bucket privado de Supabase Storage.
+         */
+        public void eliminarArchivo(String ruta)
+                        throws IOException, InterruptedException {
+
+                validarRuta(ruta);
+
+                String rutaCodificada = codificarRuta(ruta);
+
+                String url = obtenerBaseUrl()
+                                + "/storage/v1/object/"
+                                + BUCKET
+                                + "/"
+                                + rutaCodificada;
+
+                HttpRequest request = HttpRequest.newBuilder()
+                                .uri(URI.create(url))
+                                .header(
+                                                HttpHeaders.AUTHORIZATION,
+                                                "Bearer " + supabaseConfig.getSecretKey())
+                                .header(
+                                                "apikey",
+                                                supabaseConfig.getSecretKey())
+                                .DELETE()
+                                .build();
+
+                HttpResponse<String> response = httpClient.send(
+                                request,
+                                HttpResponse.BodyHandlers.ofString());
+
+                if (response.statusCode() < 200
+                                || response.statusCode() >= 300) {
+
+                        throw new IllegalStateException(
+                                        "No se pudo eliminar el archivo de Supabase Storage. "
+                                                        + "Código: " + response.statusCode());
+                }
+        }
+
+        /**
          * Valida una imagen antes de subirla.
          */
         private void validarArchivoImagen(MultipartFile archivo) {

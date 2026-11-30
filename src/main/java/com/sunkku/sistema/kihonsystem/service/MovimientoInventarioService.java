@@ -1,13 +1,19 @@
+
 package com.sunkku.sistema.kihonsystem.service;
 
+import com.sunkku.sistema.kihonsystem.model.DetalleVenta;
 import com.sunkku.sistema.kihonsystem.model.MovimientoInventario;
 import com.sunkku.sistema.kihonsystem.model.Producto;
+import com.sunkku.sistema.kihonsystem.model.Venta;
+
 import com.sunkku.sistema.kihonsystem.repository.MovimientoInventarioRepository;
 import com.sunkku.sistema.kihonsystem.repository.ProductoRepository;
 
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 import java.util.Optional;
+import java.util.TreeMap;
 
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -26,6 +32,10 @@ public class MovimientoInventarioService {
         this.productoRepository = productoRepository;
     }
 
+    // =========================================================
+    // CONSULTAS
+    // =========================================================
+
     @Transactional(readOnly = true)
     public List<MovimientoInventario> listarTodas() {
         return movimientoInventarioRepository.findAll();
@@ -35,6 +45,10 @@ public class MovimientoInventarioService {
     public Optional<MovimientoInventario> buscarPorId(Long id) {
         return movimientoInventarioRepository.findById(id);
     }
+
+    // =========================================================
+    // REGISTRAR MOVIMIENTOS
+    // =========================================================
 
     /**
      * Registra un movimiento y actualiza el stock del producto.
@@ -51,8 +65,6 @@ public class MovimientoInventarioService {
                     "El movimiento de inventario es obligatorio");
         }
 
-        // Este método registra movimientos nuevos.
-        // No permite reutilizarlo para editar movimientos históricos.
         if (movimiento.getId() != null) {
             throw new IllegalArgumentException(
                     "No se permite modificar un movimiento de inventario existente");
@@ -60,6 +72,7 @@ public class MovimientoInventarioService {
 
         if (movimiento.getProducto() == null
                 || movimiento.getProducto().getId() == null) {
+
             throw new IllegalArgumentException(
                     "Debe seleccionar un producto válido");
         }
@@ -76,7 +89,7 @@ public class MovimientoInventarioService {
         validarOrigen(origen);
         validarCantidad(tipo, movimiento.getCantidad());
 
-        // Bloquea el producto hasta finalizar la transacción.
+        // Bloquear el producto hasta finalizar la transacción.
         Producto producto = productoRepository
                 .buscarPorIdConBloqueo(movimiento.getProducto().getId())
                 .orElseThrow(() -> new IllegalArgumentException(
@@ -95,6 +108,7 @@ public class MovimientoInventarioService {
                     movimiento.getCantidad());
 
             case "SALIDA" -> {
+
                 if (movimiento.getCantidad() > stockActual) {
                     throw new IllegalArgumentException(
                             "Stock insuficiente. Stock disponible: " + stockActual);
@@ -109,18 +123,136 @@ public class MovimientoInventarioService {
                     "Tipo de movimiento no válido");
         }
 
-        // Actualiza el stock del producto.
         producto.setStockActual(nuevoStock);
         productoRepository.save(producto);
 
-        // Asocia la entidad bloqueada al movimiento.
         movimiento.setProducto(producto);
         movimiento.setTipo(tipo);
         movimiento.setOrigen(origen);
 
-        // Guarda el movimiento dentro de la misma transacción.
         return movimientoInventarioRepository.save(movimiento);
     }
+
+    // =========================================================
+    // DESCONTAR INVENTARIO DE UNA VENTA
+    // =========================================================
+
+    /**
+     * Registra las salidas de inventario correspondientes
+     * a los productos incluidos en una venta.
+     *
+     * Los servicios no generan movimientos.
+     *
+     * Agrupa productos repetidos y registra una sola salida
+     * por producto.
+     *
+     * Debe ejecutarse dentro de la transacción que completa
+     * la venta.
+     */
+    @Transactional
+    public void registrarSalidasVenta(Venta venta) {
+
+        if (venta == null || venta.getId() == null) {
+            throw new IllegalArgumentException(
+                    "Debe indicar una venta válida");
+        }
+
+        if (!"COMPLETADA".equals(venta.getEstado())) {
+            throw new IllegalStateException(
+                    "Solo se puede descontar inventario de ventas completadas");
+        }
+
+        if (venta.getDetalles() == null
+                || venta.getDetalles().isEmpty()) {
+
+            throw new IllegalStateException(
+                    "La venta no contiene detalles");
+        }
+
+        String origen = normalizar(venta.getOrigen());
+
+        if (!origen.equals("WEB") && !origen.equals("ADMIN")) {
+            throw new IllegalStateException(
+                    "El origen de la venta no es válido para inventario");
+        }
+
+        // Comprobar que la venta no haya generado salidas anteriormente.
+        List<MovimientoInventario> movimientosExistentes = movimientoInventarioRepository.findByVentaId(venta.getId());
+
+        boolean yaDescontado = movimientosExistentes.stream()
+                .anyMatch(m -> "SALIDA".equals(m.getTipo()));
+
+        if (yaDescontado) {
+            throw new IllegalStateException(
+                    "El inventario de esta venta ya fue descontado");
+        }
+
+        // TreeMap mantiene los productos ordenados por ID.
+        // Esto reduce el riesgo de interbloqueos al bloquear productos.
+        Map<Long, Integer> cantidadesPorProducto = new TreeMap<>();
+
+        for (DetalleVenta detalle : venta.getDetalles()) {
+
+            if (detalle.getProducto() == null) {
+                // Los servicios no afectan el inventario.
+                continue;
+            }
+
+            if (detalle.getProducto().getId() == null) {
+                throw new IllegalStateException(
+                        "Se encontró un producto sin identificador");
+            }
+
+            if (detalle.getCantidad() == null
+                    || detalle.getCantidad() <= 0) {
+
+                throw new IllegalStateException(
+                        "La cantidad de un producto de la venta no es válida");
+            }
+
+            Long productoId = detalle.getProducto().getId();
+
+            Integer cantidadActual = cantidadesPorProducto.get(productoId);
+
+            if (cantidadActual == null) {
+                cantidadesPorProducto.put(productoId, detalle.getCantidad());
+            } else {
+                int nuevaCantidad = Math.addExact(
+                        cantidadActual.intValue(),
+                        detalle.getCantidad().intValue());
+
+                cantidadesPorProducto.put(productoId, nuevaCantidad);
+            }
+        }
+
+        // Registrar una salida por cada producto.
+        for (Map.Entry<Long, Integer> entrada : cantidadesPorProducto.entrySet()) {
+
+            Long productoId = entrada.getKey();
+            Integer cantidad = entrada.getValue();
+
+            MovimientoInventario movimiento = new MovimientoInventario();
+
+            Producto referenciaProducto = new Producto();
+            referenciaProducto.setId(productoId);
+
+            movimiento.setProducto(referenciaProducto);
+            movimiento.setVenta(venta);
+            movimiento.setUsuario(venta.getUsuario());
+            movimiento.setTipo("SALIDA");
+            movimiento.setCantidad(cantidad);
+            movimiento.setOrigen(origen);
+            movimiento.setMotivo(
+                    "Salida por venta #" + venta.getId());
+
+            // Reutiliza la lógica central de actualización de stock.
+            guardar(movimiento);
+        }
+    }
+
+    // =========================================================
+    // VALIDACIONES
+    // =========================================================
 
     private String normalizar(String valor) {
 

@@ -28,8 +28,6 @@ public class PagoService {
     private static final String CONFIRMADO = "CONFIRMADO";
     private static final String ANULADO = "ANULADO";
     private static final String COMPLETADA = "COMPLETADA";
-    private static final String VENCIDA = "VENCIDA";
-    private static final String CANCELADA = "CANCELADA";
 
     private final PagoRepository pagoRepository;
     private final VentaRepository ventaRepository;

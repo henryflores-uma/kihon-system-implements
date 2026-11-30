@@ -11,6 +11,7 @@ import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.time.LocalDateTime;
 import java.util.List;
+import java.util.Locale;
 import java.util.Set;
 
 import org.springframework.stereotype.Service;
@@ -39,13 +40,19 @@ public class PromocionService {
         this.promocionRepository = promocionRepository;
     }
 
+    // =========================================================
     // LISTAR TODAS LAS PROMOCIONES
+    // =========================================================
+
     @Transactional(readOnly = true)
     public List<Promocion> listarTodas() {
         return promocionRepository.findAll();
     }
 
+    // =========================================================
     // BUSCAR POR ID
+    // =========================================================
+
     @Transactional(readOnly = true)
     public Promocion buscarPorId(Long id) {
 
@@ -56,7 +63,10 @@ public class PromocionService {
                         "La promoción indicada no existe"));
     }
 
+    // =========================================================
     // LISTAR POR ESTADO
+    // =========================================================
+
     @Transactional(readOnly = true)
     public List<Promocion> listarPorEstado(String estado) {
 
@@ -64,10 +74,13 @@ public class PromocionService {
 
         return promocionRepository
                 .findByEstadoOrderByFechaCreacionDesc(
-                        estado.trim().toUpperCase());
+                        normalizar(estado));
     }
 
+    // =========================================================
     // LISTAR PROMOCIONES VIGENTES
+    // =========================================================
+
     @Transactional(readOnly = true)
     public List<Promocion> listarVigentes() {
 
@@ -80,7 +93,10 @@ public class PromocionService {
                         ahora);
     }
 
+    // =========================================================
     // BUSCAR POR NOMBRE
+    // =========================================================
+
     @Transactional(readOnly = true)
     public List<Promocion> buscarPorNombre(String nombre) {
 
@@ -93,7 +109,10 @@ public class PromocionService {
                 .findByNombreContainingIgnoreCase(nombre.trim());
     }
 
+    // =========================================================
     // BUSCAR POR TIPO DE DESCUENTO
+    // =========================================================
+
     @Transactional(readOnly = true)
     public List<Promocion> buscarPorTipoDescuento(String tipo) {
 
@@ -102,7 +121,7 @@ public class PromocionService {
                     "Debes indicar el tipo de descuento");
         }
 
-        String tipoNormalizado = tipo.trim().toUpperCase();
+        String tipoNormalizado = normalizar(tipo);
 
         if (!PORCENTAJE.equals(tipoNormalizado)
                 && !MONTO_FIJO.equals(tipoNormalizado)) {
@@ -114,7 +133,10 @@ public class PromocionService {
         return promocionRepository.findByTipoDescuento(tipoNormalizado);
     }
 
+    // =========================================================
     // BUSCAR POR USUARIO CREADOR
+    // =========================================================
+
     @Transactional(readOnly = true)
     public List<Promocion> buscarPorUsuario(Long usuarioId) {
 
@@ -123,7 +145,10 @@ public class PromocionService {
         return promocionRepository.findByUsuarioCreacionId(usuarioId);
     }
 
+    // =========================================================
     // GUARDAR PROMOCIÓN
+    // =========================================================
+
     @Transactional
     public Promocion guardar(Promocion promocion) {
 
@@ -132,16 +157,29 @@ public class PromocionService {
                     "La promoción no puede ser nula");
         }
 
+        if (promocion.getId() != null) {
+
+            validarId(promocion.getId());
+
+            if (!promocionRepository.existsById(promocion.getId())) {
+                throw new IllegalArgumentException(
+                        "La promoción que intentas editar no existe");
+            }
+        }
+
+        normalizarDatos(promocion);
+
         validarPromocion(promocion);
 
-        if (promocionRepository.existsByNombreIgnoreCase(
-                promocion.getNombre().trim())) {
+        boolean nombreDuplicado = promocionRepository.existsByNombreIgnoreCase(
+                promocion.getNombre());
 
-            // Permitir conservar el nombre al editar la misma promoción.
+        if (nombreDuplicado) {
+
             boolean mismoRegistro = promocion.getId() != null
                     && promocionRepository.findById(promocion.getId())
                             .map(existente -> existente.getNombre()
-                                    .equalsIgnoreCase(promocion.getNombre().trim()))
+                                    .equalsIgnoreCase(promocion.getNombre()))
                             .orElse(false);
 
             if (!mismoRegistro) {
@@ -150,16 +188,47 @@ public class PromocionService {
             }
         }
 
-        promocion.setNombre(promocion.getNombre().trim());
-        promocion.setAlcance(promocion.getAlcance().trim().toUpperCase());
-        promocion.setTipoDescuento(
-                promocion.getTipoDescuento().trim().toUpperCase());
-        promocion.setEstado(promocion.getEstado().trim().toUpperCase());
-
         return promocionRepository.save(promocion);
     }
 
+    // =========================================================
+    // NORMALIZAR DATOS
+    // =========================================================
+
+    private void normalizarDatos(Promocion promocion) {
+
+        promocion.setNombre(promocion.getNombre() == null
+                ? null
+                : promocion.getNombre().trim());
+
+        promocion.setAlcance(normalizarNullable(
+                promocion.getAlcance()));
+
+        promocion.setTipoDescuento(normalizarNullable(
+                promocion.getTipoDescuento()));
+
+        promocion.setEstado(normalizarNullable(
+                promocion.getEstado()));
+    }
+
+    private String normalizarNullable(String valor) {
+
+        if (valor == null) {
+            return null;
+        }
+
+        return normalizar(valor);
+    }
+
+    private String normalizar(String valor) {
+
+        return valor.trim().toUpperCase(Locale.ROOT);
+    }
+
+    // =========================================================
     // DESACTIVAR PROMOCIÓN
+    // =========================================================
+
     @Transactional
     public Promocion desactivar(Long id) {
 
@@ -170,7 +239,10 @@ public class PromocionService {
         return promocionRepository.save(promocion);
     }
 
+    // =========================================================
     // ACTIVAR PROMOCIÓN
+    // =========================================================
+
     @Transactional
     public Promocion activar(Long id) {
 
@@ -183,7 +255,10 @@ public class PromocionService {
         return promocionRepository.save(promocion);
     }
 
-    // EVALUAR LA MEJOR PROMOCIÓN PARA UN PRODUCTO
+    // =========================================================
+    // EVALUAR PROMOCIÓN PARA PRODUCTO
+    // =========================================================
+
     @Transactional(readOnly = true)
     public ResultadoPromocion evaluarProducto(
             Producto producto,
@@ -197,7 +272,10 @@ public class PromocionService {
         return evaluarMejorPromocion(producto, null, precio);
     }
 
-    // EVALUAR LA MEJOR PROMOCIÓN PARA UN SERVICIO
+    // =========================================================
+    // EVALUAR PROMOCIÓN PARA SERVICIO
+    // =========================================================
+
     @Transactional(readOnly = true)
     public ResultadoPromocion evaluarServicio(
             Servicio servicio,
@@ -211,7 +289,10 @@ public class PromocionService {
         return evaluarMejorPromocion(null, servicio, precio);
     }
 
+    // =========================================================
     // CALCULAR LA MEJOR PROMOCIÓN
+    // =========================================================
+
     private ResultadoPromocion evaluarMejorPromocion(
             Producto producto,
             Servicio servicio,
@@ -230,23 +311,51 @@ public class PromocionService {
         return promociones.stream()
                 .filter(promocion -> aplicaPromocion(promocion, producto, servicio))
                 .map(promocion -> crearResultado(promocion, precio))
-                .max((a, b) -> a.descuento().compareTo(b.descuento()))
+                .max((a, b) -> {
+
+                    int comparacionDescuento = a.descuento().compareTo(b.descuento());
+
+                    if (comparacionDescuento != 0) {
+                        return comparacionDescuento;
+                    }
+
+                    Long idA = a.promocionId();
+                    Long idB = b.promocionId();
+
+                    if (idA == null) {
+                        return idB == null ? 0 : -1;
+                    }
+
+                    if (idB == null) {
+                        return 1;
+                    }
+
+                    return idA.compareTo(idB);
+                })
                 .orElseGet(ResultadoPromocion::sinPromocion);
     }
 
-    // VERIFICAR SI LA PROMOCIÓN APLICA AL ARTÍCULO
+    // =========================================================
+    // VERIFICAR SI LA PROMOCIÓN APLICA
+    // =========================================================
+
     private boolean aplicaPromocion(
             Promocion promocion,
             Producto producto,
             Servicio servicio) {
 
-        String alcance = promocion.getAlcance();
+        if (promocion == null || promocion.getAlcance() == null) {
+            return false;
+        }
+
+        String alcance = normalizar(promocion.getAlcance());
 
         if (GENERAL.equals(alcance)) {
             return true;
         }
 
         if (PRODUCTO.equals(alcance)) {
+
             return producto != null
                     && contieneId(
                             promocion.getProductos(),
@@ -254,6 +363,7 @@ public class PromocionService {
         }
 
         if (SERVICIO.equals(alcance)) {
+
             return servicio != null
                     && contieneId(
                             promocion.getServicios(),
@@ -277,7 +387,10 @@ public class PromocionService {
         return false;
     }
 
-    // COMPARAR IDENTIFICADORES DE UNA RELACIÓN
+    // =========================================================
+    // COMPARAR IDENTIFICADORES
+    // =========================================================
+
     private <T> boolean contieneId(Set<T> elementos, Long id) {
 
         if (elementos == null || elementos.isEmpty() || id == null) {
@@ -302,38 +415,58 @@ public class PromocionService {
         });
     }
 
-    // CALCULAR EL DESCUENTO
+    // =========================================================
+    // CALCULAR DESCUENTO
+    // =========================================================
+
     private ResultadoPromocion crearResultado(
             Promocion promocion,
             BigDecimal precio) {
 
+        BigDecimal valor = promocion.getValorDescuento();
+
+        if (valor == null || valor.compareTo(CERO) <= 0) {
+            throw new IllegalStateException(
+                    "La promoción contiene un descuento inválido");
+        }
+
+        String tipo = normalizar(promocion.getTipoDescuento());
+
         BigDecimal descuento;
 
-        if (PORCENTAJE.equals(promocion.getTipoDescuento())) {
+        if (PORCENTAJE.equals(tipo)) {
 
             descuento = precio
-                    .multiply(promocion.getValorDescuento())
+                    .multiply(valor)
                     .divide(CIEN, 2, RoundingMode.HALF_UP);
+
+        } else if (MONTO_FIJO.equals(tipo)) {
+
+            descuento = valor.setScale(
+                    2,
+                    RoundingMode.HALF_UP);
 
         } else {
 
-            descuento = promocion.getValorDescuento()
-                    .setScale(2, RoundingMode.HALF_UP);
+            throw new IllegalStateException(
+                    "La promoción contiene un tipo de descuento inválido");
         }
 
-        // El descuento nunca puede superar el precio.
         descuento = descuento.min(precio)
                 .setScale(2, RoundingMode.HALF_UP);
 
         return new ResultadoPromocion(
                 promocion.getId(),
                 promocion.getNombre(),
-                promocion.getTipoDescuento(),
-                promocion.getValorDescuento(),
+                tipo,
+                valor,
                 descuento);
     }
 
-    // VALIDAR LOS DATOS DE UNA PROMOCIÓN
+    // =========================================================
+    // VALIDAR PROMOCIÓN
+    // =========================================================
+
     private void validarPromocion(Promocion promocion) {
 
         if (promocion.getNombre() == null
@@ -341,6 +474,11 @@ public class PromocionService {
 
             throw new IllegalArgumentException(
                     "El nombre de la promoción es obligatorio");
+        }
+
+        if (promocion.getNombre().length() > 150) {
+            throw new IllegalArgumentException(
+                    "El nombre no puede superar los 150 caracteres");
         }
 
         if (promocion.getAlcance() == null
@@ -371,7 +509,9 @@ public class PromocionService {
                     "Las fechas de vigencia son obligatorias");
         }
 
-        if (!promocion.getFechaFin().isAfter(promocion.getFechaInicio())) {
+        if (!promocion.getFechaFin().isAfter(
+                promocion.getFechaInicio())) {
+
             throw new IllegalArgumentException(
                     "La fecha de fin debe ser posterior a la fecha de inicio");
         }
@@ -383,8 +523,8 @@ public class PromocionService {
                     "Debes indicar el usuario que crea la promoción");
         }
 
-        String alcance = promocion.getAlcance().trim().toUpperCase();
-        String tipo = promocion.getTipoDescuento().trim().toUpperCase();
+        String alcance = promocion.getAlcance();
+        String tipo = promocion.getTipoDescuento();
         String estado = promocion.getEstado();
 
         if (!GENERAL.equals(alcance)
@@ -415,39 +555,94 @@ public class PromocionService {
                     "El estado de la promoción es obligatorio");
         }
 
-        estado = estado.trim().toUpperCase();
-
         if (!ACTIVO.equals(estado) && !INACTIVO.equals(estado)) {
             throw new IllegalArgumentException(
                     "El estado de la promoción no es válido");
         }
 
-        if (PRODUCTO.equals(alcance)
-                && (promocion.getProductos() == null
-                        || promocion.getProductos().isEmpty())) {
+        validarRelacionesPorAlcance(promocion, alcance);
+    }
 
-            throw new IllegalArgumentException(
-                    "Debes seleccionar al menos un producto");
-        }
+    // =========================================================
+    // VALIDAR RELACIONES SEGÚN EL ALCANCE
+    // =========================================================
 
-        if (SERVICIO.equals(alcance)
-                && (promocion.getServicios() == null
-                        || promocion.getServicios().isEmpty())) {
+    private void validarRelacionesPorAlcance(
+            Promocion promocion,
+            String alcance) {
 
-            throw new IllegalArgumentException(
-                    "Debes seleccionar al menos un servicio");
-        }
+        Set<Producto> productos = promocion.getProductos();
+        Set<Servicio> servicios = promocion.getServicios();
+        Set<Categoria> categorias = promocion.getCategorias();
 
-        if (CATEGORIA.equals(alcance)
-                && (promocion.getCategorias() == null
-                        || promocion.getCategorias().isEmpty())) {
+        boolean tieneProductos = productos != null && !productos.isEmpty();
 
-            throw new IllegalArgumentException(
-                    "Debes seleccionar al menos una categoría");
+        boolean tieneServicios = servicios != null && !servicios.isEmpty();
+
+        boolean tieneCategorias = categorias != null && !categorias.isEmpty();
+
+        switch (alcance) {
+
+            case GENERAL -> {
+
+                if (tieneProductos || tieneServicios || tieneCategorias) {
+                    throw new IllegalArgumentException(
+                            "Una promoción GENERAL no debe tener "
+                                    + "artículos ni categorías asociados");
+                }
+            }
+
+            case PRODUCTO -> {
+
+                if (!tieneProductos) {
+                    throw new IllegalArgumentException(
+                            "Debes seleccionar al menos un producto");
+                }
+
+                if (tieneServicios || tieneCategorias) {
+                    throw new IllegalArgumentException(
+                            "Una promoción PRODUCTO solo puede tener "
+                                    + "productos asociados");
+                }
+            }
+
+            case SERVICIO -> {
+
+                if (!tieneServicios) {
+                    throw new IllegalArgumentException(
+                            "Debes seleccionar al menos un servicio");
+                }
+
+                if (tieneProductos || tieneCategorias) {
+                    throw new IllegalArgumentException(
+                            "Una promoción SERVICIO solo puede tener "
+                                    + "servicios asociados");
+                }
+            }
+
+            case CATEGORIA -> {
+
+                if (!tieneCategorias) {
+                    throw new IllegalArgumentException(
+                            "Debes seleccionar al menos una categoría");
+                }
+
+                if (tieneProductos || tieneServicios) {
+                    throw new IllegalArgumentException(
+                            "Una promoción CATEGORIA solo puede tener "
+                                    + "categorías asociadas");
+                }
+            }
+
+            default -> throw new IllegalArgumentException(
+                    "El alcance de la promoción no es válido");
         }
     }
 
+    // =========================================================
     // VALIDAR PRECIO
+    // =========================================================
+
     private void validarPrecio(BigDecimal precio) {
 
         if (precio == null || precio.compareTo(CERO) < 0) {
@@ -456,7 +651,10 @@ public class PromocionService {
         }
     }
 
+    // =========================================================
     // VALIDAR ESTADO
+    // =========================================================
+
     private void validarEstado(String estado) {
 
         if (estado == null || estado.isBlank()) {
@@ -464,7 +662,7 @@ public class PromocionService {
                     "Debes indicar el estado");
         }
 
-        String normalizado = estado.trim().toUpperCase();
+        String normalizado = normalizar(estado);
 
         if (!ACTIVO.equals(normalizado)
                 && !INACTIVO.equals(normalizado)) {
@@ -474,7 +672,10 @@ public class PromocionService {
         }
     }
 
+    // =========================================================
     // VALIDAR IDENTIFICADOR
+    // =========================================================
+
     private void validarId(Long id) {
 
         if (id == null || id <= 0) {
@@ -483,7 +684,10 @@ public class PromocionService {
         }
     }
 
-    // RESULTADO DEL CÁLCULO DE UNA PROMOCIÓN
+    // =========================================================
+    // RESULTADO DE LA PROMOCIÓN
+    // =========================================================
+
     public record ResultadoPromocion(
             Long promocionId,
             String nombre,
@@ -492,6 +696,7 @@ public class PromocionService {
             BigDecimal descuento) {
 
         public static ResultadoPromocion sinPromocion() {
+
             return new ResultadoPromocion(
                     null,
                     null,

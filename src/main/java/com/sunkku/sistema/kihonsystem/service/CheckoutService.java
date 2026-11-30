@@ -30,651 +30,761 @@ import java.math.RoundingMode;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Set;
 
 @Service
 public class CheckoutService {
 
-    private static final String PENDIENTE = "PENDIENTE";
-    private static final String ACTIVO = "ACTIVO";
+        private static final String PENDIENTE = "PENDIENTE";
+        private static final String ACTIVO = "ACTIVO";
 
-    private static final String PRODUCTO = "PRODUCTO";
-    private static final String SERVICIO = "SERVICIO";
-    private static final String WEB = "WEB";
+        private static final String PRODUCTO = "PRODUCTO";
+        private static final String SERVICIO = "SERVICIO";
+        private static final String WEB = "WEB";
+        private static final String RUC = "RUC";
 
-    private static final BigDecimal CERO = BigDecimal.ZERO.setScale(2, RoundingMode.HALF_UP);
+        private static final BigDecimal CERO = BigDecimal.ZERO.setScale(2, RoundingMode.HALF_UP);
 
-    private final ProductoRepository productoRepository;
-    private final ServicioRepository servicioRepository;
-    private final TipoDocumentoRepository tipoDocumentoRepository;
+        private final ProductoRepository productoRepository;
+        private final ServicioRepository servicioRepository;
+        private final TipoDocumentoRepository tipoDocumentoRepository;
 
-    private final PersonaService personaService;
-    private final ClienteService clienteService;
-    private final VentaService ventaService;
-    private final DetalleVentaService detalleVentaService;
-    private final InscripcionService inscripcionService;
-    private final PagoService pagoService;
-    private final FormaPagoService formaPagoService;
-    private final PromocionService promocionService;
-    private final ConfiguracionSistemaService configuracionSistemaService;
+        private final PersonaService personaService;
+        private final ClienteService clienteService;
+        private final VentaService ventaService;
+        private final DetalleVentaService detalleVentaService;
+        private final InscripcionService inscripcionService;
+        private final PagoService pagoService;
+        private final FormaPagoService formaPagoService;
+        private final PromocionService promocionService;
+        private final ConfiguracionSistemaService configuracionSistemaService;
 
-    public CheckoutService(
-            ProductoRepository productoRepository,
-            ServicioRepository servicioRepository,
-            TipoDocumentoRepository tipoDocumentoRepository,
-            PersonaService personaService,
-            ClienteService clienteService,
-            VentaService ventaService,
-            DetalleVentaService detalleVentaService,
-            InscripcionService inscripcionService,
-            PagoService pagoService,
-            FormaPagoService formaPagoService,
-            PromocionService promocionService,
-            ConfiguracionSistemaService configuracionSistemaService) {
+        public CheckoutService(
+                        ProductoRepository productoRepository,
+                        ServicioRepository servicioRepository,
+                        TipoDocumentoRepository tipoDocumentoRepository,
+                        PersonaService personaService,
+                        ClienteService clienteService,
+                        VentaService ventaService,
+                        DetalleVentaService detalleVentaService,
+                        InscripcionService inscripcionService,
+                        PagoService pagoService,
+                        FormaPagoService formaPagoService,
+                        PromocionService promocionService,
+                        ConfiguracionSistemaService configuracionSistemaService) {
 
-        this.productoRepository = productoRepository;
-        this.servicioRepository = servicioRepository;
-        this.tipoDocumentoRepository = tipoDocumentoRepository;
-        this.personaService = personaService;
-        this.clienteService = clienteService;
-        this.ventaService = ventaService;
-        this.detalleVentaService = detalleVentaService;
-        this.inscripcionService = inscripcionService;
-        this.pagoService = pagoService;
-        this.formaPagoService = formaPagoService;
-        this.promocionService = promocionService;
-        this.configuracionSistemaService = configuracionSistemaService;
-    }
-
-    // =========================================================
-    // PROCESAR CHECKOUT
-    // =========================================================
-
-    @Transactional
-    public CheckoutResponseDTO procesarCompra(
-            CheckoutRequestDTO request) {
-
-        validarSolicitud(request);
-
-        // 1. Identificar o registrar comprador.
-        Persona comprador = obtenerOCrearComprador(
-                request.comprador());
-
-        Cliente cliente = clienteService.obtenerOCrearCliente(
-                comprador);
-
-        // 2. Preparar los detalles y calcular importes.
-        List<DetallePreparado> detallesPreparados = new ArrayList<>();
-
-        Map<Long, Integer> cantidadesProductos = new HashMap<>();
-
-        BigDecimal subtotalVenta = CERO;
-        BigDecimal descuentoVenta = CERO;
-
-        for (CheckoutItemDTO item : request.items()) {
-
-            if (item == null) {
-                throw new IllegalArgumentException(
-                        "El carrito contiene un artículo inválido");
-            }
-
-            String tipo = normalizarTipo(item.tipo());
-
-            DetallePreparado preparado;
-
-            if (PRODUCTO.equals(tipo)) {
-
-                preparado = prepararProducto(
-                        item,
-                        cantidadesProductos);
-
-            } else if (SERVICIO.equals(tipo)) {
-
-                preparado = prepararServicio(
-                        item,
-                        comprador);
-
-            } else {
-
-                throw new IllegalArgumentException(
-                        "El tipo de artículo no es válido: " + tipo);
-            }
-
-            detallesPreparados.add(preparado);
-
-            subtotalVenta = subtotalVenta.add(
-                    preparado.subtotalBruto());
-
-            descuentoVenta = descuentoVenta.add(
-                    preparado.descuento());
+                this.productoRepository = productoRepository;
+                this.servicioRepository = servicioRepository;
+                this.tipoDocumentoRepository = tipoDocumentoRepository;
+                this.personaService = personaService;
+                this.clienteService = clienteService;
+                this.ventaService = ventaService;
+                this.detalleVentaService = detalleVentaService;
+                this.inscripcionService = inscripcionService;
+                this.pagoService = pagoService;
+                this.formaPagoService = formaPagoService;
+                this.promocionService = promocionService;
+                this.configuracionSistemaService = configuracionSistemaService;
         }
 
-        subtotalVenta = dinero(subtotalVenta);
-        descuentoVenta = dinero(descuentoVenta);
+        // =========================================================
+        // PROCESAR CHECKOUT
+        // =========================================================
 
-        BigDecimal totalVenta = dinero(
-                subtotalVenta.subtract(descuentoVenta));
+        @Transactional
+        public CheckoutResponseDTO procesarCompra(
+                        CheckoutRequestDTO request) {
 
-        if (totalVenta.compareTo(BigDecimal.ZERO) <= 0) {
-            throw new IllegalArgumentException(
-                    "El total de la compra debe ser mayor que cero");
-        }
+                validarSolicitud(request);
 
-        // 3. Calcular vencimiento de la venta.
-        int horasLimite = configuracionSistemaService.obtenerHorasLimitePago();
+                // 1. Identificar o registrar comprador.
+                Persona comprador = obtenerOCrearComprador(
+                                request.comprador());
 
-        if (horasLimite <= 0) {
-            throw new IllegalStateException(
-                    "La configuración del plazo de pago no es válida");
-        }
+                Cliente cliente = clienteService.obtenerOCrearCliente(
+                                comprador);
 
-        LocalDateTime fechaLimite = LocalDateTime.now().plusHours(horasLimite);
+                // 2. Preparar los detalles y calcular importes.
+                List<DetallePreparado> detallesPreparados = new ArrayList<>();
 
-        // 4. Crear venta pendiente.
-        Venta venta = new Venta();
+                Map<Long, Integer> cantidadesProductos = new HashMap<>();
 
-        venta.setCliente(cliente);
-        venta.setEstado(PENDIENTE);
-        venta.setOrigen(WEB);
-        venta.setFechaLimitePago(fechaLimite);
-        venta.setSubtotal(subtotalVenta);
-        venta.setDescuento(descuentoVenta);
-        venta.setTotal(totalVenta);
+                // Controlar participantes repetidos por servicio.
+                Map<Long, Set<Long>> participantesPorServicio = new HashMap<>();
 
-        venta = ventaService.guardar(venta);
+                BigDecimal subtotalVenta = CERO;
+                BigDecimal descuentoVenta = CERO;
 
-        // 5. Registrar detalles e inscripciones.
-        List<CheckoutResponseDTO.DetalleResponseDTO> detallesRespuesta = new ArrayList<>();
+                for (CheckoutItemDTO item : request.items()) {
 
-        for (DetallePreparado preparado : detallesPreparados) {
+                        if (item == null) {
+                                throw new IllegalArgumentException(
+                                                "El carrito contiene un artículo inválido");
+                        }
 
-            DetalleVenta detalle = preparado.detalle();
+                        String tipo = normalizarTipo(item.tipo());
 
-            detalle.setVenta(venta);
+                        DetallePreparado preparado;
 
-            detalle = detalleVentaService.guardar(detalle);
+                        if (PRODUCTO.equals(tipo)) {
 
-            List<Long> inscripcionesIds = new ArrayList<>();
+                                preparado = prepararProducto(
+                                                item,
+                                                cantidadesProductos);
 
-            if (SERVICIO.equals(preparado.tipo())) {
+                        } else if (SERVICIO.equals(tipo)) {
 
-                for (Persona participante : preparado.participantes()) {
+                                preparado = prepararServicio(
+                                                item,
+                                                comprador,
+                                                participantesPorServicio);
 
-                    var inscripcion = inscripcionService.registrar(
-                            detalle.getId(),
-                            participante.getId(),
-                            null);
+                        } else {
 
-                    inscripcionesIds.add(inscripcion.getId());
+                                throw new IllegalArgumentException(
+                                                "El tipo de artículo no es válido: " + tipo);
+                        }
+
+                        detallesPreparados.add(preparado);
+
+                        subtotalVenta = subtotalVenta.add(
+                                        preparado.subtotalBruto());
+
+                        descuentoVenta = descuentoVenta.add(
+                                        preparado.descuento());
                 }
-            }
 
-            detallesRespuesta.add(
-                    new CheckoutResponseDTO.DetalleResponseDTO(
-                            detalle.getId(),
-                            preparado.tipo(),
-                            preparado.itemId(),
-                            preparado.nombre(),
-                            detalle.getCantidad(),
-                            detalle.getPrecioUnitario(),
-                            detalle.getDescuento(),
-                            detalle.getSubtotal(),
-                            inscripcionesIds));
+                subtotalVenta = dinero(subtotalVenta);
+                descuentoVenta = dinero(descuentoVenta);
+
+                BigDecimal totalVenta = dinero(
+                                subtotalVenta.subtract(descuentoVenta));
+
+                if (totalVenta.compareTo(BigDecimal.ZERO) <= 0) {
+                        throw new IllegalArgumentException(
+                                        "El total de la compra debe ser mayor que cero");
+                }
+
+                // 3. Validar el primer pago.
+                if (request.montoPago().compareTo(totalVenta) > 0) {
+                        throw new IllegalArgumentException(
+                                        "El monto inicial no puede superar el total de la compra");
+                }
+
+                FormaPago formaPago = formaPagoService.buscarActivaPorId(
+                                request.formaPagoId());
+
+                // 4. Calcular vencimiento de la venta.
+                int horasLimite = configuracionSistemaService.obtenerHorasLimitePago();
+
+                if (horasLimite <= 0) {
+                        throw new IllegalStateException(
+                                        "La configuración del plazo de pago no es válida");
+                }
+
+                LocalDateTime fechaLimite = LocalDateTime.now().plusHours(horasLimite);
+
+                // 5. Crear venta pendiente.
+                Venta venta = new Venta();
+
+                venta.setCliente(cliente);
+                venta.setEstado(PENDIENTE);
+                venta.setOrigen(WEB);
+                venta.setFechaLimitePago(fechaLimite);
+                venta.setSubtotal(subtotalVenta);
+                venta.setDescuento(descuentoVenta);
+                venta.setTotal(totalVenta);
+
+                venta = ventaService.guardar(venta);
+
+                // 6. Registrar detalles e inscripciones.
+                List<CheckoutResponseDTO.DetalleResponseDTO> detallesRespuesta = new ArrayList<>();
+
+                for (DetallePreparado preparado : detallesPreparados) {
+
+                        DetalleVenta detalle = preparado.detalle();
+
+                        detalle.setVenta(venta);
+
+                        detalle = detalleVentaService.guardar(detalle);
+
+                        List<Long> inscripcionesIds = new ArrayList<>();
+
+                        if (SERVICIO.equals(preparado.tipo())) {
+
+                                for (Persona participante : preparado.participantes()) {
+
+                                        var inscripcion = inscripcionService.registrar(
+                                                        detalle.getId(),
+                                                        participante.getId(),
+                                                        null);
+
+                                        inscripcionesIds.add(inscripcion.getId());
+                                }
+                        }
+
+                        detallesRespuesta.add(
+                                        new CheckoutResponseDTO.DetalleResponseDTO(
+                                                        detalle.getId(),
+                                                        preparado.tipo(),
+                                                        preparado.itemId(),
+                                                        preparado.nombre(),
+                                                        detalle.getCantidad(),
+                                                        detalle.getPrecioUnitario(),
+                                                        detalle.getDescuento(),
+                                                        detalle.getSubtotal(),
+                                                        inscripcionesIds));
+                }
+
+                // 7. Registrar primer pago pendiente.
+                Pago pago = new Pago();
+
+                pago.setVenta(venta);
+                pago.setFormaPago(formaPago);
+                pago.setMonto(request.montoPago());
+                pago.setEstado(PENDIENTE);
+
+                pago = pagoService.guardar(pago);
+
+                // 8. Devolver resumen de compra.
+                return new CheckoutResponseDTO(
+                                venta.getId(),
+                                venta.getEstado(),
+                                venta.getOrigen(),
+                                venta.getSubtotal(),
+                                venta.getDescuento(),
+                                venta.getTotal(),
+                                venta.getFechaVenta(),
+                                venta.getFechaLimitePago(),
+                                pago.getId(),
+                                pago.getEstado(),
+                                pago.getMonto(),
+                                formaPago.getId(),
+                                detallesRespuesta);
         }
 
-        // 6. Registrar primer pago pendiente.
-        FormaPago formaPago = formaPagoService.buscarActivaPorId(
-                request.formaPagoId());
+        // =========================================================
+        // PREPARAR PRODUCTO
+        // =========================================================
 
-        Pago pago = new Pago();
+        private DetallePreparado prepararProducto(
+                        CheckoutItemDTO item,
+                        Map<Long, Integer> cantidadesProductos) {
 
-        pago.setVenta(venta);
-        pago.setFormaPago(formaPago);
-        pago.setMonto(request.montoPago());
-        pago.setEstado(PENDIENTE);
+                validarCantidad(item);
 
-        pago = pagoService.guardar(pago);
+                if (item.participantes() != null
+                                && !item.participantes().isEmpty()) {
 
-        // 7. Devolver resumen de compra.
-        return new CheckoutResponseDTO(
-                venta.getId(),
-                venta.getEstado(),
-                venta.getOrigen(),
-                venta.getSubtotal(),
-                venta.getDescuento(),
-                venta.getTotal(),
-                venta.getFechaVenta(),
-                venta.getFechaLimitePago(),
-                pago.getId(),
-                pago.getEstado(),
-                pago.getMonto(),
-                formaPago.getId(),
-                detallesRespuesta);
-    }
+                        throw new IllegalArgumentException(
+                                        "Los productos no necesitan participantes");
+                }
 
-    // =========================================================
-    // PREPARAR PRODUCTO
-    // =========================================================
+                Producto producto = productoRepository
+                                .buscarPorIdConBloqueo(item.itemId())
+                                .orElseThrow(() -> new EntityNotFoundException(
+                                                "Producto no encontrado: " + item.itemId()));
 
-    private DetallePreparado prepararProducto(
-            CheckoutItemDTO item,
-            Map<Long, Integer> cantidadesProductos) {
+                if (!ACTIVO.equalsIgnoreCase(producto.getEstado())) {
+                        throw new IllegalArgumentException(
+                                        "El producto no está activo: " + producto.getNombre());
+                }
 
-        validarCantidad(item);
+                int cantidadAcumulada;
 
-        if (item.participantes() != null
-                && !item.participantes().isEmpty()) {
+                try {
 
-            throw new IllegalArgumentException(
-                    "Los productos no necesitan participantes");
+                        cantidadAcumulada = Math.addExact(
+                                        cantidadesProductos.getOrDefault(
+                                                        producto.getId(), 0),
+                                        item.cantidad());
+
+                } catch (ArithmeticException e) {
+
+                        throw new IllegalArgumentException(
+                                        "La cantidad total del producto es demasiado grande");
+                }
+
+                cantidadesProductos.put(
+                                producto.getId(),
+                                cantidadAcumulada);
+
+                int stock = producto.getStockActual() == null
+                                ? 0
+                                : producto.getStockActual();
+
+                if (stock < cantidadAcumulada) {
+                        throw new IllegalArgumentException(
+                                        "Stock insuficiente para el producto: "
+                                                        + producto.getNombre()
+                                                        + ". Disponible: " + stock
+                                                        + ". Solicitado: " + cantidadAcumulada);
+                }
+
+                BigDecimal precio = dinero(producto.getPrecioVenta());
+
+                if (precio.compareTo(BigDecimal.ZERO) <= 0) {
+                        throw new IllegalStateException(
+                                        "El precio del producto no es válido: "
+                                                        + producto.getNombre());
+                }
+
+                PromocionService.ResultadoPromocion promocion = promocionService.evaluarProducto(
+                                producto,
+                                precio);
+
+                return construirDetalle(
+                                PRODUCTO,
+                                producto.getId(),
+                                producto.getNombre(),
+                                item.cantidad(),
+                                precio,
+                                promocion,
+                                producto,
+                                null,
+                                List.of());
         }
 
-        Producto producto = productoRepository
-                .buscarPorIdConBloqueo(item.itemId())
-                .orElseThrow(() -> new EntityNotFoundException(
-                        "Producto no encontrado: " + item.itemId()));
+        // =========================================================
+        // PREPARAR SERVICIO
+        // =========================================================
 
-        if (!ACTIVO.equalsIgnoreCase(producto.getEstado())) {
-            throw new IllegalArgumentException(
-                    "El producto no está activo: " + producto.getNombre());
+        private DetallePreparado prepararServicio(
+                        CheckoutItemDTO item,
+                        Persona comprador,
+                        Map<Long, Set<Long>> participantesPorServicio) {
+
+                validarCantidad(item);
+
+                if (item.participantes() == null
+                                || item.participantes().size() != item.cantidad()) {
+
+                        throw new IllegalArgumentException(
+                                        "Cada unidad de servicio debe tener exactamente "
+                                                        + "un participante");
+                }
+
+                // Bloqueo de capacidad del servicio.
+                Servicio servicio = servicioRepository
+                                .buscarPorIdConBloqueo(item.itemId())
+                                .orElseThrow(() -> new EntityNotFoundException(
+                                                "Servicio no encontrado: " + item.itemId()));
+
+                if (!ACTIVO.equalsIgnoreCase(servicio.getEstado())) {
+                        throw new IllegalArgumentException(
+                                        "El servicio no está activo: " + servicio.getNombre());
+                }
+
+                List<Persona> participantes = new ArrayList<>();
+
+                for (ParticipanteCheckoutDTO datos : item.participantes()) {
+
+                        if (datos == null) {
+                                throw new IllegalArgumentException(
+                                                "Existe un participante inválido");
+                        }
+
+                        Persona participante;
+
+                        if (Boolean.TRUE.equals(datos.mismoComprador())) {
+
+                                participante = comprador;
+
+                        } else if (Boolean.FALSE.equals(datos.mismoComprador())) {
+
+                                participante = obtenerOCrearParticipante(datos);
+
+                        } else {
+
+                                throw new IllegalArgumentException(
+                                                "Debes indicar si el participante es el comprador");
+                        }
+
+                        validarParticipanteDuplicado(
+                                        servicio.getId(),
+                                        participante.getId(),
+                                        participantesPorServicio);
+
+                        participantes.add(participante);
+                }
+
+                BigDecimal precio = dinero(servicio.getPrecio());
+
+                if (precio.compareTo(BigDecimal.ZERO) <= 0) {
+                        throw new IllegalStateException(
+                                        "El precio del servicio no es válido: "
+                                                        + servicio.getNombre());
+                }
+
+                PromocionService.ResultadoPromocion promocion = promocionService.evaluarServicio(
+                                servicio,
+                                precio);
+
+                return construirDetalle(
+                                SERVICIO,
+                                servicio.getId(),
+                                servicio.getNombre(),
+                                item.cantidad(),
+                                precio,
+                                promocion,
+                                null,
+                                servicio,
+                                participantes);
         }
 
-        int cantidadAcumulada;
+        // =========================================================
+        // VALIDAR PARTICIPANTES DUPLICADOS
+        // =========================================================
 
-        try {
-            cantidadAcumulada = Math.addExact(
-                    cantidadesProductos.getOrDefault(
-                            producto.getId(), 0),
-                    item.cantidad());
+        private void validarParticipanteDuplicado(
+                        Long servicioId,
+                        Long personaId,
+                        Map<Long, Set<Long>> participantesPorServicio) {
 
-        } catch (ArithmeticException e) {
+                if (personaId == null) {
+                        throw new IllegalStateException(
+                                        "El participante no tiene un identificador válido");
+                }
 
-            throw new IllegalArgumentException(
-                    "La cantidad total del producto es demasiado grande");
+                Set<Long> personas = participantesPorServicio.computeIfAbsent(
+                                servicioId,
+                                id -> new HashSet<>());
+
+                if (!personas.add(personaId)) {
+                        throw new IllegalArgumentException(
+                                        "Una misma persona no puede inscribirse dos veces "
+                                                        + "al mismo servicio en una compra");
+                }
         }
 
-        cantidadesProductos.put(
-                producto.getId(),
-                cantidadAcumulada);
+        // =========================================================
+        // CONSTRUIR DETALLE DE VENTA
+        // =========================================================
 
-        int stock = producto.getStockActual() == null
-                ? 0
-                : producto.getStockActual();
+        private DetallePreparado construirDetalle(
+                        String tipo,
+                        Long itemId,
+                        String nombre,
+                        Integer cantidad,
+                        BigDecimal precio,
+                        PromocionService.ResultadoPromocion promocion,
+                        Producto producto,
+                        Servicio servicio,
+                        List<Persona> participantes) {
 
-        if (stock < cantidadAcumulada) {
-            throw new IllegalArgumentException(
-                    "Stock insuficiente para el producto: "
-                            + producto.getNombre()
-                            + ". Disponible: " + stock
-                            + ". Solicitado: " + cantidadAcumulada);
+                DetalleVenta detalle = new DetalleVenta();
+
+                detalle.setProducto(producto);
+                detalle.setServicio(servicio);
+                detalle.setCantidad(cantidad);
+                detalle.setPrecioUnitario(precio);
+
+                // Importe bruto de la línea.
+                BigDecimal subtotalBruto = dinero(
+                                precio.multiply(BigDecimal.valueOf(cantidad)));
+
+                // Descuento unitario.
+                BigDecimal descuentoUnitario = dinero(
+                                promocion.descuento());
+
+                // Aplicar descuento a todas las unidades.
+                BigDecimal descuento = dinero(
+                                descuentoUnitario.multiply(
+                                                BigDecimal.valueOf(cantidad)));
+
+                if (descuento.compareTo(subtotalBruto) > 0) {
+                        descuento = subtotalBruto;
+                }
+
+                // Subtotal neto después del descuento.
+                BigDecimal subtotalNeto = dinero(
+                                subtotalBruto.subtract(descuento));
+
+                detalle.setDescuento(descuento);
+                detalle.setSubtotal(subtotalNeto);
+
+                // Guardar snapshot de la promoción aplicada.
+                if (promocion.promocionId() != null) {
+
+                        detalle.setPromocionId(
+                                        promocion.promocionId());
+
+                        detalle.setPromocionNombre(
+                                        promocion.nombre());
+
+                        detalle.setPromocionTipo(
+                                        promocion.tipoDescuento());
+
+                        detalle.setPromocionValor(
+                                        promocion.valorDescuento());
+                }
+
+                return new DetallePreparado(
+                                detalle,
+                                tipo,
+                                itemId,
+                                nombre,
+                                subtotalBruto,
+                                descuento,
+                                participantes);
         }
 
-        BigDecimal precio = dinero(producto.getPrecioVenta());
+        // =========================================================
+        // OBTENER O CREAR COMPRADOR
+        // =========================================================
 
-        PromocionService.ResultadoPromocion promocion = promocionService.evaluarProducto(
-                producto,
-                precio);
+        private Persona obtenerOCrearComprador(
+                        CheckoutRequestDTO.CompradorDTO datos) {
 
-        return construirDetalle(
-                PRODUCTO,
-                producto.getId(),
-                producto.getNombre(),
-                item.cantidad(),
-                precio,
-                promocion,
-                producto,
-                null,
-                List.of());
-    }
+                validarDocumento(
+                                datos.tipoDocumentoId(),
+                                datos.numeroDocumento());
 
-    // =========================================================
-    // PREPARAR SERVICIO
-    // =========================================================
+                TipoDocumento tipoDocumento = tipoDocumentoRepository
+                                .findById(datos.tipoDocumentoId())
+                                .orElseThrow(() -> new EntityNotFoundException(
+                                                "Tipo de documento del comprador no encontrado"));
 
-    private DetallePreparado prepararServicio(
-            CheckoutItemDTO item,
-            Persona comprador) {
+                String numero = datos.numeroDocumento().trim();
 
-        validarCantidad(item);
+                var personaExistente = personaService.buscarPorDocumento(
+                                tipoDocumento.getId(),
+                                numero);
 
-        if (item.participantes() == null
-                || item.participantes().size() != item.cantidad()) {
+                if (personaExistente.isPresent()) {
+                        return personaExistente.get();
+                }
 
-            throw new IllegalArgumentException(
-                    "Cada unidad de servicio debe tener exactamente "
-                            + "un participante");
+                validarNombreApellido(
+                                datos.nombre(),
+                                datos.apellido(),
+                                "comprador");
+
+                Persona persona = new Persona();
+
+                persona.setTipoDocumento(tipoDocumento);
+                persona.setNumeroDocumento(numero);
+                persona.setNombre(datos.nombre().trim());
+                persona.setApellido(datos.apellido().trim());
+                persona.setTelefono(limpiar(datos.telefono()));
+                persona.setCorreo(limpiar(datos.correo()));
+                persona.setFechaNacimiento(datos.fechaNacimiento());
+
+                return personaService.guardar(persona);
         }
 
-        // Bloqueo de capacidad del servicio.
-        Servicio servicio = servicioRepository
-                .buscarPorIdConBloqueo(item.itemId())
-                .orElseThrow(() -> new EntityNotFoundException(
-                        "Servicio no encontrado: " + item.itemId()));
+        // =========================================================
+        // OBTENER O CREAR PARTICIPANTE
+        // =========================================================
 
-        if (!ACTIVO.equalsIgnoreCase(servicio.getEstado())) {
-            throw new IllegalArgumentException(
-                    "El servicio no está activo: " + servicio.getNombre());
+        private Persona obtenerOCrearParticipante(
+                        ParticipanteCheckoutDTO datos) {
+
+                validarDocumento(
+                                datos.tipoDocumentoId(),
+                                datos.numeroDocumento());
+
+                TipoDocumento tipoDocumento = tipoDocumentoRepository
+                                .findById(datos.tipoDocumentoId())
+                                .orElseThrow(() -> new EntityNotFoundException(
+                                                "Tipo de documento del participante no encontrado"));
+
+                if (RUC.equalsIgnoreCase(tipoDocumento.getNombre())) {
+                        throw new IllegalArgumentException(
+                                        "El RUC no es válido para identificar participantes");
+                }
+
+                String numero = datos.numeroDocumento().trim();
+
+                // Buscar primero a la persona.
+                var personaExistente = personaService.buscarPorDocumento(
+                                tipoDocumento.getId(),
+                                numero);
+
+                if (personaExistente.isPresent()) {
+                        return personaExistente.get();
+                }
+
+                // Solo exigir nombres si la persona es nueva.
+                validarNombreApellido(
+                                datos.nombre(),
+                                datos.apellido(),
+                                "participante");
+
+                Persona persona = new Persona();
+
+                persona.setTipoDocumento(tipoDocumento);
+                persona.setNumeroDocumento(numero);
+                persona.setNombre(datos.nombre().trim());
+                persona.setApellido(datos.apellido().trim());
+                persona.setTelefono(limpiar(datos.telefono()));
+                persona.setCorreo(limpiar(datos.correo()));
+                persona.setFechaNacimiento(datos.fechaNacimiento());
+
+                return personaService.guardar(persona);
         }
 
-        List<Persona> participantes = new ArrayList<>();
+        // =========================================================
+        // VALIDACIONES
+        // =========================================================
 
-        for (ParticipanteCheckoutDTO datos : item.participantes()) {
+        private void validarSolicitud(CheckoutRequestDTO request) {
 
-            if (datos == null) {
-                throw new IllegalArgumentException(
-                        "Existe un participante inválido");
-            }
+                if (request == null) {
+                        throw new IllegalArgumentException(
+                                        "La solicitud de compra no puede ser nula");
+                }
 
-            Persona participante;
+                if (request.comprador() == null) {
+                        throw new IllegalArgumentException(
+                                        "Debes proporcionar los datos del comprador");
+                }
 
-            if (Boolean.TRUE.equals(datos.mismoComprador())) {
+                if (request.items() == null || request.items().isEmpty()) {
+                        throw new IllegalArgumentException(
+                                        "El carrito no puede estar vacío");
+                }
 
-                participante = comprador;
+                if (request.formaPagoId() == null
+                                || request.formaPagoId() <= 0) {
 
-            } else if (Boolean.FALSE.equals(datos.mismoComprador())) {
+                        throw new IllegalArgumentException(
+                                        "Debes seleccionar una forma de pago");
+                }
 
-                participante = obtenerOCrearParticipante(datos);
+                if (request.montoPago() == null
+                                || request.montoPago().compareTo(BigDecimal.ZERO) <= 0) {
 
-            } else {
+                        throw new IllegalArgumentException(
+                                        "El monto inicial debe ser mayor que cero");
+                }
 
-                throw new IllegalArgumentException(
-                        "Debes indicar si el participante es el comprador");
-            }
+                if (request.montoPago().scale() > 2) {
+                        throw new IllegalArgumentException(
+                                        "El monto inicial no puede tener más de dos decimales");
+                }
 
-            participantes.add(participante);
+                validarDocumento(
+                                request.comprador().tipoDocumentoId(),
+                                request.comprador().numeroDocumento());
+
+                validarNombreApellido(
+                                request.comprador().nombre(),
+                                request.comprador().apellido(),
+                                "comprador");
+
+                for (CheckoutItemDTO item : request.items()) {
+
+                        if (item == null) {
+                                throw new IllegalArgumentException(
+                                                "El carrito contiene un artículo inválido");
+                        }
+
+                        normalizarTipo(item.tipo());
+                        validarCantidad(item);
+                }
         }
 
-        BigDecimal precio = dinero(servicio.getPrecio());
+        private void validarCantidad(CheckoutItemDTO item) {
 
-        PromocionService.ResultadoPromocion promocion = promocionService.evaluarServicio(
-                servicio,
-                precio);
+                if (item.itemId() == null || item.itemId() <= 0) {
+                        throw new IllegalArgumentException(
+                                        "El identificador del artículo no es válido");
+                }
 
-        return construirDetalle(
-                SERVICIO,
-                servicio.getId(),
-                servicio.getNombre(),
-                item.cantidad(),
-                precio,
-                promocion,
-                null,
-                servicio,
-                participantes);
-    }
-
-    // =========================================================
-    // CONSTRUIR DETALLE DE VENTA
-    // =========================================================
-
-    private DetallePreparado construirDetalle(
-            String tipo,
-            Long itemId,
-            String nombre,
-            Integer cantidad,
-            BigDecimal precio,
-            PromocionService.ResultadoPromocion promocion,
-            Producto producto,
-            Servicio servicio,
-            List<Persona> participantes) {
-
-        DetalleVenta detalle = new DetalleVenta();
-
-        detalle.setProducto(producto);
-        detalle.setServicio(servicio);
-        detalle.setCantidad(cantidad);
-        detalle.setPrecioUnitario(precio);
-
-        // Importe bruto de la línea.
-        BigDecimal subtotalBruto = dinero(
-                precio.multiply(BigDecimal.valueOf(cantidad)));
-
-        // El servicio de promociones calcula el descuento
-        // sobre el precio unitario.
-        BigDecimal descuentoUnitario = dinero(
-                promocion.descuento());
-
-        // Aplicar descuento a todas las unidades.
-        BigDecimal descuento = dinero(
-                descuentoUnitario.multiply(
-                        BigDecimal.valueOf(cantidad)));
-
-        if (descuento.compareTo(subtotalBruto) > 0) {
-            descuento = subtotalBruto;
+                if (item.cantidad() == null || item.cantidad() <= 0) {
+                        throw new IllegalArgumentException(
+                                        "La cantidad debe ser mayor que cero");
+                }
         }
 
-        // Subtotal neto después del descuento.
-        BigDecimal subtotalNeto = dinero(
-                subtotalBruto.subtract(descuento));
+        private void validarDocumento(
+                        Long tipoDocumentoId,
+                        String numeroDocumento) {
 
-        detalle.setDescuento(descuento);
-        detalle.setSubtotal(subtotalNeto);
+                if (tipoDocumentoId == null || tipoDocumentoId <= 0) {
+                        throw new IllegalArgumentException(
+                                        "Debes seleccionar un tipo de documento");
+                }
 
-        // Guardar snapshot de la promoción aplicada.
-        if (promocion.promocionId() != null) {
+                if (numeroDocumento == null || numeroDocumento.isBlank()) {
+                        throw new IllegalArgumentException(
+                                        "El número de documento es obligatorio");
+                }
 
-            detalle.setPromocionId(
-                    promocion.promocionId());
-
-            detalle.setPromocionNombre(
-                    promocion.nombre());
-
-            detalle.setPromocionTipo(
-                    promocion.tipoDescuento());
-
-            detalle.setPromocionValor(
-                    promocion.valorDescuento());
+                if (numeroDocumento.trim().length() > 30) {
+                        throw new IllegalArgumentException(
+                                        "El número de documento es demasiado largo");
+                }
         }
 
-        return new DetallePreparado(
-                detalle,
-                tipo,
-                itemId,
-                nombre,
-                subtotalBruto,
-                descuento,
-                participantes);
-    }
+        private void validarNombreApellido(
+                        String nombre,
+                        String apellido,
+                        String tipoPersona) {
 
-    // =========================================================
-    // OBTENER O CREAR COMPRADOR
-    // =========================================================
+                if (nombre == null || nombre.isBlank()) {
+                        throw new IllegalArgumentException(
+                                        "El nombre del " + tipoPersona + " es obligatorio");
+                }
 
-    private Persona obtenerOCrearComprador(
-            CheckoutRequestDTO.CompradorDTO datos) {
+                if (apellido == null || apellido.isBlank()) {
+                        throw new IllegalArgumentException(
+                                        "El apellido del " + tipoPersona + " es obligatorio");
+                }
 
-        validarDocumento(
-                datos.tipoDocumentoId(),
-                datos.numeroDocumento());
+                if (nombre.trim().length() > 150
+                                || apellido.trim().length() > 150) {
 
-        TipoDocumento tipoDocumento = tipoDocumentoRepository
-                .findById(datos.tipoDocumentoId())
-                .orElseThrow(() -> new EntityNotFoundException(
-                        "Tipo de documento del comprador no encontrado"));
-
-        String numero = datos.numeroDocumento().trim();
-
-        return personaService.buscarPorDocumento(
-                tipoDocumento.getId(),
-                numero).orElseGet(() -> {
-
-                    Persona persona = new Persona();
-
-                    persona.setTipoDocumento(tipoDocumento);
-                    persona.setNumeroDocumento(numero);
-                    persona.setNombre(datos.nombre().trim());
-                    persona.setApellido(datos.apellido().trim());
-                    persona.setTelefono(limpiar(datos.telefono()));
-                    persona.setCorreo(limpiar(datos.correo()));
-                    persona.setFechaNacimiento(datos.fechaNacimiento());
-
-                    return personaService.guardar(persona);
-                });
-    }
-
-    // =========================================================
-    // OBTENER O CREAR PARTICIPANTE
-    // =========================================================
-
-    private Persona obtenerOCrearParticipante(
-            ParticipanteCheckoutDTO datos) {
-
-        validarDocumento(
-                datos.tipoDocumentoId(),
-                datos.numeroDocumento());
-
-        if (datos.nombre() == null || datos.nombre().isBlank()
-                || datos.apellido() == null || datos.apellido().isBlank()) {
-
-            throw new IllegalArgumentException(
-                    "El nombre y apellido del participante son obligatorios");
+                        throw new IllegalArgumentException(
+                                        "El nombre o apellido supera la longitud permitida");
+                }
         }
 
-        TipoDocumento tipoDocumento = tipoDocumentoRepository
-                .findById(datos.tipoDocumentoId())
-                .orElseThrow(() -> new EntityNotFoundException(
-                        "Tipo de documento del participante no encontrado"));
+        private String normalizarTipo(String tipo) {
 
-        if ("RUC".equalsIgnoreCase(tipoDocumento.getNombre())) {
-            throw new IllegalArgumentException(
-                    "El RUC no es válido para identificar participantes");
+                if (tipo == null || tipo.isBlank()) {
+                        throw new IllegalArgumentException(
+                                        "Debes indicar el tipo de artículo");
+                }
+
+                return tipo.trim().toUpperCase(Locale.ROOT);
         }
 
-        String numero = datos.numeroDocumento().trim();
+        private String limpiar(String valor) {
 
-        return personaService.buscarPorDocumento(
-                tipoDocumento.getId(),
-                numero).orElseGet(() -> {
+                if (valor == null || valor.isBlank()) {
+                        return null;
+                }
 
-                    Persona persona = new Persona();
-
-                    persona.setTipoDocumento(tipoDocumento);
-                    persona.setNumeroDocumento(numero);
-                    persona.setNombre(datos.nombre().trim());
-                    persona.setApellido(datos.apellido().trim());
-                    persona.setTelefono(limpiar(datos.telefono()));
-                    persona.setCorreo(limpiar(datos.correo()));
-                    persona.setFechaNacimiento(datos.fechaNacimiento());
-
-                    return personaService.guardar(persona);
-                });
-    }
-
-    // =========================================================
-    // VALIDACIONES
-    // =========================================================
-
-    private void validarSolicitud(CheckoutRequestDTO request) {
-
-        if (request == null) {
-            throw new IllegalArgumentException(
-                    "La solicitud de compra no puede ser nula");
+                return valor.trim();
         }
 
-        if (request.comprador() == null) {
-            throw new IllegalArgumentException(
-                    "Debes proporcionar los datos del comprador");
+        private BigDecimal dinero(BigDecimal valor) {
+
+                if (valor == null) {
+                        throw new IllegalArgumentException(
+                                        "Se encontró un importe nulo");
+                }
+
+                return valor.setScale(2, RoundingMode.HALF_UP);
         }
 
-        if (request.items() == null || request.items().isEmpty()) {
-            throw new IllegalArgumentException(
-                    "El carrito no puede estar vacío");
+        // =========================================================
+        // ESTRUCTURA INTERNA
+        // =========================================================
+
+        private record DetallePreparado(
+                        DetalleVenta detalle,
+                        String tipo,
+                        Long itemId,
+                        String nombre,
+                        BigDecimal subtotalBruto,
+                        BigDecimal descuento,
+                        List<Persona> participantes) {
         }
-
-        if (request.formaPagoId() == null
-                || request.formaPagoId() <= 0) {
-
-            throw new IllegalArgumentException(
-                    "Debes seleccionar una forma de pago");
-        }
-
-        if (request.montoPago() == null
-                || request.montoPago().compareTo(BigDecimal.ZERO) <= 0) {
-
-            throw new IllegalArgumentException(
-                    "El monto inicial debe ser mayor que cero");
-        }
-
-        if (request.montoPago().scale() > 2) {
-            throw new IllegalArgumentException(
-                    "El monto inicial no puede tener más de dos decimales");
-        }
-    }
-
-    private void validarCantidad(CheckoutItemDTO item) {
-
-        if (item.itemId() == null || item.itemId() <= 0) {
-            throw new IllegalArgumentException(
-                    "El identificador del artículo no es válido");
-        }
-
-        if (item.cantidad() == null || item.cantidad() <= 0) {
-            throw new IllegalArgumentException(
-                    "La cantidad debe ser mayor que cero");
-        }
-    }
-
-    private void validarDocumento(
-            Long tipoDocumentoId,
-            String numeroDocumento) {
-
-        if (tipoDocumentoId == null || tipoDocumentoId <= 0) {
-            throw new IllegalArgumentException(
-                    "Debes seleccionar un tipo de documento");
-        }
-
-        if (numeroDocumento == null || numeroDocumento.isBlank()) {
-            throw new IllegalArgumentException(
-                    "El número de documento es obligatorio");
-        }
-
-        if (numeroDocumento.trim().length() > 30) {
-            throw new IllegalArgumentException(
-                    "El número de documento es demasiado largo");
-        }
-    }
-
-    private String normalizarTipo(String tipo) {
-
-        if (tipo == null || tipo.isBlank()) {
-            throw new IllegalArgumentException(
-                    "Debes indicar el tipo de artículo");
-        }
-
-        return tipo.trim().toUpperCase(Locale.ROOT);
-    }
-
-    private String limpiar(String valor) {
-
-        if (valor == null || valor.isBlank()) {
-            return null;
-        }
-
-        return valor.trim();
-    }
-
-    private BigDecimal dinero(BigDecimal valor) {
-
-        if (valor == null) {
-            throw new IllegalArgumentException(
-                    "Se encontró un importe nulo");
-        }
-
-        return valor.setScale(2, RoundingMode.HALF_UP);
-    }
-
-    // =========================================================
-    // ESTRUCTURA INTERNA
-    // =========================================================
-
-    private record DetallePreparado(
-            DetalleVenta detalle,
-            String tipo,
-            Long itemId,
-            String nombre,
-            BigDecimal subtotalBruto,
-            BigDecimal descuento,
-            List<Persona> participantes) {
-    }
 }

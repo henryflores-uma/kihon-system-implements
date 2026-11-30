@@ -5,6 +5,7 @@ import com.sunkku.sistema.kihonsystem.model.ConfiguracionSistema;
 import com.sunkku.sistema.kihonsystem.repository.ConfiguracionSistemaRepository;
 
 import java.util.List;
+import java.util.Locale;
 
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -14,6 +15,7 @@ public class ConfiguracionSistemaService {
 
     private static final String HORAS_LIMITE_PAGO = "HORAS_LIMITE_PAGO";
     private static final int HORAS_POR_DEFECTO = 48;
+    private static final int HORAS_MAXIMAS = 8760;
 
     private final ConfiguracionSistemaRepository configuracionRepository;
 
@@ -23,13 +25,19 @@ public class ConfiguracionSistemaService {
         this.configuracionRepository = configuracionRepository;
     }
 
+    // =========================================================
     // LISTAR TODAS LAS CONFIGURACIONES
+    // =========================================================
+
     @Transactional(readOnly = true)
     public List<ConfiguracionSistema> listarTodas() {
         return configuracionRepository.findAll();
     }
 
+    // =========================================================
     // BUSCAR POR ID
+    // =========================================================
+
     @Transactional(readOnly = true)
     public ConfiguracionSistema buscarPorId(Long id) {
 
@@ -40,24 +48,33 @@ public class ConfiguracionSistemaService {
                         "La configuración indicada no existe"));
     }
 
+    // =========================================================
     // BUSCAR POR CLAVE
+    // =========================================================
+
     @Transactional(readOnly = true)
     public ConfiguracionSistema buscarPorClave(String clave) {
 
-        validarClave(clave);
+        String claveNormalizada = normalizarClave(clave);
 
-        return configuracionRepository.findByClave(clave.trim())
+        return configuracionRepository.findByClave(claveNormalizada)
                 .orElseThrow(() -> new IllegalArgumentException(
-                        "No existe la configuración: " + clave));
+                        "No existe la configuración: " + claveNormalizada));
     }
 
+    // =========================================================
     // OBTENER VALOR POR CLAVE
+    // =========================================================
+
     @Transactional(readOnly = true)
     public String obtenerValor(String clave) {
         return buscarPorClave(clave).getValor();
     }
 
+    // =========================================================
     // OBTENER HORAS LÍMITE DE PAGO
+    // =========================================================
+
     @Transactional(readOnly = true)
     public int obtenerHorasLimitePago() {
 
@@ -68,7 +85,10 @@ public class ConfiguracionSistemaService {
                 .orElse(HORAS_POR_DEFECTO);
     }
 
+    // =========================================================
     // GUARDAR CONFIGURACIÓN
+    // =========================================================
+
     @Transactional
     public ConfiguracionSistema guardar(
             ConfiguracionSistema configuracion) {
@@ -78,7 +98,7 @@ public class ConfiguracionSistemaService {
                     "La configuración no puede ser nula");
         }
 
-        validarClave(configuracion.getClave());
+        String clave = normalizarClave(configuracion.getClave());
 
         if (configuracion.getValor() == null
                 || configuracion.getValor().isBlank()) {
@@ -87,7 +107,6 @@ public class ConfiguracionSistemaService {
                     "El valor de la configuración es obligatorio");
         }
 
-        String clave = configuracion.getClave().trim();
         String valor = configuracion.getValor().trim();
 
         if (HORAS_LIMITE_PAGO.equals(clave)) {
@@ -97,14 +116,11 @@ public class ConfiguracionSistemaService {
         configuracion.setClave(clave);
         configuracion.setValor(valor);
 
-        boolean existe = configuracionRepository.existsByClave(clave);
+        ConfiguracionSistema existente = configuracionRepository
+                .findByClave(clave)
+                .orElse(null);
 
-        if (existe) {
-
-            ConfiguracionSistema existente = configuracionRepository
-                    .findByClave(clave)
-                    .orElseThrow(() -> new IllegalStateException(
-                            "No se pudo recuperar la configuración"));
+        if (existente != null) {
 
             if (configuracion.getId() != null
                     && !existente.getId().equals(configuracion.getId())) {
@@ -120,6 +136,7 @@ public class ConfiguracionSistemaService {
         }
 
         if (configuracion.getId() != null) {
+
             throw new IllegalArgumentException(
                     "No existe una configuración con el ID indicado");
         }
@@ -127,14 +144,14 @@ public class ConfiguracionSistemaService {
         return configuracionRepository.save(configuracion);
     }
 
+    // =========================================================
     // ACTUALIZAR HORAS LÍMITE DE PAGO
+    // =========================================================
+
     @Transactional
     public ConfiguracionSistema actualizarHorasLimitePago(int horas) {
 
-        if (horas <= 0) {
-            throw new IllegalArgumentException(
-                    "Las horas límite de pago deben ser mayores que cero");
-        }
+        validarHoras(horas);
 
         ConfiguracionSistema configuracion = configuracionRepository
                 .findByClave(HORAS_LIMITE_PAGO)
@@ -154,37 +171,61 @@ public class ConfiguracionSistemaService {
         return configuracionRepository.save(configuracion);
     }
 
+    // =========================================================
     // CONVERTIR Y VALIDAR HORAS
+    // =========================================================
+
     private int convertirHoras(String valor) {
+
+        if (valor == null || valor.isBlank()) {
+            throw new IllegalStateException(
+                    "La configuración HORAS_LIMITE_PAGO está vacía");
+        }
 
         try {
 
-            int horas = Integer.parseInt(valor);
+            int horas = Integer.parseInt(valor.trim());
 
-            if (horas <= 0) {
-                throw new IllegalArgumentException(
-                        "Las horas límite deben ser mayores que cero");
-            }
+            validarHoras(horas);
 
             return horas;
 
         } catch (NumberFormatException e) {
 
             throw new IllegalStateException(
-                    "La configuración HORAS_LIMITE_PAGO debe contener un número entero válido");
+                    "La configuración HORAS_LIMITE_PAGO debe contener "
+                            + "un número entero válido");
         }
     }
 
-    // VALIDAR CLAVE
-    private void validarClave(String clave) {
+    private void validarHoras(int horas) {
+
+        if (horas <= 0 || horas > HORAS_MAXIMAS) {
+
+            throw new IllegalArgumentException(
+                    "Las horas límite deben estar entre 1 y "
+                            + HORAS_MAXIMAS);
+        }
+    }
+
+    // =========================================================
+    // NORMALIZAR CLAVE
+    // =========================================================
+
+    private String normalizarClave(String clave) {
 
         if (clave == null || clave.isBlank()) {
             throw new IllegalArgumentException(
                     "La clave de configuración es obligatoria");
         }
+
+        return clave.trim().toUpperCase(Locale.ROOT);
     }
 
+    // =========================================================
     // VALIDAR ID
+    // =========================================================
+
     private void validarId(Long id) {
 
         if (id == null || id <= 0) {

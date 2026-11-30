@@ -37,8 +37,8 @@ public class SecurityConfig {
                 http
                                 .authenticationProvider(authenticationProvider)
 
-                                .csrf(csrf -> csrf
-                                                .ignoringRequestMatchers("/api/**"))
+                                // Mantener protección CSRF habilitada
+                                .csrf(Customizer.withDefaults())
 
                                 .sessionManagement(session -> session
                                                 .sessionCreationPolicy(SessionCreationPolicy.IF_REQUIRED))
@@ -58,27 +58,33 @@ public class SecurityConfig {
                                                                 "/img/**")
                                                 .permitAll()
 
-                                                // APIs públicas de consulta
+                                                // Consulta pública del catálogo
                                                 .requestMatchers(
+                                                                HttpMethod.GET,
                                                                 "/api/productos/**",
                                                                 "/api/categorias/**",
                                                                 "/api/servicios/**")
                                                 .permitAll()
 
-                                                // Checkout: únicamente creación de compras
+                                                // Creación de compras desde el catálogo
                                                 .requestMatchers(HttpMethod.POST, "/api/checkout")
                                                 .permitAll()
 
-                                                // Administración protegida
-                                                .requestMatchers("/admin/**")
-                                                .hasRole("ADMINISTRADOR")
-
-                                                // Autenticación
+                                                // Consulta de autenticación del usuario
                                                 .requestMatchers("/api/auth/me")
                                                 .authenticated()
 
-                                                // Cualquier otra ruta requiere autenticación
-                                                .anyRequest().authenticated())
+                                                // Panel administrativo
+                                                .requestMatchers("/admin/**")
+                                                .hasRole("ADMINISTRADOR")
+
+                                                // Todas las demás APIs requieren administrador
+                                                .requestMatchers("/api/**")
+                                                .hasRole("ADMINISTRADOR")
+
+                                                // Cualquier otra ruta requiere administrador
+                                                .anyRequest()
+                                                .hasRole("ADMINISTRADOR"))
 
                                 .formLogin(form -> form
                                                 .loginPage("/login")

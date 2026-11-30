@@ -4,6 +4,7 @@ package com.sunkku.sistema.kihonsystem.service;
 import com.sunkku.sistema.kihonsystem.dto.CheckoutItemDTO;
 import com.sunkku.sistema.kihonsystem.dto.CheckoutRequestDTO;
 import com.sunkku.sistema.kihonsystem.dto.CheckoutResponseDTO;
+import com.sunkku.sistema.kihonsystem.dto.CotizacionResponseDTO;
 import com.sunkku.sistema.kihonsystem.dto.ParticipanteCheckoutDTO;
 
 import com.sunkku.sistema.kihonsystem.model.Cliente;
@@ -265,6 +266,139 @@ public class CheckoutService {
                                 pago.getMonto(),
                                 formaPago.getId(),
                                 detallesRespuesta);
+        }
+
+        // =========================================================
+        // COTIZAR CARRITO (SIN PERSISTIR)
+        // =========================================================
+
+        @Transactional(readOnly = true)
+        public CotizacionResponseDTO cotizar(
+                        List<CheckoutItemDTO> items) {
+
+                if (items == null || items.isEmpty()) {
+                        throw new IllegalArgumentException(
+                                        "El carrito no puede estar vacío");
+                }
+
+                BigDecimal subtotal = CERO;
+                BigDecimal descuento = CERO;
+
+                List<CotizacionResponseDTO.ItemCotizacionDTO> resultado =
+                                new ArrayList<>();
+
+                for (CheckoutItemDTO item : items) {
+
+                        if (item == null) {
+                                throw new IllegalArgumentException(
+                                                "El carrito contiene un artículo inválido");
+                        }
+
+                        String tipo = normalizarTipo(item.tipo());
+
+                        validarCantidad(item);
+
+                        DetallePreparado preparado;
+
+                        if (PRODUCTO.equals(tipo)) {
+
+                                Producto producto = productoRepository
+                                                .findById(item.itemId())
+                                                .orElseThrow(() -> new EntityNotFoundException(
+                                                                "Producto no encontrado: " + item.itemId()));
+
+                                if (!ACTIVO.equalsIgnoreCase(producto.getEstado())) {
+                                        throw new IllegalArgumentException(
+                                                        "El producto no está activo: " + producto.getNombre());
+                                }
+
+                                BigDecimal precio = dinero(producto.getPrecioVenta());
+
+                                if (precio.compareTo(BigDecimal.ZERO) <= 0) {
+                                        throw new IllegalStateException(
+                                                        "El precio del producto no es válido: "
+                                                                        + producto.getNombre());
+                                }
+
+                                PromocionService.ResultadoPromocion promocion =
+                                                promocionService.evaluarProducto(producto, precio);
+
+                                preparado = construirDetalle(
+                                                PRODUCTO,
+                                                producto.getId(),
+                                                producto.getNombre(),
+                                                item.cantidad(),
+                                                precio,
+                                                promocion,
+                                                producto,
+                                                null,
+                                                List.of());
+
+                        } else if (SERVICIO.equals(tipo)) {
+
+                                Servicio servicio = servicioRepository
+                                                .findById(item.itemId())
+                                                .orElseThrow(() -> new EntityNotFoundException(
+                                                                "Servicio no encontrado: " + item.itemId()));
+
+                                if (!ACTIVO.equalsIgnoreCase(servicio.getEstado())) {
+                                        throw new IllegalArgumentException(
+                                                        "El servicio no está activo: " + servicio.getNombre());
+                                }
+
+                                BigDecimal precio = dinero(servicio.getPrecio());
+
+                                if (precio.compareTo(BigDecimal.ZERO) <= 0) {
+                                        throw new IllegalStateException(
+                                                        "El precio del servicio no es válido: "
+                                                                        + servicio.getNombre());
+                                }
+
+                                PromocionService.ResultadoPromocion promocion =
+                                                promocionService.evaluarServicio(servicio, precio);
+
+                                preparado = construirDetalle(
+                                                SERVICIO,
+                                                servicio.getId(),
+                                                servicio.getNombre(),
+                                                item.cantidad(),
+                                                precio,
+                                                promocion,
+                                                null,
+                                                servicio,
+                                                List.of());
+
+                        } else {
+
+                                throw new IllegalArgumentException(
+                                                "El tipo de artículo no es válido: " + tipo);
+                        }
+
+                        subtotal = subtotal.add(preparado.subtotalBruto());
+                        descuento = descuento.add(preparado.descuento());
+
+                        DetalleVenta detalle = preparado.detalle();
+
+                        resultado.add(new CotizacionResponseDTO.ItemCotizacionDTO(
+                                        preparado.tipo(),
+                                        preparado.itemId(),
+                                        preparado.nombre(),
+                                        detalle.getCantidad(),
+                                        detalle.getPrecioUnitario(),
+                                        detalle.getDescuento(),
+                                        detalle.getSubtotal()));
+                }
+
+                subtotal = dinero(subtotal);
+                descuento = dinero(descuento);
+
+                BigDecimal total = dinero(subtotal.subtract(descuento));
+
+                return new CotizacionResponseDTO(
+                                subtotal,
+                                descuento,
+                                total,
+                                resultado);
         }
 
         // =========================================================

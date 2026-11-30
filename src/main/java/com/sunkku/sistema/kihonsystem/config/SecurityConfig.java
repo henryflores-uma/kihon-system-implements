@@ -65,6 +65,8 @@ public class SecurityConfig {
                                                                 "/catalogo",
                                                                 "/nosotros",
                                                                 "/contacto",
+                                                                "/seguimiento",
+                                                                "/error",
                                                                 "/css/**",
                                                                 "/js/**",
                                                                 "/img/**")
@@ -80,6 +82,14 @@ public class SecurityConfig {
 
                                                 // Creación de compras desde el catálogo
                                                 .requestMatchers(HttpMethod.POST, "/api/checkout")
+                                                .permitAll()
+
+                                                // Cotización pública del carrito
+                                                .requestMatchers(HttpMethod.POST, "/api/checkout/cotizar")
+                                                .permitAll()
+
+                                                // Consulta pública del estado de un pedido
+                                                .requestMatchers(HttpMethod.GET, "/api/checkout/estado")
                                                 .permitAll()
 
                                                 // Consulta de autenticación del usuario

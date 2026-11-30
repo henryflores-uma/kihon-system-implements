@@ -5814,6 +5814,59 @@ img {
   font-weight: 700;
 }
 
+.resumen-pedido-paso {
+  margin-bottom: 1rem;
+}
+
+.resumen-tabla {
+  width: 100%;
+  border-collapse: collapse;
+  margin: 0 0 0.5rem;
+  font-size: 0.9rem;
+}
+
+.resumen-tabla th,
+.resumen-tabla td {
+  padding: 0.5rem 0.4rem;
+  border-bottom: 1px solid #333333;
+  text-align: left;
+}
+
+.resumen-tabla th {
+  color: #9ca3af;
+  font-weight: 600;
+  font-size: 0.78rem;
+}
+
+.resumen-tabla th:nth-child(2),
+.resumen-tabla td:nth-child(2) {
+  text-align: center;
+  width: 3.5rem;
+}
+
+.resumen-tabla th:nth-child(3),
+.resumen-tabla td:nth-child(3),
+.resumen-tabla th:nth-child(4),
+.resumen-tabla td:nth-child(4),
+.resumen-tabla th:nth-child(5),
+.resumen-tabla td:nth-child(5) {
+  text-align: right;
+  white-space: nowrap;
+}
+
+.resumen-tabla td:nth-child(4) {
+  color: #4ade80;
+}
+
+.resumen-tabla td:nth-child(5) {
+  font-weight: 700;
+}
+
+.compra-descuento dd {
+  color: #4ade80;
+  font-weight: 700;
+}
+
 /* ==========================================
    FORMAS DE PAGO
    ========================================== */

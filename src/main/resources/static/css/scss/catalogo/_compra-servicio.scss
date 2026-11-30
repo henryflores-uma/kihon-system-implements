@@ -1,0 +1,772 @@
+/* ==========================================
+   CHECKOUT DE SERVICIOS Y PRODUCTOS
+   ========================================== */
+
+.compra-servicio {
+    position: fixed;
+    inset: 0;
+    margin: auto;
+    width: min(880px, calc(100% - 2rem));
+    max-height: calc(100dvh - 2rem);
+    padding: 0;
+    border: 1px solid $color-border;
+    border-radius: 20px;
+    background: $color-background;
+    color: $color-white;
+    box-shadow: 0 24px 90px #000b;
+    overflow: auto;
+
+    &::backdrop {
+        background: #000b;
+    }
+
+    [hidden] {
+        display: none;
+    }
+
+    :is(input, button):focus-visible {
+        outline: 2px solid $color-yellow;
+        outline-offset: 3px;
+    }
+
+    button:disabled {
+        opacity: .55;
+        cursor: not-allowed;
+    }
+}
+
+/* ==========================================
+   ENCABEZADO DE COMPRA
+   ========================================== */
+
+.compra-encabezado {
+    padding: 1.75rem clamp(1rem, 4vw, 2rem);
+    border-top: 4px solid $color-red;
+    border-bottom: 1px solid $color-border;
+    background: linear-gradient(110deg, #271715, $color-surface 65%);
+
+    h2 {
+        margin: 0;
+        padding-right: 2rem;
+        font-size: clamp(1.65rem, 5vw, 2.25rem);
+        font-weight: 800;
+    }
+}
+
+.compra-paso {
+    margin: 0 0 .45rem;
+    color: $color-yellow;
+    font-size: .78rem;
+    font-weight: 700;
+    letter-spacing: .08em;
+    text-transform: uppercase;
+}
+
+.compra-cerrar {
+    position: absolute;
+    top: 1rem;
+    right: 1rem;
+    width: 44px;
+    height: 44px;
+    border: 1px solid #555;
+    border-radius: 50%;
+    background: $color-surface;
+    color: $color-white;
+    font-size: 1.55rem;
+}
+
+/* ==========================================
+   CONTENIDO PRINCIPAL
+   ========================================== */
+
+.compra-contenido {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(210px, .56fr);
+    align-items: start;
+    gap: 1.5rem;
+    padding: clamp(1rem, 4vw, 2rem);
+
+    p {
+        color: $color-text-secondary;
+    }
+
+    .compra-aviso {
+        padding: .75rem 1rem;
+        border-left: 3px solid $color-yellow;
+        border-radius: 4px;
+        background: $color-surface;
+        font-size: .9rem;
+    }
+}
+
+/* ==========================================
+   CAMPOS DEL FORMULARIO
+   ========================================== */
+
+.compra-campos {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 1rem;
+
+    label {
+        display: grid;
+        gap: .4rem;
+        font-weight: 600;
+    }
+
+    input {
+        width: 100%;
+        min-height: 44px;
+        padding: .6rem .75rem;
+        border: 1px solid #555;
+        border-radius: 8px;
+        background: $color-surface;
+        color: $color-white;
+        color-scheme: dark;
+
+        &::placeholder {
+            color: #aaa;
+        }
+    }
+}
+
+/* ==========================================
+   PARTICIPANTES
+   ========================================== */
+
+.compra-participantes {
+    // Los campos dinámicos conservan los estilos
+    // definidos por sus propios componentes.
+}
+
+/* ==========================================
+   RESUMEN DE COMPRA
+   ========================================== */
+
+.compra-resumen {
+    overflow: hidden;
+    border: 1px solid $color-border;
+    border-radius: 14px;
+    background: $color-surface;
+
+    h3 {
+        margin: 0 0 .75rem;
+        font-size: 1.2rem;
+        overflow-wrap: anywhere;
+    }
+}
+
+.compra-resumen-texto {
+    padding: 1rem;
+}
+
+.compra-totales {
+    margin: 1.5rem 0 1rem;
+
+    div {
+        display: flex;
+        justify-content: space-between;
+        gap: 1rem;
+        padding: .75rem 0;
+    }
+
+    dd {
+        margin: 0;
+    }
+}
+
+.compra-total {
+    border-top: 1px solid $color-border;
+    color: $color-yellow;
+    font-size: 1.25rem;
+    font-weight: 700;
+}
+
+/* ==========================================
+   FORMAS DE PAGO
+   ========================================== */
+
+.carrito-metodos {
+    display: grid;
+    gap: .65rem;
+    margin: 1.25rem 0 1rem;
+
+    legend {
+        margin-bottom: .5rem;
+        font-size: 1.05rem;
+        font-weight: 700;
+    }
+
+    label {
+        display: flex;
+        align-items: flex-start;
+        gap: .7rem;
+        padding: .8rem;
+        border: 1px solid #555;
+        border-radius: 8px;
+        background: $color-surface;
+        cursor: pointer;
+
+        &:has(:checked) {
+            border-color: $color-yellow;
+        }
+    }
+
+    input {
+        margin-top: .3rem;
+        accent-color: $color-yellow;
+    }
+
+    small {
+        display: block;
+        color: $color-text-secondary;
+    }
+}
+
+/* ==========================================
+   ACCIONES
+   ========================================== */
+
+.compra-acciones {
+    display: flex;
+    flex-wrap: wrap;
+    gap: .75rem;
+    margin-top: 1.25rem;
+}
+
+/* ==========================================
+   NAVEGACIÓN DEL CATÁLOGO
+   ========================================== */
+
+.pagina-catalogo {
+    .navegacion {
+        .enlaces {
+            .carrito-nav {
+                display: inline-flex;
+                align-items: center;
+                gap: .45rem;
+            }
+        }
+    }
+}
+
+.carrito-contador {
+    min-width: 1.5rem;
+    padding: .12rem .4rem;
+    border-radius: 999px;
+    background: $color-yellow;
+    color: #111;
+    text-align: center;
+}
+
+/* ==========================================
+   CARRITO DE PRODUCTOS
+   ========================================== */
+
+.compra-productos {
+    width: min(980px, calc(100% - 2rem));
+}
+
+.carrito-lista {
+    display: grid;
+    gap: .75rem;
+    padding: 0;
+    list-style: none;
+}
+
+.carrito-item {
+    display: grid;
+    grid-template-columns: 68px minmax(0, 1fr) auto;
+    align-items: start;
+    gap: .75rem;
+    padding: .75rem;
+    border: 1px solid $color-border;
+    border-radius: 12px;
+    background: $color-surface;
+}
+
+.carrito-foto {
+    display: grid;
+    place-items: center;
+    width: 100%;
+    aspect-ratio: 1;
+    overflow: hidden;
+    border-radius: 8px;
+    background: #292929;
+    color: $color-text-secondary;
+    font-size: .72rem;
+
+    >* {
+        grid-area: 1 / 1;
+    }
+
+    img {
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+    }
+}
+
+.carrito-item-datos {
+    h3 {
+        margin: 0;
+        font-size: 1rem;
+        overflow-wrap: anywhere;
+    }
+
+    p {
+        overflow-wrap: anywhere;
+        margin: .25rem 0 .55rem;
+        font-size: .85rem;
+    }
+}
+
+.carrito-cantidad {
+    display: inline-flex;
+    align-items: center;
+    gap: .6rem;
+
+    button {
+        width: 32px;
+        height: 32px;
+        border: 1px solid #555;
+        border-radius: 6px;
+        background: $color-background;
+        color: $color-white;
+    }
+}
+
+.carrito-item-importe {
+    display: grid;
+    justify-items: end;
+    gap: .45rem;
+    color: $color-yellow;
+
+    button {
+        padding: .25rem 0;
+        border: 0;
+        background: transparent;
+        color: #ddd;
+        font-size: .85rem;
+        text-decoration: underline;
+    }
+}
+
+/* ==========================================
+   BOLETA DE CONFIRMACIÓN
+   ========================================== */
+
+.boleta-compra {
+    padding: clamp(1rem, 4vw, 2rem);
+}
+
+.boleta-papel {
+    padding: clamp(1rem, 4vw, 2rem);
+    border: 1px solid #dedbd4;
+    border-top: 5px solid $color-red;
+    border-radius: 12px;
+    background: #fbfaf7;
+    color: #181818;
+}
+
+.boleta-cabecera,
+.boleta-marca,
+.boleta-total {
+    display: flex;
+    align-items: center;
+    gap: .9rem;
+}
+
+.boleta-cabecera,
+.boleta-total {
+    justify-content: space-between;
+}
+
+.boleta-cabecera {
+    flex-wrap: wrap;
+    padding-bottom: 1.15rem;
+    border-bottom: 1px solid #ddd9d0;
+
+    p {
+        margin: .25rem 0 0;
+        color: #555;
+    }
+}
+
+.boleta-marca {
+    img {
+        object-fit: contain;
+    }
+}
+
+.boleta-documento {
+    span {
+        display: inline-block;
+        margin-top: .45rem;
+        padding: .25rem .5rem;
+        border-radius: 4px;
+        background: #fff0b6;
+        color: #543b00;
+        font-size: .8rem;
+        font-weight: 700;
+    }
+}
+
+.boleta-datos {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(165px, 100%), 1fr));
+    gap: .85rem 1rem;
+    margin: 1.15rem 0;
+
+    dt {
+        color: #555;
+        font-size: .8rem;
+    }
+
+    dd {
+        margin: 0;
+        overflow-wrap: anywhere;
+    }
+}
+
+.boleta-tabla {
+    overflow-x: auto;
+
+    table {
+        width: 100%;
+        border-collapse: collapse;
+    }
+
+    th,
+    td {
+        padding: .65rem .45rem;
+        border-bottom: 1px solid #ddd9d0;
+        text-align: right;
+    }
+
+    :is(th, td):first-child {
+        text-align: left;
+        overflow-wrap: anywhere;
+    }
+
+    :is(th, td):not(:first-child) {
+        white-space: nowrap;
+    }
+
+    th {
+        background: #ece9e2;
+        font-size: .82rem;
+    }
+}
+
+.boleta-total {
+    margin: 1rem 0 0;
+    font-size: 1.1rem;
+    font-weight: 800;
+
+    dd {
+        margin: 0;
+        overflow-wrap: anywhere;
+    }
+}
+
+.boleta-mensaje {
+    &:not(:empty) {
+        margin: .85rem 0 0;
+        color: $color-yellow;
+        overflow-wrap: anywhere;
+    }
+}
+
+/* ==========================================
+   IMPRESIÓN
+   ========================================== */
+
+.boleta-impresion {
+    display: none;
+}
+
+
+/* ==========================================
+   FORMULARIO DE PARTICIPANTES
+   ========================================== */
+
+.compra-participantes {
+    display: grid;
+    gap: 1rem;
+    min-width: 0;
+
+    >h3 {
+        margin: 0;
+        color: $color-yellow;
+        font-size: 1.15rem;
+    }
+
+    >p {
+        margin: 0;
+        color: $color-text-secondary;
+        line-height: 1.6;
+    }
+}
+
+.participante-servicio {
+    min-width: 0;
+    margin: 0;
+    padding: 1rem;
+    border: 1px solid $color-border;
+    border-radius: 12px;
+    background: $color-surface;
+
+    legend {
+        float: none;
+        width: auto;
+        margin-bottom: .85rem;
+        padding: 0 .4rem;
+        color: $color-yellow;
+        font-size: 1rem;
+        font-weight: 700;
+    }
+}
+
+/* ==========================================
+   OPCIONES DEL PARTICIPANTE
+   ========================================== */
+
+.participante-opciones {
+    display: grid;
+    gap: .75rem;
+    margin-bottom: 1rem;
+
+    label {
+        display: flex;
+        align-items: center;
+        gap: .65rem;
+        padding: .75rem;
+        border: 1px solid $color-border;
+        border-radius: 8px;
+        background: $color-background;
+        color: $color-white;
+        font-size: .9rem;
+        cursor: pointer;
+
+        &:has(:checked) {
+            border-color: $color-yellow;
+            background: #292719;
+        }
+    }
+
+    input {
+        flex: 0 0 auto;
+        width: 17px;
+        height: 17px;
+        margin: 0;
+        accent-color: $color-yellow;
+    }
+}
+
+/* ==========================================
+   DATOS DE OTRA PERSONA
+   ========================================== */
+
+.datos-otro-participante {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 1rem;
+    padding-top: 1rem;
+    border-top: 1px solid $color-border;
+
+    &[hidden] {
+        display: none;
+    }
+
+    label {
+        display: grid;
+        align-content: start;
+        gap: .4rem;
+        min-width: 0;
+        color: $color-text-secondary;
+        font-size: .88rem;
+        font-weight: 600;
+    }
+}
+
+/* ==========================================
+   SELECTS E INPUTS DEL CHECKOUT
+   ========================================== */
+
+.compra-servicio {
+
+    select,
+    input:not([type="radio"]):not([type="checkbox"]) {
+        width: 100%;
+        min-width: 0;
+        min-height: 44px;
+        padding: .6rem .75rem;
+        border: 1px solid #555;
+        border-radius: 8px;
+        background-color: $color-surface;
+        color: $color-white;
+        color-scheme: dark;
+        font: inherit;
+        transition:
+            border-color .2s ease,
+            box-shadow .2s ease;
+
+        &:focus {
+            border-color: $color-yellow;
+            outline: none;
+        }
+
+        &:disabled {
+            opacity: .5;
+            cursor: not-allowed;
+            background-color: #151515;
+        }
+
+        &::placeholder {
+            color: #aaa;
+        }
+    }
+
+    input[type="radio"] {
+        accent-color: $color-yellow;
+    }
+}
+
+/* ==========================================
+   ESTADOS DE VALIDACIÓN
+   ========================================== */
+
+.compra-servicio {
+
+    input:invalid:not(:placeholder-shown):not(:focus),
+    select:invalid:not(:focus) {
+        border-color: $color-red;
+    }
+
+    input:valid:not(:placeholder-shown),
+    select:valid {
+        border-color: #477a55;
+    }
+}
+
+/* ==========================================
+   MENSAJES DE ERROR DEL CHECKOUT
+   ========================================== */
+
+#errorCheckoutProductos {
+    margin-top: 1rem;
+    padding: .85rem 1rem;
+    border: 1px solid $color-red;
+    border-left: 4px solid $color-red;
+    border-radius: 8px;
+    background: #2b1715;
+    color: #ffaaa0;
+    font-size: .9rem;
+    line-height: 1.5;
+
+    &[hidden] {
+        display: none;
+    }
+}
+
+/* ==========================================
+   ESTADOS DE BOTONES
+   ========================================== */
+
+.compra-servicio {
+    button {
+        transition:
+            background-color .2s ease,
+            border-color .2s ease,
+            opacity .2s ease,
+            transform .2s ease;
+
+        &:not(:disabled):hover {
+            filter: brightness(1.12);
+        }
+
+        &:not(:disabled):active {
+            transform: scale(.98);
+        }
+    }
+}
+
+/* ==========================================
+   RESPONSIVE DE PARTICIPANTES
+   ========================================== */
+
+@media (max-width: 400px) {
+    .datos-otro-participante {
+        grid-template-columns: 1fr;
+    }
+
+    .participante-servicio {
+        padding: .75rem;
+    }
+}
+
+
+/* ==========================================
+   RESPONSIVE
+   ========================================== */
+
+@media (max-width: 670px) {
+    .compra-contenido {
+        grid-template-columns: 1fr;
+    }
+}
+
+@media (max-width: 400px) {
+    .compra-campos {
+        grid-template-columns: 1fr;
+    }
+
+    .compra-acciones {
+        >button {
+            width: 100%;
+        }
+    }
+
+    .carrito-item {
+        grid-template-columns: 48px minmax(0, 1fr);
+    }
+
+    .carrito-item-importe {
+        grid-column: 2;
+        grid-template-columns: 1fr auto;
+        justify-items: start;
+    }
+}
+
+/* ==========================================
+   ESTILOS PARA IMPRESIÓN
+   ========================================== */
+
+@media print {
+    body {
+        &:has(> .boleta-impresion) {
+            background: #fff;
+            overflow: visible;
+
+            > :not(.boleta-impresion) {
+                display: none;
+            }
+        }
+    }
+
+    .boleta-impresion {
+        display: block;
+        padding: 0;
+        border: 0;
+        background: #fff;
+
+        .boleta-tabla {
+            overflow: visible;
+        }
+
+        tr {
+            break-inside: avoid;
+        }
+    }
+}

@@ -1,36 +1,87 @@
-
 package com.sunkku.sistema.kihonsystem.repository;
 
 import com.sunkku.sistema.kihonsystem.model.Promocion;
 
+import org.springframework.data.jpa.repository.EntityGraph;
 import org.springframework.data.jpa.repository.JpaRepository;
 
 import java.time.LocalDateTime;
 import java.util.List;
+import java.util.Optional;
 
 public interface PromocionRepository extends JpaRepository<Promocion, Long> {
 
-    // Buscar promociones según su estado
-    List<Promocion> findByEstadoOrderByFechaCreacionDesc(String estado);
+    // =====================================================
+    // LISTAR PROMOCIONES
+    // =====================================================
 
-    // Buscar promociones según su alcance
+    @EntityGraph(attributePaths = {
+            "productos",
+            "servicios",
+            "categorias"
+    })
+    List<Promocion> findAllByOrderByFechaCreacionDesc();
+
+    // =====================================================
+    // BUSCAR POR ID CON SUS RELACIONES
+    // =====================================================
+
+    @EntityGraph(attributePaths = {
+            "productos",
+            "servicios",
+            "categorias",
+            "usuarioCreacion"
+    })
+    Optional<Promocion> findById(Long id);
+
+    // =====================================================
+    // BUSCAR POR ESTADO
+    // =====================================================
+
+    List<Promocion> findByEstadoOrderByFechaCreacionDesc(
+            String estado);
+
+    // =====================================================
+    // BUSCAR POR ALCANCE
+    // =====================================================
+
     List<Promocion> findByAlcance(String alcance);
 
-    // Buscar promociones activas dentro de su periodo de vigencia
+    // =====================================================
+    // BUSCAR PROMOCIONES VIGENTES
+    // =====================================================
+
     List<Promocion> findByEstadoAndFechaInicioLessThanEqualAndFechaFinGreaterThanEqual(
             String estado,
             LocalDateTime fechaInicio,
             LocalDateTime fechaFin);
 
-    // Buscar promociones por tipo de descuento
+    // =====================================================
+    // BUSCAR POR TIPO DE DESCUENTO
+    // =====================================================
+
     List<Promocion> findByTipoDescuento(String tipoDescuento);
 
-    // Buscar promociones por nombre
-    List<Promocion> findByNombreContainingIgnoreCase(String nombre);
+    // =====================================================
+    // BUSCAR POR NOMBRE
+    // =====================================================
 
-    // Buscar promociones creadas por un usuario
+    List<Promocion> findByNombreContainingIgnoreCase(
+            String nombre);
+
+    // =====================================================
+    // BUSCAR POR USUARIO CREADOR
+    // =====================================================
+
     List<Promocion> findByUsuarioCreacionId(Long usuarioId);
 
-    // Verificar si existe una promoción con determinado nombre
+    // =====================================================
+    // VALIDAR NOMBRE DUPLICADO
+    // =====================================================
+
     boolean existsByNombreIgnoreCase(String nombre);
+
+    boolean existsByNombreIgnoreCaseAndIdNot(
+            String nombre,
+            Long id);
 }

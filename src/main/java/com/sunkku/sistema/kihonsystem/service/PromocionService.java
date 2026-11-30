@@ -1,17 +1,30 @@
-
 package com.sunkku.sistema.kihonsystem.service;
+
+import com.sunkku.sistema.kihonsystem.dto.PromocionOpcionDTO;
+import com.sunkku.sistema.kihonsystem.dto.PromocionRequestDTO;
+import com.sunkku.sistema.kihonsystem.dto.PromocionResponseDTO;
 
 import com.sunkku.sistema.kihonsystem.model.Categoria;
 import com.sunkku.sistema.kihonsystem.model.Producto;
 import com.sunkku.sistema.kihonsystem.model.Promocion;
 import com.sunkku.sistema.kihonsystem.model.Servicio;
+import com.sunkku.sistema.kihonsystem.model.Usuario;
+
+import com.sunkku.sistema.kihonsystem.repository.CategoriaRepository;
+import com.sunkku.sistema.kihonsystem.repository.ProductoRepository;
 import com.sunkku.sistema.kihonsystem.repository.PromocionRepository;
+import com.sunkku.sistema.kihonsystem.repository.ServicioRepository;
+import com.sunkku.sistema.kihonsystem.repository.UsuarioRepository;
 
 import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.time.LocalDateTime;
+import java.util.ArrayList;
+import java.util.Comparator;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 import java.util.Set;
 
 import org.springframework.stereotype.Service;
@@ -35,9 +48,23 @@ public class PromocionService {
     private static final BigDecimal CERO = BigDecimal.ZERO;
 
     private final PromocionRepository promocionRepository;
+    private final ProductoRepository productoRepository;
+    private final ServicioRepository servicioRepository;
+    private final CategoriaRepository categoriaRepository;
+    private final UsuarioRepository usuarioRepository;
 
-    public PromocionService(PromocionRepository promocionRepository) {
+    public PromocionService(
+            PromocionRepository promocionRepository,
+            ProductoRepository productoRepository,
+            ServicioRepository servicioRepository,
+            CategoriaRepository categoriaRepository,
+            UsuarioRepository usuarioRepository) {
+
         this.promocionRepository = promocionRepository;
+        this.productoRepository = productoRepository;
+        this.servicioRepository = servicioRepository;
+        this.categoriaRepository = categoriaRepository;
+        this.usuarioRepository = usuarioRepository;
     }
 
     // =========================================================
@@ -46,7 +73,21 @@ public class PromocionService {
 
     @Transactional(readOnly = true)
     public List<Promocion> listarTodas() {
-        return promocionRepository.findAll();
+
+        return promocionRepository.findAllByOrderByFechaCreacionDesc();
+    }
+
+    // =========================================================
+    // LISTAR PROMOCIONES COMO DTO
+    // =========================================================
+
+    @Transactional(readOnly = true)
+    public List<PromocionResponseDTO> listarPromocionesDTO() {
+
+        return promocionRepository.findAllByOrderByFechaCreacionDesc()
+                .stream()
+                .map(this::convertirAResponseDTO)
+                .toList();
     }
 
     // =========================================================
@@ -61,6 +102,16 @@ public class PromocionService {
         return promocionRepository.findById(id)
                 .orElseThrow(() -> new IllegalArgumentException(
                         "La promoción indicada no existe"));
+    }
+
+    // =========================================================
+    // BUSCAR POR ID COMO DTO
+    // =========================================================
+
+    @Transactional(readOnly = true)
+    public PromocionResponseDTO buscarPorIdDTO(Long id) {
+
+        return convertirAResponseDTO(buscarPorId(id));
     }
 
     // =========================================================
@@ -146,7 +197,8 @@ public class PromocionService {
     }
 
     // =========================================================
-    // GUARDAR PROMOCIÓN
+    // GUARDAR PROMOCIÓN MEDIANTE ENTIDAD
+    // CONSERVADO PARA COMPATIBILIDAD
     // =========================================================
 
     @Transactional
@@ -171,24 +223,362 @@ public class PromocionService {
 
         validarPromocion(promocion);
 
-        boolean nombreDuplicado = promocionRepository.existsByNombreIgnoreCase(
-                promocion.getNombre());
+        validarNombreDuplicado(
+                promocion.getNombre(),
+                promocion.getId());
 
-        if (nombreDuplicado) {
+        return promocionRepository.save(promocion);
+    }
 
-            boolean mismoRegistro = promocion.getId() != null
-                    && promocionRepository.findById(promocion.getId())
-                            .map(existente -> existente.getNombre()
-                                    .equalsIgnoreCase(promocion.getNombre()))
-                            .orElse(false);
+    // =========================================================
+    // CREAR O ACTUALIZAR MEDIANTE DTO
+    // =========================================================
 
-            if (!mismoRegistro) {
-                throw new IllegalArgumentException(
-                        "Ya existe una promoción con ese nombre");
+    @Transactional
+    public Promocion guardarDesdeDTO(
+            PromocionRequestDTO request,
+            String username,
+            Long id) {
+
+        if (request == null) {
+            throw new IllegalArgumentException(
+                    "Los datos de la promoción son obligatorios");
+        }
+
+        Promocion promocion;
+        boolean esNueva = id == null;
+
+        if (esNueva) {
+
+            promocion = new Promocion();
+
+            Usuario usuario = obtenerUsuarioAutenticado(username);
+
+            promocion.setUsuarioCreacion(usuario);
+
+            promocion.setEstado(
+                    request.getEstado() == null
+                            || request.getEstado().isBlank()
+                                    ? ACTIVO
+                                    : request.getEstado());
+
+        } else {
+
+            validarId(id);
+
+            promocion = buscarPorId(id);
+
+            if (request.getEstado() != null
+                    && !request.getEstado().isBlank()) {
+
+                promocion.setEstado(request.getEstado());
             }
         }
 
+        promocion.setNombre(request.getNombre());
+        promocion.setDescripcion(request.getDescripcion());
+        promocion.setAlcance(request.getAlcance());
+        promocion.setTipoDescuento(request.getTipoDescuento());
+        promocion.setValorDescuento(request.getValorDescuento());
+        promocion.setFechaInicio(request.getFechaInicio());
+        promocion.setFechaFin(request.getFechaFin());
+
+        promocion.setProductos(
+                obtenerProductos(request.getProductoIds()));
+
+        promocion.setServicios(
+                obtenerServicios(request.getServicioIds()));
+
+        promocion.setCategorias(
+                obtenerCategorias(request.getCategoriaIds()));
+
+        normalizarDatos(promocion);
+
+        validarPromocion(promocion);
+
+        validarNombreDuplicado(
+                promocion.getNombre(),
+                promocion.getId());
+
         return promocionRepository.save(promocion);
+    }
+
+    // =========================================================
+    // OBTENER USUARIO AUTENTICADO
+    // =========================================================
+
+    private Usuario obtenerUsuarioAutenticado(String username) {
+
+        if (username == null
+                || username.isBlank()
+                || "anonymousUser".equals(username)) {
+
+            throw new IllegalArgumentException(
+                    "No se pudo identificar al usuario autenticado");
+        }
+
+        return usuarioRepository.findByUsername(username)
+                .orElseThrow(() -> new IllegalArgumentException(
+                        "El usuario autenticado no existe"));
+    }
+
+    // =========================================================
+    // OBTENER PRODUCTOS POR IDENTIFICADORES
+    // =========================================================
+
+    private Set<Producto> obtenerProductos(Set<Long> ids) {
+
+        validarIdentificadores(ids, "producto");
+
+        if (ids == null || ids.isEmpty()) {
+            return new HashSet<>();
+        }
+
+        List<Producto> encontrados = productoRepository.findAllById(ids);
+
+        if (encontrados.size() != ids.size()) {
+            throw new IllegalArgumentException(
+                    "Uno o varios productos seleccionados no existen");
+        }
+
+        return new HashSet<>(encontrados);
+    }
+
+    // =========================================================
+    // OBTENER SERVICIOS POR IDENTIFICADORES
+    // =========================================================
+
+    private Set<Servicio> obtenerServicios(Set<Long> ids) {
+
+        validarIdentificadores(ids, "servicio");
+
+        if (ids == null || ids.isEmpty()) {
+            return new HashSet<>();
+        }
+
+        List<Servicio> encontrados = servicioRepository.findAllById(ids);
+
+        if (encontrados.size() != ids.size()) {
+            throw new IllegalArgumentException(
+                    "Uno o varios servicios seleccionados no existen");
+        }
+
+        return new HashSet<>(encontrados);
+    }
+
+    // =========================================================
+    // OBTENER CATEGORÍAS POR IDENTIFICADORES
+    // =========================================================
+
+    private Set<Categoria> obtenerCategorias(Set<Long> ids) {
+
+        validarIdentificadores(ids, "categoría");
+
+        if (ids == null || ids.isEmpty()) {
+            return new HashSet<>();
+        }
+
+        List<Categoria> encontrados = categoriaRepository.findAllById(ids);
+
+        if (encontrados.size() != ids.size()) {
+            throw new IllegalArgumentException(
+                    "Una o varias categorías seleccionadas no existen");
+        }
+
+        return new HashSet<>(encontrados);
+    }
+
+    // =========================================================
+    // VALIDAR IDENTIFICADORES DE ASOCIACIONES
+    // =========================================================
+
+    private void validarIdentificadores(
+            Set<Long> ids,
+            String tipo) {
+
+        if (ids == null) {
+            return;
+        }
+
+        boolean contieneInvalido = ids.stream()
+                .anyMatch(id -> id == null || id <= 0);
+
+        if (contieneInvalido) {
+            throw new IllegalArgumentException(
+                    "Se recibió un identificador de "
+                            + tipo + " inválido");
+        }
+    }
+
+    // =========================================================
+    // LISTAR OPCIONES PARA LOS SELECTORES
+    // =========================================================
+
+    @Transactional(readOnly = true)
+    public Map<String, List<PromocionOpcionDTO>> listarOpciones() {
+
+        List<PromocionOpcionDTO> productos = productoRepository.findByEstadoIgnoreCase(ACTIVO)
+                .stream()
+                .map(producto -> new PromocionOpcionDTO(
+                        producto.getId(),
+                        producto.getNombre()))
+                .sorted(Comparator.comparing(
+                        (PromocionOpcionDTO opcion) -> opcion.getNombre(),
+                        Comparator.nullsLast(String.CASE_INSENSITIVE_ORDER)))
+                .toList();
+
+        List<PromocionOpcionDTO> servicios = servicioRepository.findByEstadoIgnoreCase(ACTIVO)
+                .stream()
+                .map(servicio -> new PromocionOpcionDTO(
+                        servicio.getId(),
+                        servicio.getNombre()))
+                .sorted(Comparator.comparing(
+                        (PromocionOpcionDTO opcion) -> opcion.getNombre(),
+                        Comparator.nullsLast(String.CASE_INSENSITIVE_ORDER)))
+                .toList();
+
+        List<PromocionOpcionDTO> categorias = categoriaRepository.findByEstadoIgnoreCase(ACTIVO)
+                .stream()
+                .map(categoria -> new PromocionOpcionDTO(
+                        categoria.getId(),
+                        categoria.getNombre()))
+                .sorted(Comparator.comparing(
+                        (PromocionOpcionDTO opcion) -> opcion.getNombre(),
+                        Comparator.nullsLast(String.CASE_INSENSITIVE_ORDER)))
+                .toList();
+
+        return Map.of(
+                "productos", productos,
+                "servicios", servicios,
+                "categorias", categorias);
+    }
+
+    // =========================================================
+    // CONVERTIR ENTIDAD A RESPONSE DTO
+    // =========================================================
+
+    private PromocionResponseDTO convertirAResponseDTO(
+            Promocion promocion) {
+
+        PromocionResponseDTO dto = new PromocionResponseDTO();
+
+        dto.setId(promocion.getId());
+        dto.setNombre(promocion.getNombre());
+        dto.setDescripcion(promocion.getDescripcion());
+        dto.setAlcance(promocion.getAlcance());
+        dto.setTipoDescuento(promocion.getTipoDescuento());
+        dto.setValorDescuento(promocion.getValorDescuento());
+        dto.setFechaInicio(promocion.getFechaInicio());
+        dto.setFechaFin(promocion.getFechaFin());
+        dto.setEstado(promocion.getEstado());
+        dto.setFechaCreacion(promocion.getFechaCreacion());
+        dto.setFechaActualizacion(promocion.getFechaActualizacion());
+
+        if (promocion.getUsuarioCreacion() != null) {
+            dto.setUsuarioCreacion(
+                    promocion.getUsuarioCreacion().getUsername());
+        }
+
+        dto.setProductos(
+                convertirProductos(promocion.getProductos()));
+
+        dto.setServicios(
+                convertirServicios(promocion.getServicios()));
+
+        dto.setCategorias(
+                convertirCategorias(promocion.getCategorias()));
+
+        return dto;
+    }
+
+    // =========================================================
+    // CONVERTIR PRODUCTOS A OPCIONES
+    // =========================================================
+
+    private List<PromocionOpcionDTO> convertirProductos(
+            Set<Producto> productos) {
+
+        if (productos == null || productos.isEmpty()) {
+            return new ArrayList<>();
+        }
+
+        return productos.stream()
+                .map(producto -> new PromocionOpcionDTO(
+                        producto.getId(),
+                        producto.getNombre()))
+                .sorted(Comparator.comparing(
+                        (PromocionOpcionDTO opcion) -> opcion.getNombre(),
+                        Comparator.nullsLast(String.CASE_INSENSITIVE_ORDER)))
+                .toList();
+    }
+
+    // =========================================================
+    // CONVERTIR SERVICIOS A OPCIONES
+    // =========================================================
+
+    private List<PromocionOpcionDTO> convertirServicios(
+            Set<Servicio> servicios) {
+
+        if (servicios == null || servicios.isEmpty()) {
+            return new ArrayList<>();
+        }
+
+        return servicios.stream()
+                .map(servicio -> new PromocionOpcionDTO(
+                        servicio.getId(),
+                        servicio.getNombre()))
+                .sorted(Comparator.comparing(
+                        (PromocionOpcionDTO opcion) -> opcion.getNombre(),
+                        Comparator.nullsLast(String.CASE_INSENSITIVE_ORDER)))
+                .toList();
+    }
+
+    // =========================================================
+    // CONVERTIR CATEGORÍAS A OPCIONES
+    // =========================================================
+
+    private List<PromocionOpcionDTO> convertirCategorias(
+            Set<Categoria> categorias) {
+
+        if (categorias == null || categorias.isEmpty()) {
+            return new ArrayList<>();
+        }
+
+        return categorias.stream()
+                .map(categoria -> new PromocionOpcionDTO(
+                        categoria.getId(),
+                        categoria.getNombre()))
+                .sorted(Comparator.comparing(
+                        (PromocionOpcionDTO opcion) -> opcion.getNombre(),
+                        Comparator.nullsLast(String.CASE_INSENSITIVE_ORDER)))
+                .toList();
+    }
+
+    // =========================================================
+    // VALIDAR NOMBRE DUPLICADO
+    // =========================================================
+
+    private void validarNombreDuplicado(
+            String nombre,
+            Long id) {
+
+        boolean duplicado;
+
+        if (id == null) {
+
+            duplicado = promocionRepository
+                    .existsByNombreIgnoreCase(nombre);
+
+        } else {
+
+            duplicado = promocionRepository
+                    .existsByNombreIgnoreCaseAndIdNot(nombre, id);
+        }
+
+        if (duplicado) {
+            throw new IllegalArgumentException(
+                    "Ya existe una promoción con ese nombre");
+        }
     }
 
     // =========================================================
@@ -248,9 +638,9 @@ public class PromocionService {
 
         Promocion promocion = buscarPorId(id);
 
-        validarPromocion(promocion);
-
         promocion.setEstado(ACTIVO);
+
+        validarPromocion(promocion);
 
         return promocionRepository.save(promocion);
     }
@@ -309,7 +699,10 @@ public class PromocionService {
                         ahora);
 
         return promociones.stream()
-                .filter(promocion -> aplicaPromocion(promocion, producto, servicio))
+                .filter(promocion -> aplicaPromocion(
+                        promocion,
+                        producto,
+                        servicio))
                 .map(promocion -> crearResultado(promocion, precio))
                 .max((a, b) -> {
 

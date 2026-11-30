@@ -110,6 +110,11 @@ public class ViewController {
         return "admin/pagos";
     }
 
+    @GetMapping("/admin/descuentos")
+    public String descuentos() {
+        return "admin/descuentos";
+    }
+
     // ==========================================
     // GESTIÓN DE CATEGORÍAS
     // ==========================================

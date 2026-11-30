@@ -1,0 +1,295 @@
+/* ==========================================
+   BOLETA DE CONFIRMACIÓN
+   ========================================== */
+
+.boleta-compra {
+    padding: clamp(1rem, 4vw, 2rem);
+}
+
+.boleta-papel {
+    width: 100%;
+    max-width: 850px;
+    margin: 0 auto;
+    padding: clamp(1rem, 4vw, 2rem);
+    border: 1px solid #dedbd4;
+    border-top: 5px solid $color-red;
+    border-radius: 12px;
+    background: #fbfaf7;
+    color: #181818;
+}
+
+/* ==========================================
+   ENCABEZADO DE LA BOLETA
+   ========================================== */
+
+.boleta-cabecera,
+.boleta-marca,
+.boleta-total {
+    display: flex;
+    align-items: center;
+    gap: .9rem;
+}
+
+.boleta-cabecera,
+.boleta-total {
+    justify-content: space-between;
+}
+
+.boleta-cabecera {
+    flex-wrap: wrap;
+    padding-bottom: 1.15rem;
+    border-bottom: 1px solid #ddd9d0;
+
+    p {
+        margin: .25rem 0 0;
+        color: #555;
+    }
+}
+
+.boleta-marca {
+    img {
+        object-fit: contain;
+    }
+}
+
+/* ==========================================
+   TIPO DE DOCUMENTO
+   ========================================== */
+
+.boleta-documento {
+    span {
+        display: inline-block;
+        margin-top: .45rem;
+        padding: .25rem .5rem;
+        border-radius: 4px;
+        background: #fff0b6;
+        color: #543b00;
+        font-size: .8rem;
+        font-weight: 700;
+    }
+}
+
+/* ==========================================
+   DATOS DE LA COMPRA
+   ========================================== */
+
+.boleta-datos {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(165px, 100%), 1fr));
+    gap: .85rem 1rem;
+    margin: 1.15rem 0;
+
+    dt {
+        color: #555;
+        font-size: .8rem;
+    }
+
+    dd {
+        margin: 0;
+        overflow-wrap: anywhere;
+    }
+}
+
+/* ==========================================
+   TABLA DE DETALLES
+   ========================================== */
+
+.boleta-tabla {
+    overflow-x: auto;
+
+    table {
+        width: 100%;
+        border-collapse: collapse;
+    }
+
+    th,
+    td {
+        padding: .65rem .45rem;
+        border-bottom: 1px solid #ddd9d0;
+        text-align: right;
+    }
+
+    :is(th, td):first-child {
+        text-align: left;
+        overflow-wrap: anywhere;
+    }
+
+    :is(th, td):not(:first-child) {
+        white-space: nowrap;
+    }
+
+    th {
+        background: #ece9e2;
+        font-size: .82rem;
+    }
+}
+
+/* ==========================================
+   TOTAL DE LA BOLETA
+   ========================================== */
+
+.boleta-total {
+    margin: 1rem 0 0;
+    font-size: 1.1rem;
+    font-weight: 800;
+
+    dd {
+        margin: 0;
+        overflow-wrap: anywhere;
+    }
+}
+
+/* ==========================================
+   MENSAJE DEL COMPROBANTE
+   ========================================== */
+
+.boleta-mensaje {
+    &:not(:empty) {
+        margin: .85rem 0 0;
+        color: $color-yellow;
+        overflow-wrap: anywhere;
+    }
+}
+
+/* ==========================================
+   REGLAS DE IMPRESIÓN / GUARDAR COMO PDF
+   ========================================== */
+
+@media print {
+
+    @page {
+        size: A4;
+        margin: 12mm;
+    }
+
+    html,
+    body {
+        width: 100% !important;
+        min-height: 0 !important;
+        margin: 0 !important;
+        padding: 0 !important;
+        overflow: visible !important;
+        background: #fff !important;
+    }
+
+    /* Ocultar todo el contenido de la página */
+    body * {
+        visibility: hidden !important;
+    }
+
+    /* Mostrar únicamente el diálogo y el comprobante */
+    #compraProductos,
+    #compraProductos #boletaCompraProductos,
+    #compraProductos #boletaCompraProductos * {
+        visibility: visible !important;
+    }
+
+    /* Convertir el diálogo en una página imprimible */
+    #compraProductos {
+        position: static !important;
+        inset: auto !important;
+
+        display: block !important;
+
+        width: 100% !important;
+        max-width: none !important;
+        max-height: none !important;
+
+        margin: 0 !important;
+        padding: 0 !important;
+
+        border: 0 !important;
+        border-radius: 0 !important;
+        box-shadow: none !important;
+
+        background: #fff !important;
+        color: #181818 !important;
+        overflow: visible !important;
+    }
+
+    #compraProductos::backdrop {
+        display: none !important;
+        background: transparent !important;
+    }
+
+    /* Ocultar encabezado y contenido del carrito */
+    #compraProductos .compra-cerrar,
+    #compraProductos .compra-encabezado,
+    #compraProductos .compra-contenido {
+        display: none !important;
+    }
+
+    /* Ocultar las acciones del comprobante */
+    #compraProductos #boletaCompraProductos>.compra-acciones {
+        display: none !important;
+    }
+
+    /* Área del comprobante */
+    #compraProductos #boletaCompraProductos {
+        position: static !important;
+
+        display: block !important;
+
+        width: 100% !important;
+        margin: 0 !important;
+        padding: 0 !important;
+
+        background: #fff !important;
+        color: #181818 !important;
+        overflow: visible !important;
+    }
+
+    /* Papel del comprobante */
+    #compraProductos .boleta-papel {
+        width: 100% !important;
+        max-width: none !important;
+
+        margin: 0 !important;
+        padding: 0 !important;
+
+        border: 0 !important;
+        border-top: 4px solid #FF2400 !important;
+        border-radius: 0 !important;
+
+        background: #fff !important;
+        color: #181818 !important;
+
+        box-shadow: none !important;
+    }
+
+    /* Tabla sin desplazamiento horizontal */
+    #compraProductos .boleta-tabla {
+        overflow: visible !important;
+    }
+
+    #compraProductos .boleta-tabla table {
+        width: 100% !important;
+        border-collapse: collapse !important;
+        page-break-inside: auto;
+    }
+
+    #compraProductos .boleta-tabla tr {
+        break-inside: avoid;
+        page-break-inside: avoid;
+    }
+
+    #compraProductos .boleta-cabecera,
+    #compraProductos .boleta-datos,
+    #compraProductos .boleta-total {
+        break-inside: avoid;
+        page-break-inside: avoid;
+    }
+
+    /* Colores legibles en el PDF */
+    #compraProductos .boleta-mensaje,
+    #compraProductos .compra-aviso,
+    #compraProductos .boleta-cabecera p {
+        color: #333 !important;
+    }
+
+    #compraProductos .boleta-documento span,
+    #compraProductos .boleta-tabla th {
+        print-color-adjust: exact;
+        -webkit-print-color-adjust: exact;
+    }
+}

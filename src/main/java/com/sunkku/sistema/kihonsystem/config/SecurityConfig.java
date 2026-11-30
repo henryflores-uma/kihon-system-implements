@@ -1,9 +1,11 @@
+
 package com.sunkku.sistema.kihonsystem.config;
 
 import com.sunkku.sistema.kihonsystem.security.CustomUserDetailsService;
 
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.http.HttpMethod;
 import org.springframework.security.authentication.dao.DaoAuthenticationProvider;
 import org.springframework.security.config.Customizer;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
@@ -22,6 +24,7 @@ public class SecurityConfig {
                 DaoAuthenticationProvider provider = new DaoAuthenticationProvider(userDetailsService);
 
                 provider.setPasswordEncoder(passwordEncoder);
+
                 return provider;
         }
 
@@ -34,12 +37,11 @@ public class SecurityConfig {
                 http
                                 .authenticationProvider(authenticationProvider)
 
-                                .csrf(csrf -> csrf
-                                                .ignoringRequestMatchers("/api/**"))
+                                // Mantener protección CSRF habilitada
+                                .csrf(Customizer.withDefaults())
 
                                 .sessionManagement(session -> session
-                                                .sessionCreationPolicy(
-                                                                SessionCreationPolicy.IF_REQUIRED))
+                                                .sessionCreationPolicy(SessionCreationPolicy.IF_REQUIRED))
 
                                 .authorizeHttpRequests(auth -> auth
 
@@ -56,22 +58,33 @@ public class SecurityConfig {
                                                                 "/img/**")
                                                 .permitAll()
 
-                                                // APIs públicas existentes
+                                                // Consulta pública del catálogo
                                                 .requestMatchers(
+                                                                HttpMethod.GET,
                                                                 "/api/productos/**",
                                                                 "/api/categorias/**",
                                                                 "/api/servicios/**")
                                                 .permitAll()
 
-                                                // Administración protegida
-                                                .requestMatchers("/admin/**")
-                                                .hasRole("ADMINISTRADOR")
+                                                // Creación de compras desde el catálogo
+                                                .requestMatchers(HttpMethod.POST, "/api/checkout")
+                                                .permitAll()
 
+                                                // Consulta de autenticación del usuario
                                                 .requestMatchers("/api/auth/me")
                                                 .authenticated()
 
-                                                // El resto requiere autenticación
-                                                .anyRequest().authenticated())
+                                                // Panel administrativo
+                                                .requestMatchers("/admin/**")
+                                                .hasRole("ADMINISTRADOR")
+
+                                                // Todas las demás APIs requieren administrador
+                                                .requestMatchers("/api/**")
+                                                .hasRole("ADMINISTRADOR")
+
+                                                // Cualquier otra ruta requiere administrador
+                                                .anyRequest()
+                                                .hasRole("ADMINISTRADOR"))
 
                                 .formLogin(form -> form
                                                 .loginPage("/login")

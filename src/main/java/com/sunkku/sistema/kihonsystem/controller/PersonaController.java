@@ -1,11 +1,14 @@
 
 package com.sunkku.sistema.kihonsystem.controller;
 
+import com.sunkku.sistema.kihonsystem.dto.PersonaCheckoutDTO;
 import com.sunkku.sistema.kihonsystem.model.Persona;
 import com.sunkku.sistema.kihonsystem.service.PersonaService;
 import com.sunkku.sistema.kihonsystem.service.TipoDocumentoService;
 
 import jakarta.validation.Valid;
+
+import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
@@ -33,9 +36,51 @@ public class PersonaController {
     @GetMapping("/{id}")
     public ResponseEntity<Persona> buscarPorId(
             @PathVariable Long id) {
+
         return personaService.buscarPorId(id)
                 .map(ResponseEntity::ok)
                 .orElse(ResponseEntity.notFound().build());
+    }
+
+    // Buscar persona por tipo y número de documento
+    @GetMapping("/buscar-documento")
+    public ResponseEntity<?> buscarPorDocumento(
+            @RequestParam Long tipoDocumentoId,
+            @RequestParam String numeroDocumento) {
+
+        if (tipoDocumentoId == null || tipoDocumentoId <= 0) {
+            return ResponseEntity.badRequest()
+                    .body("El tipo de documento no es válido.");
+        }
+
+        if (numeroDocumento == null || numeroDocumento.isBlank()) {
+            return ResponseEntity.badRequest()
+                    .body("Debe proporcionar un número de documento.");
+        }
+
+        var personaEncontrada = personaService.buscarPorDocumento(
+                tipoDocumentoId,
+                numeroDocumento);
+
+        if (personaEncontrada.isEmpty()) {
+            return ResponseEntity.status(HttpStatus.NOT_FOUND)
+                    .body("No se encontró una persona con ese documento.");
+        }
+
+        Persona persona = personaEncontrada.get();
+
+        PersonaCheckoutDTO respuesta = new PersonaCheckoutDTO(
+                persona.getId(),
+                persona.getTipoDocumento().getId(),
+                persona.getTipoDocumento().getNombre(),
+                persona.getNumeroDocumento(),
+                persona.getNombre(),
+                persona.getApellido(),
+                persona.getTelefono(),
+                persona.getCorreo(),
+                persona.getFechaNacimiento());
+
+        return ResponseEntity.ok(respuesta);
     }
 
     @PostMapping
@@ -105,6 +150,7 @@ public class PersonaController {
 
     @DeleteMapping("/{id}")
     public ResponseEntity<Void> eliminar(@PathVariable Long id) {
+
         return personaService.buscarPorId(id)
                 .map(persona -> {
                     personaService.eliminar(id);

@@ -27,12 +27,14 @@
 
 .app-layout {
     display: flex;
+    align-items: stretch;
     min-height: 100vh;
 }
 
 .main-content {
     flex: 1;
     min-width: 0;
+    min-height: 100vh;
     padding: 2rem;
 }
 
@@ -42,7 +44,9 @@
 
 .sidebar {
     width: 250px;
+    height: auto;
     min-height: 100vh;
+    align-self: stretch;
     flex-shrink: 0;
     padding: 1.5rem;
 
@@ -77,6 +81,11 @@
 
         &--active {
             background-color: $color-red;
+        }
+
+        &:focus-visible {
+            outline: 2px solid $color-yellow;
+            outline-offset: 2px;
         }
     }
 }
@@ -120,6 +129,11 @@
     &--active {
         background-color: $color-gray-900;
     }
+
+    &:focus-visible {
+        outline: 2px solid $color-yellow;
+        outline-offset: 2px;
+    }
 }
 
 .sidebar__accordion-arrow {
@@ -147,7 +161,7 @@
     }
 
     &[hidden] {
-        display: none;
+        display: none !important;
     }
 
     .sidebar__link {
@@ -178,7 +192,7 @@
 }
 
 .mobile-nav--hidden {
-    display: none;
+    display: none !important;
 }
 
 /* ==========================================
@@ -223,6 +237,10 @@
     .grid--4 {
         grid-template-columns: repeat(2, minmax(0, 1fr));
     }
+
+    .main-content {
+        padding: 1.5rem;
+    }
 }
 
 /* ==========================================
@@ -247,6 +265,7 @@
 
     .main-content {
         width: 100%;
+        min-height: 100vh;
         padding: 1rem;
     }
 
@@ -336,7 +355,7 @@
     }
 
     .mobile-menu-overlay[hidden] {
-        display: none;
+        display: none !important;
     }
 
     .mobile-menu-overlay--visible {

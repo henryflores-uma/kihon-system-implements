@@ -1,3 +1,4 @@
+
 package com.sunkku.sistema.kihonsystem.model;
 
 import jakarta.persistence.Column;
@@ -15,7 +16,6 @@ import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
 import org.hibernate.annotations.ColumnDefault;
-import org.hibernate.annotations.CreationTimestamp;
 
 @Entity
 @Table(name = "pagos")
@@ -39,15 +39,18 @@ public class Pago {
     @Column(nullable = false, columnDefinition = "numeric")
     private BigDecimal monto;
 
-    @CreationTimestamp
-    @Column(name = "fecha_pago", nullable = false, updatable = false)
-    @ColumnDefault("CURRENT_TIMESTAMP")
+    // Solo se establece cuando el pago se confirma.
+    @Column(name = "fecha_pago")
     private LocalDateTime fechaPago;
 
     @Column(columnDefinition = "character varying")
     private String referencia;
 
     @Column(nullable = false, columnDefinition = "character varying")
-    @ColumnDefault("'CONFIRMADO'")
-    private String estado = "CONFIRMADO";
+    @ColumnDefault("'PENDIENTE'")
+    private String estado = "PENDIENTE";
+
+    // Fecha en que el administrador o pasarela confirma el pago.
+    @Column(name = "fecha_confirmacion")
+    private LocalDateTime fechaConfirmacion;
 }

@@ -1,0 +1,856 @@
+<!doctype html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org">
+
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+
+    <meta name="_csrf" th:content="${_csrf.token}" />
+    <meta name="_csrf_header" th:content="${_csrf.headerName}" />
+
+    <title>Descuentos y promociones | Sunkku Sinchi</title>
+
+    <link rel="stylesheet" th:href="@{/css/main.css}" />
+
+    <script th:src="@{/js/nav-acordeon.js}" defer></script>
+    <script th:src="@{/js/topbar.js}" defer></script>
+    <script th:src="@{/js/logout.js}" defer></script>
+    <script th:src="@{/js/descuentos/descuentos.js}" defer></script>
+</head>
+
+<body>
+
+    <main class="app-layout">
+
+        <div th:replace="~{fragments/sidebar :: sidebar}"></div>
+
+        <div id="mobileMenuOverlay" class="mobile-menu-overlay" hidden></div>
+
+        <section class="main-content">
+
+            <!-- NAVEGACIÓN MÓVIL -->
+            <div class="mobile-nav">
+
+                <button type="button" class="mobile-menu-button" id="mobileMenuButton" aria-label="Abrir menú"
+                    aria-expanded="false" aria-controls="mainSidebar">
+
+                    <span id="mobileMenuIcon">☰</span>
+
+                </button>
+
+                <strong class="mobile-nav__logo">SUNKKU SINCHI</strong>
+
+            </div>
+
+            <div th:replace="~{fragments/topbar :: topbar}"></div>
+
+            <div class="descuentos-page content-wrapper" th:attr="
+                    data-api-promociones=@{/api/admin/promociones},
+                    data-api-opciones=@{/api/admin/promociones/opciones}
+                ">
+
+                <!-- ENCABEZADO -->
+                <nav class="descuentos-breadcrumb" aria-label="Ruta de navegación">
+                    Inicio / Gestión / Descuentos
+                </nav>
+
+                <header class="descuentos-header">
+
+                    <div>
+                        <h1 class="descuentos-title">
+                            Descuentos y promociones
+                        </h1>
+
+                        <p class="descuentos-description">
+                            Administra las promociones y descuentos aplicables
+                            a los productos y servicios de la academia.
+                        </p>
+                    </div>
+
+                    <button type="button" id="btnNuevaPromocion" class="descuentos-button descuentos-button--primary">
+
+                        <span aria-hidden="true">+</span>
+                        Nueva promoción
+
+                    </button>
+
+                </header>
+
+                <!-- RESUMEN -->
+                <section class="descuentos-summary" aria-label="Resumen de promociones">
+
+                    <article class="descuentos-summary-card">
+
+                        <div class="descuentos-summary-card__content">
+
+                            <span class="descuentos-summary-card__label">
+                                Total de promociones
+                            </span>
+
+                            <strong id="resumenTotalPromociones" class="descuentos-summary-card__value">
+                                0
+                            </strong>
+
+                        </div>
+
+                        <span class="descuentos-summary-card__icon" aria-hidden="true">
+                            %
+                        </span>
+
+                    </article>
+
+                    <article class="descuentos-summary-card">
+
+                        <div class="descuentos-summary-card__content">
+
+                            <span class="descuentos-summary-card__label">
+                                Activas
+                            </span>
+
+                            <strong id="resumenPromocionesActivas" class="descuentos-summary-card__value">
+                                0
+                            </strong>
+
+                        </div>
+
+                        <span class="descuentos-summary-card__icon descuentos-summary-card__icon--success"
+                            aria-hidden="true">
+                            ✓
+                        </span>
+
+                    </article>
+
+                    <article class="descuentos-summary-card">
+
+                        <div class="descuentos-summary-card__content">
+
+                            <span class="descuentos-summary-card__label">
+                                Inactivas
+                            </span>
+
+                            <strong id="resumenPromocionesInactivas" class="descuentos-summary-card__value">
+                                0
+                            </strong>
+
+                        </div>
+
+                        <span class="descuentos-summary-card__icon descuentos-summary-card__icon--warning"
+                            aria-hidden="true">
+                            ◷
+                        </span>
+
+                    </article>
+
+                    <article class="descuentos-summary-card">
+
+                        <div class="descuentos-summary-card__content">
+
+                            <span class="descuentos-summary-card__label">
+                                Vigentes actualmente
+                            </span>
+
+                            <strong id="resumenPromocionesVigentes" class="descuentos-summary-card__value">
+                                0
+                            </strong>
+
+                        </div>
+
+                        <span class="descuentos-summary-card__icon" aria-hidden="true">
+                            ▤
+                        </span>
+
+                    </article>
+
+                </section>
+
+                <!-- FILTROS -->
+                <section class="descuentos-filters" aria-label="Filtros de promociones">
+
+                    <div class="descuentos-filters__header">
+
+                        <div>
+
+                            <h2 class="descuentos-section-title">
+                                Registro de promociones
+                            </h2>
+
+                            <p class="descuentos-section-description">
+                                Consulta y administra los descuentos registrados.
+                            </p>
+
+                        </div>
+
+                        <button type="button" id="btnActualizarPromociones"
+                            class="descuentos-button descuentos-button--secondary">
+
+                            <span aria-hidden="true">↻</span>
+                            Actualizar
+
+                        </button>
+
+                    </div>
+
+                    <div class="descuentos-filters__grid">
+
+                        <div class="descuentos-field">
+
+                            <label for="inputBuscarPromocion">
+                                Buscar promoción
+                            </label>
+
+                            <input type="search" id="inputBuscarPromocion" placeholder="Buscar por nombre o descripción"
+                                autocomplete="off" />
+
+                        </div>
+
+                        <div class="descuentos-field">
+
+                            <label for="selectFiltroAlcance">
+                                Alcance
+                            </label>
+
+                            <select id="selectFiltroAlcance">
+
+                                <option value="">
+                                    Todos los alcances
+                                </option>
+
+                                <option value="GENERAL">
+                                    General
+                                </option>
+
+                                <option value="PRODUCTO">
+                                    Productos
+                                </option>
+
+                                <option value="SERVICIO">
+                                    Servicios
+                                </option>
+
+                                <option value="CATEGORIA">
+                                    Categorías
+                                </option>
+
+                            </select>
+
+                        </div>
+
+                        <div class="descuentos-field">
+
+                            <label for="selectFiltroEstado">
+                                Estado
+                            </label>
+
+                            <select id="selectFiltroEstado">
+
+                                <option value="">
+                                    Todos los estados
+                                </option>
+
+                                <option value="ACTIVO">
+                                    Activas
+                                </option>
+
+                                <option value="INACTIVO">
+                                    Inactivas
+                                </option>
+
+                            </select>
+
+                        </div>
+
+                        <div class="descuentos-field descuentos-field--action">
+
+                            <label class="descuentos-field__label-hidden">
+                                Acciones
+                            </label>
+
+                            <button type="button" id="btnLimpiarFiltrosPromociones"
+                                class="descuentos-button descuentos-button--secondary">
+
+                                Limpiar filtros
+
+                            </button>
+
+                        </div>
+
+                    </div>
+
+                    <p id="contadorPromociones" class="descuentos-counter" role="status" aria-live="polite">
+
+                        Cargando promociones...
+
+                    </p>
+
+                </section>
+
+                <!-- TABLA -->
+                <section class="descuentos-table-container" aria-label="Listado de promociones">
+
+                    <table class="descuentos-table">
+
+                        <thead>
+
+                            <tr>
+
+                                <th scope="col">N.º</th>
+
+                                <th scope="col">
+                                    Promoción
+                                </th>
+
+                                <th scope="col">
+                                    Alcance
+                                </th>
+
+                                <th scope="col">
+                                    Tipo de descuento
+                                </th>
+
+                                <th scope="col">
+                                    Valor
+                                </th>
+
+                                <th scope="col">
+                                    Vigencia
+                                </th>
+
+                                <th scope="col">
+                                    Estado
+                                </th>
+
+                                <th scope="col" class="descuentos-actions-heading">
+                                    Acciones
+                                </th>
+
+                            </tr>
+
+                        </thead>
+
+                        <tbody id="tablaPromocionesBody">
+
+                            <tr>
+
+                                <td colspan="8" class="descuentos-table-message">
+
+                                    Cargando promociones...
+
+                                </td>
+
+                            </tr>
+
+                        </tbody>
+
+                    </table>
+
+                </section>
+
+                <!-- MODAL: REGISTRAR / EDITAR PROMOCIÓN -->
+                <div id="modalPromocion" class="descuentos-modal" role="dialog" aria-modal="true"
+                    aria-labelledby="modalPromocionTitulo" hidden>
+
+                    <div class="descuentos-modal__backdrop"></div>
+
+                    <section class="descuentos-modal__content">
+
+                        <header class="descuentos-modal__header">
+
+                            <div>
+
+                                <h2 id="modalPromocionTitulo">
+                                    Nueva promoción
+                                </h2>
+
+                                <p id="modalPromocionDescripcion">
+                                    Completa la información para registrar
+                                    una nueva promoción.
+                                </p>
+
+                            </div>
+
+                            <button type="button" id="btnCerrarModalPromocion" class="descuentos-modal__close"
+                                aria-label="Cerrar formulario">
+
+                                ×
+
+                            </button>
+
+                        </header>
+
+                        <form id="formPromocion" novalidate>
+
+                            <div class="descuentos-modal__body">
+
+                                <!-- INFORMACIÓN GENERAL -->
+                                <section class="descuentos-form-section">
+
+                                    <h3 class="descuentos-form-section__title">
+                                        Información general
+                                    </h3>
+
+                                    <div class="descuentos-field">
+
+                                        <label for="inputNombrePromocion">
+                                            Nombre de la promoción
+                                            <span aria-hidden="true">*</span>
+                                        </label>
+
+                                        <input type="text" id="inputNombrePromocion" name="nombre" maxlength="120"
+                                            placeholder="Ej. Descuento de temporada" required />
+
+                                        <small id="errorNombrePromocion" class="descuentos-field__error">
+                                        </small>
+
+                                    </div>
+
+                                    <div class="descuentos-field">
+
+                                        <label for="inputDescripcionPromocion">
+                                            Descripción
+                                        </label>
+
+                                        <textarea id="inputDescripcionPromocion" name="descripcion" rows="3"
+                                            placeholder="Describe las condiciones de la promoción">
+                                        </textarea>
+
+                                        <small id="errorDescripcionPromocion" class="descuentos-field__error">
+                                        </small>
+
+                                    </div>
+
+                                </section>
+
+                                <!-- CONFIGURACIÓN DEL DESCUENTO -->
+                                <section class="descuentos-form-section">
+
+                                    <h3 class="descuentos-form-section__title">
+                                        Configuración del descuento
+                                    </h3>
+
+                                    <div class="descuentos-form-grid">
+
+                                        <div class="descuentos-field">
+
+                                            <label for="selectAlcancePromocion">
+                                                Alcance
+                                                <span aria-hidden="true">*</span>
+                                            </label>
+
+                                            <select id="selectAlcancePromocion" name="alcance" required>
+
+                                                <option value="">
+                                                    Selecciona un alcance
+                                                </option>
+
+                                                <option value="GENERAL">
+                                                    General
+                                                </option>
+
+                                                <option value="PRODUCTO">
+                                                    Productos
+                                                </option>
+
+                                                <option value="SERVICIO">
+                                                    Servicios
+                                                </option>
+
+                                                <option value="CATEGORIA">
+                                                    Categorías
+                                                </option>
+
+                                            </select>
+
+                                            <small id="errorAlcancePromocion" class="descuentos-field__error">
+                                            </small>
+
+                                        </div>
+
+                                        <div class="descuentos-field">
+
+                                            <label for="selectTipoDescuento">
+                                                Tipo de descuento
+                                                <span aria-hidden="true">*</span>
+                                            </label>
+
+                                            <select id="selectTipoDescuento" name="tipoDescuento" required>
+
+                                                <option value="">
+                                                    Selecciona el tipo
+                                                </option>
+
+                                                <option value="PORCENTAJE">
+                                                    Porcentaje (%)
+                                                </option>
+
+                                                <option value="MONTO_FIJO">
+                                                    Monto fijo (S/)
+                                                </option>
+
+                                            </select>
+
+                                            <small id="errorTipoDescuento" class="descuentos-field__error">
+                                            </small>
+
+                                        </div>
+
+                                        <div class="descuentos-field">
+
+                                            <label for="inputValorDescuento">
+                                                Valor del descuento
+                                                <span aria-hidden="true">*</span>
+                                            </label>
+
+                                            <input type="number" id="inputValorDescuento" name="valorDescuento"
+                                                min="0.01" step="0.01" placeholder="Ej. 15" required />
+
+                                            <small id="ayudaValorDescuento" class="descuentos-field__help">
+
+                                                Ingresa el valor correspondiente
+                                                al tipo de descuento.
+
+                                            </small>
+
+                                            <small id="errorValorDescuento" class="descuentos-field__error">
+                                            </small>
+
+                                        </div>
+
+                                        <div class="descuentos-field">
+
+                                            <label for="selectEstadoPromocion">
+                                                Estado
+                                                <span aria-hidden="true">*</span>
+                                            </label>
+
+                                            <select id="selectEstadoPromocion" name="estado" required>
+
+                                                <option value="ACTIVO">
+                                                    Activo
+                                                </option>
+
+                                                <option value="INACTIVO">
+                                                    Inactivo
+                                                </option>
+
+                                            </select>
+
+                                            <small id="errorEstadoPromocion" class="descuentos-field__error">
+                                            </small>
+
+                                        </div>
+
+                                    </div>
+
+                                </section>
+
+                                <!-- VIGENCIA -->
+                                <section class="descuentos-form-section">
+
+                                    <h3 class="descuentos-form-section__title">
+                                        Periodo de vigencia
+                                    </h3>
+
+                                    <div class="descuentos-form-grid">
+
+                                        <div class="descuentos-field">
+
+                                            <label for="inputFechaInicio">
+                                                Fecha y hora de inicio
+                                                <span aria-hidden="true">*</span>
+                                            </label>
+
+                                            <input type="datetime-local" id="inputFechaInicio" name="fechaInicio"
+                                                required />
+
+                                            <small id="errorFechaInicio" class="descuentos-field__error">
+                                            </small>
+
+                                        </div>
+
+                                        <div class="descuentos-field">
+
+                                            <label for="inputFechaFin">
+                                                Fecha y hora de finalización
+                                                <span aria-hidden="true">*</span>
+                                            </label>
+
+                                            <input type="datetime-local" id="inputFechaFin" name="fechaFin" required />
+
+                                            <small id="errorFechaFin" class="descuentos-field__error">
+                                            </small>
+
+                                        </div>
+
+                                    </div>
+
+                                </section>
+
+                                <!-- ASOCIACIONES -->
+                                <section id="seccionAsociacionesPromocion" class="descuentos-form-section" hidden>
+
+                                    <h3 class="descuentos-form-section__title">
+                                        Aplicación de la promoción
+                                    </h3>
+
+                                    <p class="descuentos-form-section__description">
+                                        Selecciona los elementos a los que
+                                        se aplicará el descuento.
+                                    </p>
+
+                                    <!-- PRODUCTOS -->
+                                    <div id="grupoProductosPromocion" class="descuentos-field" hidden>
+
+                                        <label for="selectProductosPromocion">
+                                            Productos
+                                            <span aria-hidden="true">*</span>
+                                        </label>
+
+                                        <select id="selectProductosPromocion" name="productoIds" multiple size="5">
+                                        </select>
+
+                                        <small>
+                                            Puedes seleccionar varios productos
+                                            manteniendo presionada la tecla Ctrl
+                                            o Cmd.
+                                        </small>
+
+                                        <small id="errorProductosPromocion" class="descuentos-field__error">
+                                        </small>
+
+                                    </div>
+
+                                    <!-- SERVICIOS -->
+                                    <div id="grupoServiciosPromocion" class="descuentos-field" hidden>
+
+                                        <label for="selectServiciosPromocion">
+                                            Servicios
+                                            <span aria-hidden="true">*</span>
+                                        </label>
+
+                                        <select id="selectServiciosPromocion" name="servicioIds" multiple size="5">
+                                        </select>
+
+                                        <small>
+                                            Puedes seleccionar varios servicios
+                                            manteniendo presionada la tecla Ctrl
+                                            o Cmd.
+                                        </small>
+
+                                        <small id="errorServiciosPromocion" class="descuentos-field__error">
+                                        </small>
+
+                                    </div>
+
+                                    <!-- CATEGORÍAS -->
+                                    <div id="grupoCategoriasPromocion" class="descuentos-field" hidden>
+
+                                        <label for="selectCategoriasPromocion">
+                                            Categorías
+                                            <span aria-hidden="true">*</span>
+                                        </label>
+
+                                        <select id="selectCategoriasPromocion" name="categoriaIds" multiple size="5">
+                                        </select>
+
+                                        <small>
+                                            La promoción se aplicará a los
+                                            productos y servicios pertenecientes
+                                            a las categorías seleccionadas.
+                                        </small>
+
+                                        <small id="errorCategoriasPromocion" class="descuentos-field__error">
+                                        </small>
+
+                                    </div>
+
+                                </section>
+
+                                <p class="descuentos-form-notice">
+                                    Una promoción solo se aplicará cuando esté
+                                    activa y dentro de su periodo de vigencia.
+                                </p>
+
+                            </div>
+
+                            <!-- BOTONES -->
+                            <footer class="descuentos-modal__footer">
+
+                                <button type="button" id="btnCancelarPromocion"
+                                    class="descuentos-button descuentos-button--secondary">
+
+                                    Cancelar
+
+                                </button>
+
+                                <button type="submit" id="btnGuardarPromocion"
+                                    class="descuentos-button descuentos-button--primary">
+
+                                    Guardar promoción
+
+                                </button>
+
+                            </footer>
+
+                        </form>
+
+                    </section>
+
+                </div>
+
+                <!-- MODAL: DETALLE DE PROMOCIÓN -->
+                <div id="modalDetallePromocion" class="descuentos-modal" role="dialog" aria-modal="true"
+                    aria-labelledby="modalDetallePromocionTitulo" hidden>
+
+                    <div class="descuentos-modal__backdrop"></div>
+
+                    <section class="descuentos-modal__content">
+
+                        <header class="descuentos-modal__header">
+
+                            <div>
+
+                                <h2 id="modalDetallePromocionTitulo">
+                                    Detalle de la promoción
+                                </h2>
+
+                                <p id="detallePromocionSubtitulo">
+                                    Información de la promoción seleccionada.
+                                </p>
+
+                            </div>
+
+                            <button type="button" id="btnCerrarDetallePromocion" class="descuentos-modal__close"
+                                aria-label="Cerrar detalle">
+
+                                ×
+
+                            </button>
+
+                        </header>
+
+                        <div class="descuentos-modal__body">
+
+                            <section class="descuentos-detail-section">
+
+                                <h3>Información general</h3>
+
+                                <div class="descuentos-detail-grid">
+
+                                    <div>
+                                        <span>Nombre</span>
+                                        <strong id="detallePromocionNombre">—</strong>
+                                    </div>
+
+                                    <div>
+                                        <span>Estado</span>
+                                        <strong id="detallePromocionEstado">—</strong>
+                                    </div>
+
+                                    <div>
+                                        <span>Alcance</span>
+                                        <strong id="detallePromocionAlcance">—</strong>
+                                    </div>
+
+                                    <div>
+                                        <span>Tipo de descuento</span>
+                                        <strong id="detallePromocionTipo">—</strong>
+                                    </div>
+
+                                    <div>
+                                        <span>Valor</span>
+                                        <strong id="detallePromocionValor">—</strong>
+                                    </div>
+
+                                    <div>
+                                        <span>Fecha de inicio</span>
+                                        <strong id="detallePromocionInicio">—</strong>
+                                    </div>
+
+                                    <div>
+                                        <span>Fecha de finalización</span>
+                                        <strong id="detallePromocionFin">—</strong>
+                                    </div>
+
+                                    <div>
+                                        <span>Creada por</span>
+                                        <strong id="detallePromocionUsuario">—</strong>
+                                    </div>
+
+                                </div>
+
+                                <div class="descuentos-detail-description">
+
+                                    <span>Descripción</span>
+
+                                    <p id="detallePromocionDescripcion">
+                                        Sin descripción.
+                                    </p>
+
+                                </div>
+
+                            </section>
+
+                            <section id="detalleAsociacionesPromocion" class="descuentos-detail-section" hidden>
+
+                                <h3>Elementos asociados</h3>
+
+                                <div id="detalleProductosPromocion" hidden>
+
+                                    <h4>Productos</h4>
+                                    <ul id="listaDetalleProductos"></ul>
+
+                                </div>
+
+                                <div id="detalleServiciosPromocion" hidden>
+
+                                    <h4>Servicios</h4>
+                                    <ul id="listaDetalleServicios"></ul>
+
+                                </div>
+
+                                <div id="detalleCategoriasPromocion" hidden>
+
+                                    <h4>Categorías</h4>
+                                    <ul id="listaDetalleCategorias"></ul>
+
+                                </div>
+
+                            </section>
+
+                        </div>
+
+                        <footer class="descuentos-modal__footer">
+
+                            <button type="button" id="btnCerrarDetallePromocionFooter"
+                                class="descuentos-button descuentos-button--secondary">
+
+                                Cerrar
+
+                            </button>
+
+                            <button type="button" id="btnEditarDesdeDetalle"
+                                class="descuentos-button descuentos-button--primary">
+
+                                Editar promoción
+
+                            </button>
+
+                        </footer>
+
+                    </section>
+
+                </div>
+
+                <!-- MENSAJES -->
+                <div id="mensajeDescuentos" class="descuentos-message" role="status" aria-live="polite" hidden>
+                </div>
+
+            </div>
+
+        </section>
+
+    </main>
+
+</body>
+
+</html>

@@ -1,6 +1,11 @@
 
 package com.sunkku.sistema.kihonsystem.exception;
 
+import jakarta.persistence.EntityNotFoundException;
+
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -15,6 +20,8 @@ import java.util.stream.Collectors;
 
 @RestControllerAdvice
 public class GlobalExceptionHandler {
+
+        private static final Logger logger = LoggerFactory.getLogger(GlobalExceptionHandler.class);
 
         @ExceptionHandler(MethodArgumentNotValidException.class)
         public ResponseEntity<Map<String, Object>> manejarValidacion(
@@ -43,39 +50,75 @@ public class GlobalExceptionHandler {
         public ResponseEntity<Map<String, Object>> manejarArgumentoInvalido(
                         IllegalArgumentException ex) {
 
-                Map<String, Object> respuesta = new LinkedHashMap<>();
-                respuesta.put("estado", HttpStatus.BAD_REQUEST.value());
-                respuesta.put("error", "Solicitud inválida");
-                respuesta.put("mensaje", ex.getMessage());
+                return crearRespuesta(
+                                HttpStatus.BAD_REQUEST,
+                                "Solicitud inválida",
+                                ex.getMessage());
+        }
 
-                return ResponseEntity.badRequest().body(respuesta);
+        @ExceptionHandler(IllegalStateException.class)
+        public ResponseEntity<Map<String, Object>> manejarEstadoInvalido(
+                        IllegalStateException ex) {
+
+                return crearRespuesta(
+                                HttpStatus.CONFLICT,
+                                "Operación no permitida",
+                                ex.getMessage());
+        }
+
+        @ExceptionHandler(EntityNotFoundException.class)
+        public ResponseEntity<Map<String, Object>> manejarEntidadNoEncontrada(
+                        EntityNotFoundException ex) {
+
+                return crearRespuesta(
+                                HttpStatus.NOT_FOUND,
+                                "Recurso no encontrado",
+                                "El registro solicitado no existe.");
         }
 
         @ExceptionHandler(DataIntegrityViolationException.class)
         public ResponseEntity<Map<String, Object>> manejarIntegridad(
                         DataIntegrityViolationException ex) {
 
-                Map<String, Object> respuesta = new LinkedHashMap<>();
-                respuesta.put("estado", HttpStatus.CONFLICT.value());
-                respuesta.put("error", "Conflicto de datos");
-                respuesta.put(
-                                "mensaje",
+                return crearRespuesta(
+                                HttpStatus.CONFLICT,
+                                "Conflicto de datos",
                                 "La operación incumple una restricción de la base de datos.");
-
-                return ResponseEntity.status(HttpStatus.CONFLICT).body(respuesta);
         }
 
         @ExceptionHandler(HttpMessageNotReadableException.class)
         public ResponseEntity<Map<String, Object>> manejarJsonInvalido(
                         HttpMessageNotReadableException ex) {
 
-                Map<String, Object> respuesta = new LinkedHashMap<>();
-                respuesta.put("estado", HttpStatus.BAD_REQUEST.value());
-                respuesta.put("error", "JSON inválido");
-                respuesta.put(
-                                "mensaje",
+                return crearRespuesta(
+                                HttpStatus.BAD_REQUEST,
+                                "JSON inválido",
                                 "Revisa el formato y los tipos de los datos enviados.");
+        }
 
-                return ResponseEntity.badRequest().body(respuesta);
+        @ExceptionHandler(Exception.class)
+        public ResponseEntity<Map<String, Object>> manejarErrorGeneral(
+                        Exception ex) {
+
+                logger.error("Error interno no controlado", ex);
+
+                return crearRespuesta(
+                                HttpStatus.INTERNAL_SERVER_ERROR,
+                                "Error interno",
+                                "Ocurrió un error inesperado. Inténtalo nuevamente.");
+        }
+
+        private ResponseEntity<Map<String, Object>> crearRespuesta(
+                        HttpStatus estado,
+                        String error,
+                        String mensaje) {
+
+                Map<String, Object> respuesta = new LinkedHashMap<>();
+
+                respuesta.put("estado", estado.value());
+                respuesta.put("error", error);
+                respuesta.put("mensaje", mensaje);
+
+                return ResponseEntity.status(estado).body(respuesta);
         }
 }

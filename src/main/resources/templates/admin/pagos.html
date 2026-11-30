@@ -1,0 +1,473 @@
+<!doctype html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org">
+
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+
+    <meta name="_csrf" th:content="${_csrf.token}" />
+    <meta name="_csrf_header" th:content="${_csrf.headerName}" />
+
+    <title>Pagos y abonos | Sunkku Sinchi</title>
+
+    <link rel="stylesheet" th:href="@{/css/main.css}" />
+
+    <script th:src="@{/js/nav-acordeon.js}" defer></script>
+    <script th:src="@{/js/topbar.js}" defer></script>
+    <script th:src="@{/js/logout.js}" defer></script>
+    <script th:src="@{/js/ventas/pagos.js}" defer></script>
+</head>
+
+<body>
+    <main class="app-layout">
+        <div th:replace="~{fragments/sidebar :: sidebar}"></div>
+
+        <div id="mobileMenuOverlay" class="mobile-menu-overlay" hidden></div>
+
+        <section class="main-content">
+            <!-- NAVEGACIÓN MÓVIL -->
+            <div class="mobile-nav">
+                <button type="button" class="mobile-menu-button" id="mobileMenuButton" aria-label="Abrir menú"
+                    aria-expanded="false" aria-controls="mainSidebar">
+                    <span id="mobileMenuIcon">☰</span>
+                </button>
+
+                <strong class="mobile-nav__logo">SUNKKU SINCHI</strong>
+            </div>
+
+            <div th:replace="~{fragments/topbar :: topbar}"></div>
+
+            <div class="pagos-page content-wrapper" th:attr="
+            data-api-pagos=@{/api/pagos},
+            data-api-ventas=@{/api/ventas},
+            data-api-formas-pago=@{/api/formas-pago/activas}
+          ">
+                <!-- ENCABEZADO -->
+                <nav class="pagos-breadcrumb" aria-label="Ruta de navegación">
+                    Inicio / Ventas / Pagos y abonos
+                </nav>
+
+                <header class="pagos-header">
+                    <div>
+                        <h1 class="pagos-title">Pagos y abonos</h1>
+
+                        <p class="pagos-description">
+                            Registra, consulta y confirma los pagos correspondientes
+                            a las ventas de la academia.
+                        </p>
+                    </div>
+
+                    <button type="button" id="btnNuevoPago" class="pagos-button pagos-button--primary">
+                        <span aria-hidden="true">+</span>
+                        Registrar pago
+                    </button>
+                </header>
+
+                <!-- RESUMEN -->
+                <section class="pagos-summary" aria-label="Resumen de pagos">
+                    <article class="pagos-summary-card">
+                        <div class="pagos-summary-card__content">
+                            <span class="pagos-summary-card__label">
+                                Total de pagos
+                            </span>
+
+                            <strong id="resumenTotalPagos" class="pagos-summary-card__value">
+                                0
+                            </strong>
+                        </div>
+
+                        <span class="pagos-summary-card__icon" aria-hidden="true">
+                            ▤
+                        </span>
+                    </article>
+
+                    <article class="pagos-summary-card">
+                        <div class="pagos-summary-card__content">
+                            <span class="pagos-summary-card__label">
+                                Pendientes
+                            </span>
+
+                            <strong id="resumenPagosPendientes" class="pagos-summary-card__value">
+                                0
+                            </strong>
+                        </div>
+
+                        <span class="pagos-summary-card__icon pagos-summary-card__icon--warning" aria-hidden="true">
+                            ◷
+                        </span>
+                    </article>
+
+                    <article class="pagos-summary-card">
+                        <div class="pagos-summary-card__content">
+                            <span class="pagos-summary-card__label">
+                                Confirmados
+                            </span>
+
+                            <strong id="resumenPagosConfirmados" class="pagos-summary-card__value">
+                                0
+                            </strong>
+                        </div>
+
+                        <span class="pagos-summary-card__icon pagos-summary-card__icon--success" aria-hidden="true">
+                            ✓
+                        </span>
+                    </article>
+
+                    <article class="pagos-summary-card">
+                        <div class="pagos-summary-card__content">
+                            <span class="pagos-summary-card__label">
+                                Monto confirmado
+                            </span>
+
+                            <strong id="resumenMontoConfirmado" class="pagos-summary-card__value">
+                                S/ 0.00
+                            </strong>
+                        </div>
+
+                        <span class="pagos-summary-card__icon" aria-hidden="true">
+                            S/
+                        </span>
+                    </article>
+                </section>
+
+                <!-- FILTROS -->
+                <section class="pagos-filters" aria-label="Filtros de pagos">
+                    <div class="pagos-filters__header">
+                        <div>
+                            <h2 class="pagos-section-title">
+                                Registro de pagos
+                            </h2>
+
+                            <p class="pagos-section-description">
+                                Consulta los abonos y sus estados de confirmación.
+                            </p>
+                        </div>
+
+                        <button type="button" id="btnActualizarPagos" class="pagos-button pagos-button--secondary">
+                            <span aria-hidden="true">↻</span>
+                            Actualizar
+                        </button>
+                    </div>
+
+                    <div class="pagos-filters__grid">
+                        <div class="pagos-field">
+                            <label for="inputBuscarPago">
+                                Buscar pago
+                            </label>
+
+                            <input type="search" id="inputBuscarPago" placeholder="Número de pago o venta"
+                                autocomplete="off" />
+                        </div>
+
+                        <div class="pagos-field">
+                            <label for="selectEstadoPago">
+                                Estado
+                            </label>
+
+                            <select id="selectEstadoPago">
+                                <option value="">Todos los estados</option>
+                                <option value="PENDIENTE">Pendiente</option>
+                                <option value="CONFIRMADO">Confirmado</option>
+                                <option value="ANULADO">Anulado</option>
+                            </select>
+                        </div>
+
+                        <div class="pagos-field">
+                            <label for="selectFormaPago">
+                                Forma de pago
+                            </label>
+
+                            <select id="selectFormaPago">
+                                <option value="">Todas las formas</option>
+                            </select>
+                        </div>
+
+                        <div class="pagos-field">
+                            <label for="selectFiltroVenta">
+                                Venta
+                            </label>
+
+                            <select id="selectFiltroVenta">
+                                <option value="">Todas las ventas</option>
+                            </select>
+                        </div>
+
+                        <div class="pagos-field pagos-field--action">
+                            <label class="pagos-field__label-hidden">
+                                Acciones
+                            </label>
+
+                            <button type="button" id="btnLimpiarFiltrosPagos"
+                                class="pagos-button pagos-button--secondary">
+                                Limpiar filtros
+                            </button>
+                        </div>
+                    </div>
+
+                    <p id="contadorPagos" class="pagos-counter" role="status" aria-live="polite">
+                        Cargando pagos...
+                    </p>
+                </section>
+
+                <!-- TABLA -->
+                <section class="pagos-table-container" aria-label="Listado de pagos">
+                    <table class="pagos-table">
+                        <thead>
+                            <tr>
+                                <th scope="col">N.º pago</th>
+                                <th scope="col">N.º venta</th>
+                                <th scope="col">Forma de pago</th>
+                                <th scope="col">Monto</th>
+                                <th scope="col">Referencia</th>
+                                <th scope="col">Fecha de pago</th>
+                                <th scope="col">Estado</th>
+                                <th scope="col">Confirmación</th>
+                                <th scope="col" class="pagos-actions-heading">
+                                    Acciones
+                                </th>
+                            </tr>
+                        </thead>
+
+                        <tbody id="tablaPagosBody">
+                            <tr>
+                                <td colspan="9" class="pagos-table-message">
+                                    Cargando pagos...
+                                </td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </section>
+
+                <!-- MODAL: REGISTRAR PAGO -->
+                <div id="modalNuevoPago" class="pagos-modal" role="dialog" aria-modal="true"
+                    aria-labelledby="modalNuevoPagoTitulo" hidden>
+                    <div class="pagos-modal__backdrop"></div>
+
+                    <section class="pagos-modal__content">
+                        <header class="pagos-modal__header">
+                            <div>
+                                <h2 id="modalNuevoPagoTitulo">
+                                    Registrar pago
+                                </h2>
+
+                                <p>
+                                    Registra un abono asociado a una venta pendiente.
+                                </p>
+                            </div>
+
+                            <button type="button" id="btnCerrarNuevoPago" class="pagos-modal__close"
+                                aria-label="Cerrar formulario">
+                                ×
+                            </button>
+                        </header>
+
+                        <form id="formNuevoPago" novalidate>
+                            <div class="pagos-modal__body">
+                                <!-- VENTA -->
+                                <div class="pagos-field">
+                                    <label for="selectVentaPago">
+                                        Venta <span aria-hidden="true">*</span>
+                                    </label>
+
+                                    <select id="selectVentaPago" name="ventaId" required>
+                                        <option value="">
+                                            Selecciona una venta
+                                        </option>
+                                    </select>
+
+                                    <small id="errorVentaPago" class="pagos-field__error"></small>
+                                </div>
+
+                                <!-- RESUMEN DE VENTA -->
+                                <section id="resumenVentaPago" class="pagos-sale-summary" hidden>
+                                    <h3>Información de la venta</h3>
+
+                                    <div class="pagos-sale-summary__grid">
+                                        <div>
+                                            <span>Comprador</span>
+                                            <strong id="ventaPagoComprador">—</strong>
+                                        </div>
+
+                                        <div>
+                                            <span>Estado</span>
+                                            <strong id="ventaPagoEstado">—</strong>
+                                        </div>
+
+                                        <div>
+                                            <span>Total de venta</span>
+                                            <strong id="ventaPagoTotal">S/ 0.00</strong>
+                                        </div>
+
+                                        <div>
+                                            <span>Total confirmado</span>
+                                            <strong id="ventaPagoConfirmado">S/ 0.00</strong>
+                                        </div>
+
+                                        <div>
+                                            <span>Saldo pendiente</span>
+                                            <strong id="ventaPagoSaldo">S/ 0.00</strong>
+                                        </div>
+                                    </div>
+                                </section>
+
+                                <!-- FORMA DE PAGO -->
+                                <div class="pagos-field">
+                                    <label for="selectFormaPagoNueva">
+                                        Forma de pago <span aria-hidden="true">*</span>
+                                    </label>
+
+                                    <select id="selectFormaPagoNueva" name="formaPagoId" required>
+                                        <option value="">
+                                            Selecciona una forma de pago
+                                        </option>
+                                    </select>
+
+                                    <small id="errorFormaPago" class="pagos-field__error"></small>
+                                </div>
+
+                                <!-- MONTO -->
+                                <div class="pagos-field">
+                                    <label for="inputMontoPago">
+                                        Monto del abono (S/) <span aria-hidden="true">*</span>
+                                    </label>
+
+                                    <input type="number" id="inputMontoPago" name="monto" min="0.01" step="0.01"
+                                        placeholder="Ej. 50.00" required />
+
+                                    <small id="errorMontoPago" class="pagos-field__error"></small>
+                                </div>
+
+                                <!-- REFERENCIA -->
+                                <div class="pagos-field">
+                                    <label for="inputReferenciaPago">
+                                        Referencia de operación
+                                    </label>
+
+                                    <input type="text" id="inputReferenciaPago" name="referencia" maxlength="150"
+                                        placeholder="Número de operación o transacción" />
+
+                                    <small>
+                                        Campo opcional. Máximo 150 caracteres.
+                                    </small>
+
+                                    <small id="errorReferenciaPago" class="pagos-field__error"></small>
+                                </div>
+
+                                <p class="pagos-form-notice">
+                                    El pago se registrará inicialmente como pendiente.
+                                    Para completar una venta será necesario confirmar
+                                    los pagos correspondientes al importe total.
+                                </p>
+                            </div>
+
+                            <footer class="pagos-modal__footer">
+                                <button type="button" id="btnCancelarNuevoPago"
+                                    class="pagos-button pagos-button--secondary">
+                                    Cancelar
+                                </button>
+
+                                <button type="submit" id="btnGuardarPago" class="pagos-button pagos-button--primary">
+                                    Registrar pago
+                                </button>
+                            </footer>
+                        </form>
+                    </section>
+                </div>
+
+                <!-- MODAL: DETALLE DE PAGO -->
+                <div id="modalDetallePago" class="pagos-modal" role="dialog" aria-modal="true"
+                    aria-labelledby="modalDetallePagoTitulo" hidden>
+                    <div class="pagos-modal__backdrop"></div>
+
+                    <section class="pagos-modal__content">
+                        <header class="pagos-modal__header">
+                            <div>
+                                <h2 id="modalDetallePagoTitulo">
+                                    Detalle del pago
+                                </h2>
+
+                                <p id="detallePagoSubtitulo">
+                                    Información de la operación seleccionada.
+                                </p>
+                            </div>
+
+                            <button type="button" id="btnCerrarDetallePago" class="pagos-modal__close"
+                                aria-label="Cerrar detalle">
+                                ×
+                            </button>
+                        </header>
+
+                        <div class="pagos-modal__body">
+                            <section class="pagos-detail-section">
+                                <h3>Información del pago</h3>
+
+                                <div class="pagos-detail-grid">
+                                    <div>
+                                        <span>Número de pago</span>
+                                        <strong id="detallePagoId">—</strong>
+                                    </div>
+
+                                    <div>
+                                        <span>Venta asociada</span>
+                                        <strong id="detallePagoVenta">—</strong>
+                                    </div>
+
+                                    <div>
+                                        <span>Forma de pago</span>
+                                        <strong id="detallePagoForma">—</strong>
+                                    </div>
+
+                                    <div>
+                                        <span>Monto</span>
+                                        <strong id="detallePagoMonto">S/ 0.00</strong>
+                                    </div>
+
+                                    <div>
+                                        <span>Referencia</span>
+                                        <strong id="detallePagoReferencia">—</strong>
+                                    </div>
+
+                                    <div>
+                                        <span>Estado</span>
+                                        <strong id="detallePagoEstado">—</strong>
+                                    </div>
+
+                                    <div>
+                                        <span>Fecha de registro</span>
+                                        <strong id="detallePagoFecha">—</strong>
+                                    </div>
+
+                                    <div>
+                                        <span>Fecha de confirmación</span>
+                                        <strong id="detallePagoFechaConfirmacion">—</strong>
+                                    </div>
+                                </div>
+                            </section>
+                        </div>
+
+                        <footer class="pagos-modal__footer">
+                            <button type="button" id="btnCerrarDetallePagoFooter"
+                                class="pagos-button pagos-button--secondary">
+                                Cerrar
+                            </button>
+
+                            <button type="button" id="btnConfirmarPago" class="pagos-button pagos-button--primary"
+                                hidden>
+                                Confirmar pago
+                            </button>
+
+                            <button type="button" id="btnAnularPago" class="pagos-button pagos-button--danger" hidden>
+                                Anular pago
+                            </button>
+                        </footer>
+                    </section>
+                </div>
+
+                <!-- MENSAJES -->
+                <div id="mensajePagos" class="pagos-message" role="status" aria-live="polite" hidden></div>
+            </div>
+        </section>
+    </main>
+</body>
+
+</html>

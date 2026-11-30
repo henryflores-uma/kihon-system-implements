@@ -1,0 +1,406 @@
+<!doctype html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org">
+
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+
+    <meta name="_csrf" th:content="${_csrf.token}" />
+    <meta name="_csrf_header" th:content="${_csrf.headerName}" />
+
+    <title>Ventas y pedidos | Sunkku Sinchi</title>
+
+    <link rel="stylesheet" th:href="@{/css/main.css}" />
+
+    <script th:src="@{/js/nav-acordeon.js}" defer></script>
+    <script th:src="@{/js/topbar.js}" defer></script>
+    <script th:src="@{/js/logout.js}" defer></script>
+    <script th:src="@{/js/ventas/ventas.js}" defer></script>
+</head>
+
+<body>
+    <main class="app-layout">
+        <div th:replace="~{fragments/sidebar :: sidebar}"></div>
+
+        <div id="mobileMenuOverlay" class="mobile-menu-overlay" hidden></div>
+
+        <section class="main-content">
+            <div class="mobile-nav">
+                <button type="button" class="mobile-menu-button" id="mobileMenuButton" aria-label="Abrir menú"
+                    aria-expanded="false" aria-controls="mainSidebar">
+                    <span id="mobileMenuIcon">☰</span>
+                </button>
+
+                <strong class="mobile-nav__logo">SUNKKU SINCHI</strong>
+            </div>
+
+            <div th:replace="~{fragments/topbar :: topbar}"></div>
+
+            <div class="ventas-page content-wrapper" th:attr="
+            data-api-ventas=@{/api/ventas},
+            data-api-venta-base=@{/api/ventas/},
+            data-admin-pagos-url=@{/admin/pagos}
+          ">
+                <!-- ENCABEZADO -->
+                <nav class="ventas-breadcrumb" aria-label="Ruta de navegación">
+                    Inicio / Ventas / Ventas y pedidos
+                </nav>
+
+                <header class="ventas-header">
+                    <div>
+                        <h1 class="ventas-title">Ventas y pedidos</h1>
+
+                        <p class="ventas-description">
+                            Consulta y administra las ventas realizadas en la academia,
+                            tanto presenciales como solicitudes del catálogo web.
+                        </p>
+                    </div>
+
+                    <a th:href="@{/admin/pagos}" class="ventas-button ventas-button--secondary">
+                        <span aria-hidden="true">↗</span>
+                        Administrar pagos
+                    </a>
+                </header>
+
+                <!-- RESUMEN -->
+                <section class="ventas-summary" aria-label="Resumen de ventas">
+                    <article class="ventas-summary-card">
+                        <div class="ventas-summary-card__content">
+                            <span class="ventas-summary-card__label">
+                                Total de ventas
+                            </span>
+
+                            <strong id="resumenTotalVentas" class="ventas-summary-card__value">
+                                0
+                            </strong>
+                        </div>
+
+                        <span class="ventas-summary-card__icon" aria-hidden="true">
+                            ▤
+                        </span>
+                    </article>
+
+                    <article class="ventas-summary-card">
+                        <div class="ventas-summary-card__content">
+                            <span class="ventas-summary-card__label">
+                                Pendientes
+                            </span>
+
+                            <strong id="resumenVentasPendientes" class="ventas-summary-card__value">
+                                0
+                            </strong>
+                        </div>
+
+                        <span class="ventas-summary-card__icon ventas-summary-card__icon--warning" aria-hidden="true">
+                            ◷
+                        </span>
+                    </article>
+
+                    <article class="ventas-summary-card">
+                        <div class="ventas-summary-card__content">
+                            <span class="ventas-summary-card__label">
+                                Completadas
+                            </span>
+
+                            <strong id="resumenVentasCompletadas" class="ventas-summary-card__value">
+                                0
+                            </strong>
+                        </div>
+
+                        <span class="ventas-summary-card__icon ventas-summary-card__icon--success" aria-hidden="true">
+                            ✓
+                        </span>
+                    </article>
+
+                    <article class="ventas-summary-card">
+                        <div class="ventas-summary-card__content">
+                            <span class="ventas-summary-card__label">
+                                Total vendido
+                            </span>
+
+                            <strong id="resumenMontoVentas" class="ventas-summary-card__value">
+                                S/ 0.00
+                            </strong>
+                        </div>
+
+                        <span class="ventas-summary-card__icon" aria-hidden="true">
+                            S/
+                        </span>
+                    </article>
+                </section>
+
+                <!-- FILTROS -->
+                <section class="ventas-filters" aria-label="Filtros de ventas">
+                    <div class="ventas-filters__header">
+                        <div>
+                            <h2 class="ventas-section-title">
+                                Registro de ventas
+                            </h2>
+
+                            <p class="ventas-section-description">
+                                Busca y filtra las operaciones registradas.
+                            </p>
+                        </div>
+
+                        <button type="button" id="btnActualizarVentas" class="ventas-button ventas-button--secondary">
+                            <span aria-hidden="true">↻</span>
+                            Actualizar
+                        </button>
+                    </div>
+
+                    <div class="ventas-filters__grid">
+                        <div class="ventas-field">
+                            <label for="inputBuscarVenta">
+                                Buscar venta
+                            </label>
+
+                            <input type="search" id="inputBuscarVenta" placeholder="Código, comprador o documento"
+                                autocomplete="off" />
+                        </div>
+
+                        <div class="ventas-field">
+                            <label for="selectEstadoVenta">
+                                Estado
+                            </label>
+
+                            <select id="selectEstadoVenta">
+                                <option value="">Todos los estados</option>
+                                <option value="PENDIENTE">Pendiente</option>
+                                <option value="COMPLETADA">Completada</option>
+                                <option value="ANULADA">Anulada</option>
+                            </select>
+                        </div>
+
+                        <div class="ventas-field">
+                            <label for="selectOrigenVenta">
+                                Origen
+                            </label>
+
+                            <select id="selectOrigenVenta">
+                                <option value="">Todos los orígenes</option>
+                                <option value="WEB">Catálogo web</option>
+                                <option value="ADMIN">Administración</option>
+                            </select>
+                        </div>
+
+                        <div class="ventas-field">
+                            <label for="inputFechaDesde">
+                                Desde
+                            </label>
+
+                            <input type="date" id="inputFechaDesde" />
+                        </div>
+
+                        <div class="ventas-field">
+                            <label for="inputFechaHasta">
+                                Hasta
+                            </label>
+
+                            <input type="date" id="inputFechaHasta" />
+                        </div>
+
+                        <div class="ventas-field ventas-field--action">
+                            <label class="ventas-field__label-hidden">
+                                Acciones
+                            </label>
+
+                            <button type="button" id="btnLimpiarFiltrosVentas"
+                                class="ventas-button ventas-button--secondary">
+                                Limpiar filtros
+                            </button>
+                        </div>
+                    </div>
+
+                    <p id="contadorVentas" class="ventas-counter" role="status" aria-live="polite">
+                        Cargando ventas...
+                    </p>
+                </section>
+
+                <!-- TABLA -->
+                <section class="ventas-table-container" aria-label="Listado de ventas">
+                    <table class="ventas-table">
+                        <thead>
+                            <tr>
+                                <th scope="col">N.º venta</th>
+                                <th scope="col">Fecha</th>
+                                <th scope="col">Comprador</th>
+                                <th scope="col">Origen</th>
+                                <th scope="col">Total</th>
+                                <th scope="col">Estado</th>
+                                <th scope="col">Límite de pago</th>
+                                <th scope="col" class="ventas-actions-heading">
+                                    Acciones
+                                </th>
+                            </tr>
+                        </thead>
+
+                        <tbody id="tablaVentasBody">
+                            <tr>
+                                <td colspan="8" class="ventas-table-message">
+                                    Cargando ventas...
+                                </td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </section>
+
+                <!-- MODAL: DETALLE DE VENTA -->
+                <div id="modalDetalleVenta" class="ventas-modal" role="dialog" aria-modal="true"
+                    aria-labelledby="modalDetalleVentaTitulo" hidden>
+                    <div class="ventas-modal__backdrop"></div>
+
+                    <section class="ventas-modal__content">
+                        <header class="ventas-modal__header">
+                            <div>
+                                <h2 id="modalDetalleVentaTitulo">
+                                    Detalle de venta
+                                </h2>
+
+                                <p id="modalDetalleVentaSubtitulo">
+                                    Información de la operación seleccionada.
+                                </p>
+                            </div>
+
+                            <button type="button" id="btnCerrarDetalleVenta" class="ventas-modal__close"
+                                aria-label="Cerrar detalle">
+                                ×
+                            </button>
+                        </header>
+
+                        <div class="ventas-modal__body">
+                            <!-- INFORMACIÓN GENERAL -->
+                            <section class="ventas-detail-section">
+                                <h3>Información general</h3>
+
+                                <div class="ventas-detail-grid">
+                                    <div class="ventas-detail-item">
+                                        <span>Número de venta</span>
+                                        <strong id="detalleVentaId">—</strong>
+                                    </div>
+
+                                    <div class="ventas-detail-item">
+                                        <span>Fecha de operación</span>
+                                        <strong id="detalleVentaFecha">—</strong>
+                                    </div>
+
+                                    <div class="ventas-detail-item">
+                                        <span>Origen</span>
+                                        <strong id="detalleVentaOrigen">—</strong>
+                                    </div>
+
+                                    <div class="ventas-detail-item">
+                                        <span>Estado</span>
+                                        <strong id="detalleVentaEstado">—</strong>
+                                    </div>
+
+                                    <div class="ventas-detail-item">
+                                        <span>Fecha límite de pago</span>
+                                        <strong id="detalleVentaLimite">—</strong>
+                                    </div>
+                                </div>
+                            </section>
+
+                            <!-- COMPRADOR -->
+                            <section class="ventas-detail-section">
+                                <h3>Datos del comprador</h3>
+
+                                <div class="ventas-detail-grid">
+                                    <div class="ventas-detail-item">
+                                        <span>Nombre completo</span>
+                                        <strong id="detalleCompradorNombre">—</strong>
+                                    </div>
+
+                                    <div class="ventas-detail-item">
+                                        <span>Documento</span>
+                                        <strong id="detalleCompradorDocumento">—</strong>
+                                    </div>
+
+                                    <div class="ventas-detail-item">
+                                        <span>Teléfono</span>
+                                        <strong id="detalleCompradorTelefono">—</strong>
+                                    </div>
+
+                                    <div class="ventas-detail-item">
+                                        <span>Correo</span>
+                                        <strong id="detalleCompradorCorreo">—</strong>
+                                    </div>
+                                </div>
+                            </section>
+
+                            <!-- DETALLES -->
+                            <section class="ventas-detail-section">
+                                <h3>Productos y servicios</h3>
+
+                                <div class="ventas-detail-table-container">
+                                    <table class="ventas-detail-table">
+                                        <thead>
+                                            <tr>
+                                                <th scope="col">Tipo</th>
+                                                <th scope="col">Artículo</th>
+                                                <th scope="col">Cantidad</th>
+                                                <th scope="col">P. unitario</th>
+                                                <th scope="col">Descuento</th>
+                                                <th scope="col">Subtotal</th>
+                                            </tr>
+                                        </thead>
+
+                                        <tbody id="tablaDetalleVentaBody">
+                                            <tr>
+                                                <td colspan="6">
+                                                    Selecciona una venta para consultar sus detalles.
+                                                </td>
+                                            </tr>
+                                        </tbody>
+                                    </table>
+                                </div>
+                            </section>
+
+                            <!-- TOTALES -->
+                            <section class="ventas-detail-section">
+                                <h3>Resumen económico</h3>
+
+                                <div class="ventas-totals">
+                                    <div>
+                                        <span>Subtotal</span>
+                                        <strong id="detalleVentaSubtotal">S/ 0.00</strong>
+                                    </div>
+
+                                    <div>
+                                        <span>Descuento</span>
+                                        <strong id="detalleVentaDescuento">S/ 0.00</strong>
+                                    </div>
+
+                                    <div class="ventas-totals__total">
+                                        <span>Total</span>
+                                        <strong id="detalleVentaTotal">S/ 0.00</strong>
+                                    </div>
+                                </div>
+                            </section>
+                        </div>
+
+                        <footer class="ventas-modal__footer">
+                            <a id="btnVerPagosVenta" href="#" class="ventas-button ventas-button--secondary">
+                                Consultar pagos
+                            </a>
+
+                            <button type="button" id="btnAnularVenta" class="ventas-button ventas-button--danger"
+                                hidden>
+                                Anular venta
+                            </button>
+
+                            <button type="button" id="btnCerrarDetalleVentaFooter"
+                                class="ventas-button ventas-button--primary">
+                                Cerrar
+                            </button>
+                        </footer>
+                    </section>
+                </div>
+
+                <!-- MENSAJES -->
+                <div id="mensajeVentas" class="ventas-message" role="status" aria-live="polite" hidden></div>
+            </div>
+        </section>
+    </main>
+</body>
+
+</html>

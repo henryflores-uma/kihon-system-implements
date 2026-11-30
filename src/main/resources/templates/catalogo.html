@@ -1,667 +1,738 @@
 <!doctype html>
 <html lang="es" xmlns:th="http://www.thymeleaf.org">
-  <head>
-    <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
 
-    <title>Catálogo | Sunkku Sinchi</title>
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
 
-    <meta
-      name="description"
-      content="Conoce los productos y servicios de la Academia de Karate Sunkku Sinchi."
-    />
+  <title>Catálogo | Sunkku Sinchi</title>
 
-    <!-- Bootstrap 5.3 -->
-    <link
-      href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.8/dist/css/bootstrap.min.css"
-      rel="stylesheet"
-      integrity="sha384-sRIl4kxILFvY47J16cr9ZwB07vP4J8+LH7qKQnuqkuIAvNWLzeN8tE5YBujZqJLB"
-      crossorigin="anonymous"
-    />
+  <meta name="description" content="Conoce los productos y servicios de la Academia de Karate Sunkku Sinchi." />
 
-    <!-- Estilos del proyecto -->
-    <link rel="stylesheet" th:href="@{/css/main.css}" />
-    <link rel="stylesheet" th:href="@{/css/compra-servicio.css}" />
+  <!-- CSRF: Spring Security -->
+  <meta name="_csrf" th:content="${_csrf.token}" />
+  <meta name="_csrf_header" th:content="${_csrf.headerName}" />
 
-    <!-- JavaScript del catálogo -->
-    <script th:src="@{/js/catalogo.js}" defer></script>
-    <script th:src="@{/js/carrito-productos.js}" defer></script>
-  </head>
+  <!-- Bootstrap 5.3 -->
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.8/dist/css/bootstrap.min.css" rel="stylesheet"
+    integrity="sha384-sRIl4kxILFvY47J16cr9ZwB07vP4J8+LH7qKQnuqkuIAvNWLzeN8tE5YBujZqJLB" crossorigin="anonymous" />
 
-  <body>
-    <div class="pagina-catalogo">
-      <div class="barra-superior">DISCIPLINA · RESPETO · SUPERACIÓN</div>
+  <!-- Estilos del proyecto -->
+  <link rel="stylesheet" th:href="@{/css/main.css}" />
 
-      <!-- NAVEGACIÓN -->
-      <nav class="navegacion">
-        <a class="marca" th:href="@{/}">
-          <img
-            th:src="@{/img/logo_dojo.png}"
-            alt="Logo de la Academia Sunkku Sinchi"
-            onerror="this.style.display = 'none'"
-          />
+  <!-- JavaScript del catálogo -->
+  <script th:src="@{/js/catalogo.js}" defer></script>
+  <script th:src="@{/js/carrito-productos.js}" defer></script>
+</head>
 
-          <span class="marca-texto"> SUNKKU <span>SINCHI</span> </span>
+<body>
+  <div class="pagina-catalogo">
+    <div class="barra-superior">DISCIPLINA · RESPETO · SUPERACIÓN</div>
+
+    <!-- NAVEGACIÓN -->
+    <nav class="navegacion">
+      <a class="marca" th:href="@{/}">
+        <img th:src="@{/img/logo_dojo.png}" alt="Logo de la Academia Sunkku Sinchi"
+          onerror="this.style.display = 'none'" />
+
+        <span class="marca-texto"> SUNKKU <span>SINCHI</span> </span>
+      </a>
+
+      <div class="enlaces">
+        <a th:href="@{/}">INICIO</a>
+        <a href="#productos">PRODUCTOS</a>
+        <a href="#servicios">SERVICIOS</a>
+
+        <a href="#productos" class="carrito-nav" id="abrirCompraProductos" aria-haspopup="dialog">
+          CARRITO <span class="carrito-contador">0</span>
         </a>
 
-        <div class="enlaces">
-          <a th:href="@{/}">INICIO</a>
+        <a th:href="@{/nosotros}">NOSOTROS</a>
+        <a th:href="@{/contacto}">CONTACTO</a>
+        <a th:href="@{/login}">INICIAR SESIÓN</a>
+      </div>
+    </nav>
 
-          <a href="#productos">PRODUCTOS</a>
-          <a href="#servicios">SERVICIOS</a>
-          <a href="#productos" class="carrito-nav" id="abrirCompraProductos" aria-haspopup="dialog">
-            CARRITO <span class="carrito-contador">0</span>
-          </a>
+    <!-- CARRUSEL BOOTSTRAP -->
+    <section id="carruselCatalogo" class="carousel slide carousel-fade" data-bs-ride="carousel"
+      aria-label="Promociones de la Academia Sunkku Sinchi">
+      <div class="carousel-indicators">
+        <button type="button" data-bs-target="#carruselCatalogo" data-bs-slide-to="0" class="active" aria-current="true"
+          aria-label="Diapositiva 1"></button>
 
-          <a th:href="@{/nosotros}">NOSOTROS</a>
-          <a th:href="@{/contacto}">CONTACTO</a>
+        <button type="button" data-bs-target="#carruselCatalogo" data-bs-slide-to="1"
+          aria-label="Diapositiva 2"></button>
 
-          <a th:href="@{/login}">INICIAR SESIÓN</a>
-        </div>
-      </nav>
+        <button type="button" data-bs-target="#carruselCatalogo" data-bs-slide-to="2"
+          aria-label="Diapositiva 3"></button>
+      </div>
 
-      <!-- CARRUSEL BOOTSTRAP -->
-      <section
-        id="carruselCatalogo"
-        class="carousel slide carousel-fade"
-        data-bs-ride="carousel"
-        aria-label="Promociones de la Academia Sunkku Sinchi"
-      >
-        <!-- Indicadores -->
-        <div class="carousel-indicators">
-          <button
-            type="button"
-            data-bs-target="#carruselCatalogo"
-            data-bs-slide-to="0"
-            class="active"
-            aria-current="true"
-            aria-label="Diapositiva 1"
-          ></button>
+      <div class="carousel-inner">
+        <!-- DIAPOSITIVA 1 -->
+        <div class="carousel-item active">
+          <img src="/img/slider1-catalogo.png" class="d-block w-100" alt="Entrenamiento de artes marciales"
+            fetchpriority="high" />
 
-          <button
-            type="button"
-            data-bs-target="#carruselCatalogo"
-            data-bs-slide-to="1"
-            aria-label="Diapositiva 2"
-          ></button>
+          <div class="carousel-caption">
+            <span class="carrusel-etiqueta">Academia de Karate</span>
 
-          <button
-            type="button"
-            data-bs-target="#carruselCatalogo"
-            data-bs-slide-to="2"
-            aria-label="Diapositiva 3"
-          ></button>
-        </div>
+            <h2>Disciplina que transforma</h2>
 
-        <!-- Diapositivas -->
-        <div class="carousel-inner">
-          <!-- Diapositiva 1 -->
-          <div class="carousel-item active">
-            <img
-              src="/img/slider1-catalogo.png"
-              class="d-block w-100"
-              alt="Entrenamiento de artes marciales"
-              fetchpriority="high"
-            />
+            <p>
+              Desarrolla tus habilidades, fortalece tu confianza y supera tus
+              propios límites.
+            </p>
 
-            <div class="carousel-caption">
-              <span class="carrusel-etiqueta"> Academia de Karate </span>
-
-              <h2>Disciplina que transforma</h2>
-
-              <p>
-                Desarrolla tus habilidades, fortalece tu confianza y supera tus
-                propios límites.
-              </p>
-
-              <a th:href="@{/login}" class="btn btn-light">
-                Conoce nuestra academia
-              </a>
-            </div>
-          </div>
-
-          <!-- Diapositiva 2 -->
-          <div class="carousel-item">
-            <img
-              src="/img/slider2-catalogo.png"
-              class="d-block w-100"
-              alt="Preparación física y entrenamiento deportivo"
-              loading="lazy"
-            />
-
-            <div class="carousel-caption">
-              <span class="carrusel-etiqueta"> Nuestros servicios </span>
-
-              <h2>Entrena y sigue creciendo</h2>
-
-              <p>
-                Descubre las opciones de formación y entrenamiento disponibles
-                para acompañar tu progreso.
-              </p>
-
-              <a href="#servicios" class="btn btn-light"> Ver servicios </a>
-            </div>
-          </div>
-
-          <!-- Diapositiva 3 -->
-          <div class="carousel-item">
-            <img
-              src="/img/slider3-catalogo.png"
-              class="d-block w-100"
-              alt="Equipamiento para entrenamiento deportivo"
-              loading="lazy"
-            />
-
-            <div class="carousel-caption">
-              <span class="carrusel-etiqueta"> Nuestro catálogo </span>
-
-              <h2>Equípate para cada desafío</h2>
-
-              <p>
-                Explora los productos disponibles para acompañar tu
-                entrenamiento y práctica marcial.
-              </p>
-
-              <a href="#productos" class="btn btn-light"> Ver productos </a>
-            </div>
+            <a th:href="@{/login}" class="btn btn-light">
+              Conoce nuestra academia
+            </a>
           </div>
         </div>
 
-        <!-- Control anterior -->
-        <button
-          class="carousel-control-prev"
-          type="button"
-          data-bs-target="#carruselCatalogo"
-          data-bs-slide="prev"
-          aria-label="Diapositiva anterior"
-        >
-          <span class="carousel-control-prev-icon" aria-hidden="true"></span>
-        </button>
+        <!-- DIAPOSITIVA 2 -->
+        <div class="carousel-item">
+          <img src="/img/slider2-catalogo.png" class="d-block w-100" alt="Preparación física y entrenamiento deportivo"
+            loading="lazy" />
 
-        <!-- Control siguiente -->
-        <button
-          class="carousel-control-next"
-          type="button"
-          data-bs-target="#carruselCatalogo"
-          data-bs-slide="next"
-          aria-label="Diapositiva siguiente"
-        >
-          <span class="carousel-control-next-icon" aria-hidden="true"></span>
-        </button>
-      </section>
+          <div class="carousel-caption">
+            <span class="carrusel-etiqueta">Nuestros servicios</span>
 
-      <!-- ENCABEZADO PRINCIPAL -->
-      <header class="hero">
-        <div class="etiqueta">Academia de Karate</div>
+            <h2>Entrena y sigue creciendo</h2>
 
-        <h1>Nuestro <span>catálogo</span></h1>
+            <p>
+              Descubre las opciones de formación y entrenamiento disponibles
+              para acompañar tu progreso.
+            </p>
 
-        <p>
-          Conoce los productos y servicios disponibles en Sunkku Sinchi.
-          Encuentra lo que necesitas para acompañar tu formación marcial.
+            <a href="#servicios" class="btn btn-light">Ver servicios</a>
+          </div>
+        </div>
+
+        <!-- DIAPOSITIVA 3 -->
+        <div class="carousel-item">
+          <img src="/img/slider3-catalogo.png" class="d-block w-100" alt="Equipamiento para entrenamiento deportivo"
+            loading="lazy" />
+
+          <div class="carousel-caption">
+            <span class="carrusel-etiqueta">Nuestro catálogo</span>
+
+            <h2>Equípate para cada desafío</h2>
+
+            <p>
+              Explora los productos disponibles para acompañar tu
+              entrenamiento y práctica marcial.
+            </p>
+
+            <a href="#productos" class="btn btn-light">Ver productos</a>
+          </div>
+        </div>
+      </div>
+
+      <button class="carousel-control-prev" type="button" data-bs-target="#carruselCatalogo" data-bs-slide="prev"
+        aria-label="Diapositiva anterior">
+        <span class="carousel-control-prev-icon" aria-hidden="true"></span>
+      </button>
+
+      <button class="carousel-control-next" type="button" data-bs-target="#carruselCatalogo" data-bs-slide="next"
+        aria-label="Diapositiva siguiente">
+        <span class="carousel-control-next-icon" aria-hidden="true"></span>
+      </button>
+    </section>
+
+    <!-- ENCABEZADO PRINCIPAL -->
+    <header class="hero">
+      <div class="etiqueta">Academia de Karate</div>
+
+      <h1>Nuestro <span>catálogo</span></h1>
+
+      <p>
+        Conoce los productos y servicios disponibles en Sunkku Sinchi.
+        Encuentra lo que necesitas para acompañar tu formación marcial.
+      </p>
+
+      <div class="atajos">
+        <a class="boton" href="#productos">Ver productos</a>
+        <a class="boton boton-secundario" href="#servicios">
+          Ver servicios
+        </a>
+      </div>
+    </header>
+
+    <!-- BUSCADOR Y FILTROS -->
+    <section class="zona-busqueda">
+      <div class="busqueda-contenedor">
+        <label for="buscadorCatalogo" class="titulo-busqueda">
+          Encuentra lo que necesitas
+        </label>
+
+        <div class="campo-busqueda">
+          <span class="icono-busqueda" aria-hidden="true">⌕</span>
+
+          <input type="search" id="buscadorCatalogo" placeholder="Buscar productos, servicios o categorías..."
+            autocomplete="off" aria-label="Buscar en el catálogo" />
+
+          <button type="button" id="limpiarBusqueda" class="limpiar-busqueda" aria-label="Limpiar búsqueda" hidden>
+            ✕
+          </button>
+        </div>
+
+        <div class="filtros-catalogo" role="group" aria-label="Filtrar por tipo">
+          <button type="button" class="filtro-btn activo" data-filtro="todos" aria-pressed="true">
+            Todos
+          </button>
+
+          <button type="button" class="filtro-btn" data-filtro="producto" aria-pressed="false">
+            Productos
+          </button>
+
+          <button type="button" class="filtro-btn" data-filtro="servicio" aria-pressed="false">
+            Servicios
+          </button>
+        </div>
+
+        <p id="resultadoBusqueda" class="resultado-busqueda" aria-live="polite">
+          Mostrando todo el catálogo
         </p>
+      </div>
+    </section>
 
-        <div class="atajos">
-          <a class="boton" href="#productos">Ver productos</a>
-          <a class="boton boton-secundario" href="#servicios">
-            Ver servicios
-          </a>
-        </div>
-      </header>
-
-      <!-- BUSCADOR Y FILTROS -->
-      <section class="zona-busqueda">
-        <div class="busqueda-contenedor">
-          <label for="buscadorCatalogo" class="titulo-busqueda">
-            Encuentra lo que necesitas
-          </label>
-
-          <div class="campo-busqueda">
-            <span class="icono-busqueda" aria-hidden="true">⌕</span>
-
-            <input
-              type="search"
-              id="buscadorCatalogo"
-              placeholder="Buscar productos, servicios o categorías..."
-              autocomplete="off"
-              aria-label="Buscar en el catálogo"
-            />
-
-            <button
-              type="button"
-              id="limpiarBusqueda"
-              class="limpiar-busqueda"
-              aria-label="Limpiar búsqueda"
-              hidden
-            >
-              ✕
-            </button>
+    <main class="contenedor">
+      <!-- PRODUCTOS -->
+      <section class="seccion" id="productos">
+        <div class="cabecera-seccion">
+          <div>
+            <div class="etiqueta">Equipamiento y artículos</div>
+            <h2>Nuestros <span>productos</span></h2>
           </div>
 
-          <div
-            class="filtros-catalogo"
-            role="group"
-            aria-label="Filtrar por tipo"
-          >
-            <button
-              type="button"
-              class="filtro-btn activo"
-              data-filtro="todos"
-              aria-pressed="true"
-            >
-              Todos
-            </button>
-
-            <button
-              type="button"
-              class="filtro-btn"
-              data-filtro="producto"
-              aria-pressed="false"
-            >
-              Productos
-            </button>
-
-            <button
-              type="button"
-              class="filtro-btn"
-              data-filtro="servicio"
-              aria-pressed="false"
-            >
-              Servicios
-            </button>
-          </div>
-
-          <p
-            id="resultadoBusqueda"
-            class="resultado-busqueda"
-            aria-live="polite"
-          >
-            Mostrando todo el catálogo
+          <p th:text="${#lists.size(productos)} + ' registrados'">
+            0 registrados
           </p>
         </div>
-      </section>
 
-      <main class="contenedor">
-        <!-- PRODUCTOS -->
-        <section class="seccion" id="productos">
-          <div class="cabecera-seccion">
-            <div>
-              <div class="etiqueta">Equipamiento y artículos</div>
-              <h2>Nuestros <span>productos</span></h2>
-            </div>
-
-            <p th:text="${#lists.size(productos)} + ' registrados'">
-              0 registrados
-            </p>
-          </div>
-
-          <div class="rejilla">
-            <article
-              class="tarjeta tarjeta-catalogo"
-              data-tipo="producto"
-              th:attr="data-item-id=${producto.id},
+        <div class="rejilla">
+          <article class="tarjeta tarjeta-catalogo" data-tipo="producto" th:attr="data-item-id=${producto.id},
                        data-stock=${producto.stockActual},
                        data-precio=${producto.precioVenta},
                        data-nombre=${producto.nombre},
                        data-descripcion=${producto.descripcion},
-                       data-categoria=${producto.categoria.nombre}"
-              th:each="producto : ${productos}"
-            >
-              <div class="imagen">
-                <img
-                  th:if="${imagenesProductos[producto.id] != null}"
-                  th:src="${imagenesProductos[producto.id]}"
-                  th:alt="${producto.nombre}"
-                  loading="lazy"
-                  onerror="
+                       data-categoria=${producto.categoria.nombre}" th:each="producto : ${productos}">
+            <div class="imagen">
+              <img th:if="${imagenesProductos[producto.id] != null}" th:src="${imagenesProductos[producto.id]}"
+                th:alt="${producto.nombre}" loading="lazy" onerror="
                     this.style.display = 'none';
                     this.nextElementSibling.hidden = false;
-                  "
-                />
+                  " />
 
-                <div
-                  class="imagen-vacia"
-                  th:hidden="${imagenesProductos[producto.id] != null}"
-                >
-                  IMAGEN NO DISPONIBLE
-                </div>
+              <div class="imagen-vacia" th:hidden="${imagenesProductos[producto.id] != null}">
+                IMAGEN NO DISPONIBLE
+              </div>
+            </div>
+
+            <div class="contenido-tarjeta">
+              <div class="categoria" th:text="${producto.categoria.nombre}">
+                Categoría
               </div>
 
-              <div class="contenido-tarjeta">
-                <div class="categoria" th:text="${producto.categoria.nombre}">
-                  Categoría
-                </div>
+              <h3 th:text="${producto.nombre}">Nombre del producto</h3>
 
-                <h3 th:text="${producto.nombre}">Nombre del producto</h3>
-
-                <p
-                  class="descripcion"
-                  th:text="${producto.descripcion != null and !producto.descripcion.isBlank()
+              <p class="descripcion" th:text="${producto.descripcion != null and !producto.descripcion.isBlank()
                     ? producto.descripcion
-                    : 'Consulta más información sobre este producto.'}"
-                >
-                  Descripción del producto
-                </p>
+                    : 'Consulta más información sobre este producto.'}">
+                Descripción del producto
+              </p>
 
-                <div class="detalles">
-                  <span
-                    class="detalle"
-                    th:if="${producto.stockActual != null and producto.stockActual > 0}"
-                  >
-                    Disponible
-                  </span>
+              <div class="detalles">
+                <span class="detalle" th:if="${producto.stockActual != null and producto.stockActual > 0}">
+                  Disponible
+                </span>
 
-                  <span
-                    class="detalle"
-                    th:if="${producto.stockActual == null or producto.stockActual <= 0}"
-                  >
-                    Consultar disponibilidad
-                  </span>
-                </div>
-
-                <div class="precio">
-                  S/
-                  <span
-                    th:text="${producto.precioVenta != null
-                      ? #numbers.formatDecimal(producto.precioVenta, 1, 2)
-                      : '0.00'}"
-                    >0.00</span
-                  >
-                </div>
-
-                <button class="boton boton-secundario" type="button" data-agregar-carrito
-                  th:disabled="${producto.stockActual == null or producto.stockActual <= 0 or producto.precioVenta == null}">
-                  Comprar producto
-                </button>
+                <span class="detalle" th:if="${producto.stockActual == null or producto.stockActual <= 0}">
+                  Consultar disponibilidad
+                </span>
               </div>
-            </article>
 
-            <div class="aviso-vacio" th:if="${#lists.isEmpty(productos)}">
-              <strong>Aún no hay productos disponibles</strong>
-              Estamos actualizando nuestro catálogo. Vuelve pronto.
+              <div class="precio">
+                S/
+                <span th:text="${producto.precioVenta != null
+                      ? #numbers.formatDecimal(producto.precioVenta, 1, 2)
+                      : '0.00'}">0.00</span>
+              </div>
+
+              <button class="boton boton-secundario" type="button" data-agregar-carrito
+                th:disabled="${producto.stockActual == null or producto.stockActual <= 0 or producto.precioVenta == null}">
+                Comprar producto
+              </button>
             </div>
+          </article>
+
+          <div class="aviso-vacio" th:if="${#lists.isEmpty(productos)}">
+            <strong>Aún no hay productos disponibles</strong>
+            Estamos actualizando nuestro catálogo. Vuelve pronto.
           </div>
-        </section>
+        </div>
+      </section>
 
-        <!-- SERVICIOS -->
-        <section class="seccion" id="servicios">
-          <div class="cabecera-seccion">
-            <div>
-              <div class="etiqueta">Formación y entrenamiento</div>
-              <h2>Nuestros <span>servicios</span></h2>
-            </div>
-
-            <p th:text="${#lists.size(servicios)} + ' registrados'">
-              0 registrados
-            </p>
+      <!-- SERVICIOS -->
+      <section class="seccion" id="servicios">
+        <div class="cabecera-seccion">
+          <div>
+            <div class="etiqueta">Formación y entrenamiento</div>
+            <h2>Nuestros <span>servicios</span></h2>
           </div>
 
-          <div class="rejilla">
-            <article
-              class="tarjeta tarjeta-catalogo"
-              data-tipo="servicio"
-              th:attr="data-item-id=${servicio.id},
+          <p th:text="${#lists.size(servicios)} + ' registrados'">
+            0 registrados
+          </p>
+        </div>
+
+        <div class="rejilla">
+          <article class="tarjeta tarjeta-catalogo" data-tipo="servicio" th:attr="data-item-id=${servicio.id},
                        data-precio=${servicio.precio},
                        data-nombre=${servicio.nombre},
                        data-descripcion=${servicio.descripcion},
-                       data-categoria=${servicio.categoria.nombre}"
-              th:each="servicio : ${servicios}"
-            >
-              <div class="imagen">
-                <img
-                  th:if="${imagenesServicios[servicio.id] != null}"
-                  th:src="${imagenesServicios[servicio.id]}"
-                  th:alt="${servicio.nombre}"
-                  loading="lazy"
-                  onerror="
+                       data-categoria=${servicio.categoria.nombre}" th:each="servicio : ${servicios}">
+            <div class="imagen">
+              <img th:if="${imagenesServicios[servicio.id] != null}" th:src="${imagenesServicios[servicio.id]}"
+                th:alt="${servicio.nombre}" loading="lazy" onerror="
                     this.style.display = 'none';
                     this.nextElementSibling.hidden = false;
-                  "
-                />
+                  " />
 
-                <div
-                  class="imagen-vacia"
-                  th:hidden="${imagenesServicios[servicio.id] != null}"
-                >
-                  IMAGEN NO DISPONIBLE
-                </div>
+              <div class="imagen-vacia" th:hidden="${imagenesServicios[servicio.id] != null}">
+                IMAGEN NO DISPONIBLE
+              </div>
+            </div>
+
+            <div class="contenido-tarjeta">
+              <div class="categoria" th:text="${servicio.categoria.nombre}">
+                Categoría
               </div>
 
-              <div class="contenido-tarjeta">
-                <div class="categoria" th:text="${servicio.categoria.nombre}">
-                  Categoría
-                </div>
+              <h3 th:text="${servicio.nombre}">Nombre del servicio</h3>
 
-                <h3 th:text="${servicio.nombre}">Nombre del servicio</h3>
-
-                <p
-                  class="descripcion"
-                  th:text="${servicio.descripcion != null and !servicio.descripcion.isBlank()
+              <p class="descripcion" th:text="${servicio.descripcion != null and !servicio.descripcion.isBlank()
                     ? servicio.descripcion
-                    : 'Consulta más información sobre este servicio.'}"
-                >
-                  Descripción del servicio
-                </p>
+                    : 'Consulta más información sobre este servicio.'}">
+                Descripción del servicio
+              </p>
 
-                <div class="detalles">
-                  <span
-                    class="detalle"
-                    th:if="${servicio.duracionMinutos != null}"
-                    th:text="${servicio.duracionMinutos + ' minutos'}"
-                  >
-                    Duración
-                  </span>
+              <div class="detalles">
+                <span class="detalle" th:if="${servicio.duracionMinutos != null}"
+                  th:text="${servicio.duracionMinutos + ' minutos'}">
+                  Duración
+                </span>
 
-                  <span
-                    class="detalle"
-                    th:if="${servicio.capacidad != null}"
-                    th:text="${'Capacidad: ' + servicio.capacidad}"
-                  >
-                    Capacidad
-                  </span>
-                </div>
+                <span class="detalle" th:if="${servicio.capacidad != null}"
+                  th:text="${'Capacidad: ' + servicio.capacidad}">
+                  Capacidad
+                </span>
+              </div>
 
-                <div class="precio">
-                  S/
-                  <span
-                    th:text="${servicio.precio != null
+              <div class="precio">
+                S/
+                <span th:text="${servicio.precio != null
                       ? #numbers.formatDecimal(servicio.precio, 1, 2)
-                      : '0.00'}"
-                    >0.00</span
-                  >
-                </div>
-
-                <button class="boton boton-secundario" type="button" data-agregar-carrito
-                  th:disabled="${servicio.precio == null}">
-                  Consultar servicio
-                </button>
+                      : '0.00'}">0.00</span>
               </div>
-            </article>
 
-            <div class="aviso-vacio" th:if="${#lists.isEmpty(servicios)}">
-              <strong>Aún no hay servicios disponibles</strong>
-              Pronto publicaremos más información sobre nuestros servicios.
+              <button class="boton boton-secundario" type="button" data-agregar-carrito
+                th:disabled="${servicio.precio == null}">
+                Consultar servicio
+              </button>
             </div>
-          </div>
-        </section>
-
-        <div id="sinCoincidencias" class="sin-coincidencias" hidden>
-          <strong>No encontramos coincidencias</strong>
-          Prueba con otro nombre, descripción o categoría.
-        </div>
-      </main>
-
-
-      <dialog class="compra-servicio compra-productos" id="compraProductos" aria-labelledby="tituloCompraProductos">
-        <button class="compra-cerrar" type="button" data-cerrar-carrito aria-label="Cerrar carrito">&times;</button>
-        <div class="compra-encabezado">
-          <p class="compra-paso" id="pasoCompraProductos">Paso 1 de 3</p>
-          <h2 id="tituloCompraProductos" tabindex="-1">Carrito de compras</h2>
-        </div>
-
-        <div class="compra-contenido">
-          <section id="listaCompraProductos" aria-label="Productos y servicios en el carrito">
-            <p id="carritoProductosVacio">Tu carrito está vacío.</p>
-            <ul class="carrito-lista" id="itemsCompraProductos"></ul>
-            <div class="compra-acciones">
-              <button class="boton boton-secundario" type="button" data-cerrar-carrito>Seguir comprando</button>
-              <button class="boton" type="button" id="continuarCompraProductos" disabled>Continuar al pago</button>
-            </div>
-          </section>
-
-          <form id="datosCompraProductos" method="dialog" hidden>
-            <p>Completa tus datos para la compra y el envío de la boleta.</p>
-            <div class="compra-campos">
-              <label>Nombre
-                <input type="text" autocomplete="given-name" name="nombre" data-solo-letras pattern="\p{L}[\p{L}\p{M}]*( +\p{L}[\p{L}\p{M}]*)*" title="Ingresa solo letras y espacios" required />
-              </label>
-              <label>Apellido
-                <input type="text" autocomplete="family-name" name="apellido" data-solo-letras pattern="\p{L}[\p{L}\p{M}]*( +\p{L}[\p{L}\p{M}]*)*" title="Ingresa solo letras y espacios" required />
-              </label>
-              <label>DNI
-                <input type="text" inputmode="numeric" data-solo-digitos pattern="[0-9]{8}" name="dni" maxlength="8" placeholder="8 dígitos" required />
-              </label>
-              <label>Edad
-                <input type="text" inputmode="numeric" data-solo-digitos pattern="[0-9]+" title="Ingresa la edad en años completos" required />
-              </label>
-              <label>Correo electrónico
-                <input type="email" autocomplete="email" name="correo" placeholder="nombre@ejemplo.com" required />
-              </label>
-              <label>Teléfono
-                <input type="tel" autocomplete="tel-national" inputmode="numeric" data-solo-digitos pattern="[0-9]{1,9}" maxlength="9" placeholder="Hasta 9 dígitos" required />
-              </label>
-            </div>
-
-            <fieldset class="carrito-metodos">
-              <legend>Método de pago</legend>
-              <label>
-                <input type="radio" name="metodoPago" value="efectivo" required />
-                <span><strong>Efectivo en la academia</strong><small>Paga en la academia al recoger tu pedido.</small></span>
-              </label>
-              <label>
-                <input type="radio" name="metodoPago" value="tarjeta" required />
-                <span><strong>Tarjeta de débito o crédito</strong><small>Pago en línea.</small></span>
-              </label>
-            </fieldset>
-
-            <p class="compra-aviso">Compra de demostración. Al finalizar podrás revisar la boleta y simular su envío por correo.</p>
-            <div class="compra-acciones">
-              <button class="boton boton-secundario" type="button" id="volverCompraProductos">Volver al carrito</button>
-              <button class="boton" type="submit">Finalizar pago</button>
-            </div>
-          </form>
-
-          <aside class="compra-resumen compra-resumen-texto" aria-label="Resumen del carrito" aria-live="polite">
-            <h3>Resumen del pedido</h3>
-            <dl class="compra-totales">
-              <div><dt>Unidades</dt><dd id="unidadesCompraProductos">0</dd></div>
-              <div class="compra-total"><dt>Total</dt><dd id="totalCompraProductos">S/ 0.00</dd></div>
-            </dl>
-          </aside>
-        </div>
-
-        <section class="boleta-compra" id="boletaCompraProductos" hidden aria-label="Boleta de la compra">
-          <article class="boleta-papel">
-            <header class="boleta-cabecera">
-              <div class="boleta-marca">
-                <img th:src="@{/img/logo_dojo.png}" alt="" width="54" height="54" />
-                <div>
-                  <strong>Academia de Karate Sunkku Sinchi</strong>
-                  <p>Catálogo de productos y servicios</p>
-                </div>
-              </div>
-              <div class="boleta-documento">
-                <strong>Boleta electrónica</strong>
-                <p data-boleta="referencia"></p>
-                <span>Demostración · Sin validez tributaria</span>
-              </div>
-            </header>
-
-            <dl class="boleta-datos">
-              <div><dt>Fecha de emisión</dt><dd data-boleta="fecha"></dd></div>
-              <div><dt>Cliente</dt><dd data-boleta="cliente"></dd></div>
-              <div><dt>DNI</dt><dd data-boleta="dni"></dd></div>
-              <div><dt>Correo electrónico</dt><dd data-boleta="correo"></dd></div>
-              <div><dt>Método de pago</dt><dd data-boleta="metodo"></dd></div>
-              <div><dt>Estado del pago</dt><dd data-boleta="estado"></dd></div>
-            </dl>
-
-            <div class="boleta-tabla">
-              <table>
-                <thead>
-                  <tr>
-                    <th scope="col">Concepto</th>
-                    <th scope="col">Cant.</th>
-                    <th scope="col">Precio unit.</th>
-                    <th scope="col">Importe</th>
-                  </tr>
-                </thead>
-                <tbody id="detalleBoletaProductos"></tbody>
-              </table>
-            </div>
-
-            <dl class="boleta-total">
-              <dt>Total del pedido · PEN</dt>
-              <dd data-boleta="total"></dd>
-            </dl>
           </article>
 
-          <div class="compra-acciones">
-            <button class="boton" type="button" id="guardarBoletaProductos">Guardar como PDF</button>
-            <button class="boton boton-secundario" type="button" id="enviarBoletaProductos">Simular envío por correo</button>
-            <button class="boton boton-secundario" type="button" data-cerrar-carrito>Volver al catálogo</button>
+          <div class="aviso-vacio" th:if="${#lists.isEmpty(servicios)}">
+            <strong>Aún no hay servicios disponibles</strong>
+            Pronto publicaremos más información sobre nuestros servicios.
           </div>
-          <p class="boleta-mensaje" id="mensajeBoletaProductos" role="status"></p>
-        </section>
-      </dialog>
-
-      <template id="plantillaItemCompra">
-        <li class="carrito-item">
-          <div class="carrito-foto">
-            <span>Sin foto</span>
-            <img alt="" hidden />
-          </div>
-          <div class="carrito-item-datos">
-            <h3 data-item-nombre></h3>
-            <p data-item-descripcion hidden></p>
-            <p data-item-precio></p>
-            <div class="carrito-cantidad">
-              <button type="button" data-cantidad="-1">−</button>
-              <span data-item-cantidad></span>
-              <button type="button" data-cantidad="1">+</button>
-            </div>
-          </div>
-          <div class="carrito-item-importe">
-            <strong data-item-total></strong>
-            <button type="button" data-quitar>Quitar</button>
-          </div>
-        </li>
-      </template>
-
-      <!-- CONTACTO -->
-      <section class="contacto">
-        <h2>¿Quieres conocer más?</h2>
-
-        <p>
-          Inicia sesión o comunícate con la academia para obtener información.
-        </p>
-
-        <a class="boton" th:href="@{/login}"> Acceder a mi cuenta </a>
+        </div>
       </section>
 
-      <!-- PIE DE PÁGINA -->
-      <footer>
-        ©
-        <span th:text="${#dates.year(#dates.createNow())}">2026</span>
-        Academia de Karate Sunkku Sinchi. Todos los derechos reservados.
-      </footer>
-    </div>
+      <div id="sinCoincidencias" class="sin-coincidencias" hidden>
+        <strong>No encontramos coincidencias</strong>
+        Prueba con otro nombre, descripción o categoría.
+      </div>
+    </main>
 
-    <!-- Bootstrap JavaScript: necesario para que funcione el carrusel -->
-    <script
-      src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.8/dist/js/bootstrap.bundle.min.js"
-      integrity="sha384-FKyoEForCGlyvwx9Hj09JcYn3nv7wiPVlz7YYwJrWVcXK/BmnVDxM+D2scQbITxI"
-      crossorigin="anonymous"
-    ></script>
-  </body>
+    <!-- ================================================= -->
+    <!-- CHECKOUT -->
+    <!-- ================================================= -->
+
+    <dialog class="compra-servicio compra-productos" id="compraProductos" aria-labelledby="tituloCompraProductos">
+      <button class="compra-cerrar" type="button" data-cerrar-carrito aria-label="Cerrar carrito">
+        &times;
+      </button>
+
+      <div class="compra-encabezado">
+        <p class="compra-paso" id="pasoCompraProductos">Paso 1 de 3</p>
+
+        <h2 id="tituloCompraProductos" tabindex="-1">
+          Carrito de compras
+        </h2>
+      </div>
+
+      <div class="compra-contenido">
+        <!-- PASO 1: CARRITO -->
+        <section id="listaCompraProductos" aria-label="Productos y servicios en el carrito">
+          <p id="carritoProductosVacio">Tu carrito está vacío.</p>
+
+          <ul class="carrito-lista" id="itemsCompraProductos"></ul>
+
+          <div class="compra-acciones">
+            <button class="boton boton-secundario" type="button" data-cerrar-carrito>
+              Seguir comprando
+            </button>
+
+            <button class="boton" type="button" id="continuarCompraProductos" disabled>
+              Continuar al pago
+            </button>
+          </div>
+        </section>
+
+        <!-- PASO 2: DATOS Y PAGO -->
+        <form id="datosCompraProductos" hidden>
+          <p>
+            Completa tus datos para registrar correctamente tu pedido.
+          </p>
+
+          <!-- DATOS DEL COMPRADOR -->
+          <fieldset class="compra-campos">
+            <legend>Datos del comprador</legend>
+
+            <label for="tipoDocumentoComprador">
+              Tipo de documento
+
+              <select id="tipoDocumentoComprador" name="tipoDocumentoId" required>
+                <option value="">Selecciona un documento</option>
+                <option value="1">DNI</option>
+                <option value="2">Carné de extranjería</option>
+                <option value="3">Pasaporte</option>
+                <option value="4">RUC</option>
+              </select>
+            </label>
+
+            <label for="numeroDocumentoComprador">
+              Número de documento
+
+              <input type="text" id="numeroDocumentoComprador" name="numeroDocumento" autocomplete="off" maxlength="30"
+                placeholder="Ingresa tu documento" required />
+            </label>
+
+            <label for="nombreComprador">
+              Nombre
+
+              <input type="text" id="nombreComprador" name="nombre" autocomplete="given-name" data-solo-letras
+                minlength="2" maxlength="150" required />
+            </label>
+
+            <label for="apellidoComprador">
+              Apellido
+
+              <input type="text" id="apellidoComprador" name="apellido" autocomplete="family-name" data-solo-letras
+                minlength="2" maxlength="150" required />
+            </label>
+
+            <label for="fechaNacimientoComprador">
+              Fecha de nacimiento
+
+              <input type="date" id="fechaNacimientoComprador" name="fechaNacimiento" autocomplete="bday" />
+            </label>
+
+            <label for="correoComprador">
+              Correo electrónico
+
+              <input type="email" id="correoComprador" name="correo" autocomplete="email" maxlength="150"
+                placeholder="nombre@ejemplo.com" />
+            </label>
+
+            <label for="telefonoComprador">
+              Teléfono
+
+              <input type="tel" id="telefonoComprador" name="telefono" autocomplete="tel-national" inputmode="numeric"
+                data-solo-digitos maxlength="15" placeholder="Número de contacto" />
+            </label>
+          </fieldset>
+
+          <!-- PARTICIPANTES DE LOS SERVICIOS -->
+          <section id="seccionParticipantesCompraProductos" class="compra-participantes"
+            aria-labelledby="tituloParticipantesCompraProductos" hidden>
+            <h3 id="tituloParticipantesCompraProductos">
+              Participantes de los servicios
+            </h3>
+
+            <p>
+              Indica quién recibirá cada servicio. Puedes registrarte a ti
+              mismo o registrar a otra persona.
+            </p>
+
+            <div id="participantesCompraProductos"></div>
+          </section>
+
+          <!-- FORMA DE PAGO -->
+          <fieldset class="carrito-metodos">
+            <legend>Forma de pago</legend>
+
+            <label>
+              <input type="radio" name="metodoPago" value="1" required />
+
+              <span>
+                <strong>Efectivo en la academia</strong>
+                <small>
+                  Realiza el pago presencialmente en la academia.
+                  El pedido quedará pendiente de confirmación.
+                </small>
+              </span>
+            </label>
+
+            <label>
+              <input type="radio" name="metodoPago" value="2" required />
+
+              <span>
+                <strong>YAPE</strong>
+                <small>
+                  El pago quedará pendiente de verificación.
+                </small>
+              </span>
+            </label>
+
+            <label>
+              <input type="radio" name="metodoPago" value="3" required />
+
+              <span>
+                <strong>PLIN</strong>
+                <small>
+                  El pago quedará pendiente de verificación.
+                </small>
+              </span>
+            </label>
+
+            <label>
+              <input type="radio" name="metodoPago" value="4" required />
+
+              <span>
+                <strong>Tarjeta de débito o crédito</strong>
+                <small>
+                  La operación quedará pendiente de confirmación.
+                  No se realizará un cobro automático.
+                </small>
+              </span>
+            </label>
+
+            <label>
+              <input type="radio" name="metodoPago" value="5" required />
+
+              <span>
+                <strong>Transferencia bancaria</strong>
+                <small>
+                  El pago quedará pendiente de verificación.
+                </small>
+              </span>
+            </label>
+          </fieldset>
+
+          <!-- ABONO -->
+          <fieldset class="compra-campos">
+            <legend>Importe del primer pago</legend>
+
+            <label for="montoPagoProductos">
+              Monto que deseas pagar (S/)
+
+              <input type="number" id="montoPagoProductos" name="montoPago" min="0.01" step="0.01" placeholder="0.00"
+                inputmode="decimal" required />
+            </label>
+
+            <p>
+              Puedes realizar un abono parcial. El saldo restante deberá
+              completarse antes de la fecha límite de pago.
+            </p>
+          </fieldset>
+
+          <p class="compra-aviso">
+            Registrar el pedido no significa que el pago haya sido
+            confirmado. La academia verificará el abono y actualizará el
+            estado de tu compra.
+          </p>
+
+          <div id="errorCheckoutProductos" role="alert" aria-live="assertive" hidden></div>
+
+          <div class="compra-acciones">
+            <button class="boton boton-secundario" type="button" id="volverCompraProductos">
+              Volver al carrito
+            </button>
+
+            <button class="boton" type="submit" id="finalizarCompraProductos">
+              Registrar pedido
+            </button>
+          </div>
+        </form>
+
+        <!-- RESUMEN DEL PEDIDO -->
+        <aside class="compra-resumen compra-resumen-texto" aria-label="Resumen del carrito" aria-live="polite">
+          <h3>Resumen del pedido</h3>
+
+          <dl class="compra-totales">
+            <div>
+              <dt>Unidades</dt>
+              <dd id="unidadesCompraProductos">0</dd>
+            </div>
+
+            <div class="compra-total">
+              <dt>Total referencial</dt>
+              <dd id="totalCompraProductos">S/ 0.00</dd>
+            </div>
+          </dl>
+
+          <p>
+            El importe definitivo será calculado y validado por el sistema
+            al registrar el pedido.
+          </p>
+        </aside>
+      </div>
+
+      <!-- PASO 3: CONFIRMACIÓN -->
+      <section class="boleta-compra" id="boletaCompraProductos" hidden aria-label="Confirmación del pedido">
+        <article class="boleta-papel">
+          <header class="boleta-cabecera">
+            <div class="boleta-marca">
+              <img th:src="@{/img/logo_dojo.png}" alt="" width="54" height="54" />
+
+              <div>
+                <strong>Academia de Karate Sunkku Sinchi</strong>
+                <p>Confirmación de pedido</p>
+              </div>
+            </div>
+
+            <div class="boleta-documento">
+              <strong>Solicitud de compra</strong>
+              <p id="confirmacionReferenciaProductos">Pedido registrado</p>
+              <span>No constituye un comprobante tributario.</span>
+            </div>
+          </header>
+
+          <div class="boleta-datos">
+            <div>
+              <strong>Estado del pedido</strong>
+              <p id="confirmacionEstadoProductos">Pendiente</p>
+            </div>
+
+            <div>
+              <strong>Fecha límite de pago</strong>
+              <p id="confirmacionFechaLimiteProductos">
+                Pendiente de información
+              </p>
+            </div>
+
+            <div>
+              <strong>Total del pedido</strong>
+              <p id="confirmacionTotalProductos">S/ 0.00</p>
+            </div>
+
+            <div>
+              <strong>Abono registrado (pendiente de verificación)</strong>
+              <p id="confirmacionAbonoProductos">S/ 0.00</p>
+            </div>
+
+            <div>
+              <strong>Importe aún no registrado</strong>
+              <p id="confirmacionSaldoProductos">S/ 0.00</p>
+            </div>
+          </div>
+
+          <div class="boleta-tabla">
+            <table>
+              <thead>
+                <tr>
+                  <th scope="col">Concepto</th>
+                  <th scope="col">Cantidad</th>
+                  <th scope="col">Importe</th>
+                </tr>
+              </thead>
+
+              <tbody id="detalleBoletaProductos"></tbody>
+            </table>
+          </div>
+
+          <p class="boleta-mensaje" id="mensajeBoletaProductos" role="status" aria-live="polite">
+            Tu solicitud se ha registrado.
+          </p>
+
+          <p class="compra-aviso">
+            Conserva la información de tu pedido. La confirmación del pago
+            dependerá de la verificación correspondiente por parte de la
+            academia.
+          </p>
+        </article>
+
+        <!-- ACCIONES DEL COMPROBANTE -->
+        <div class="compra-acciones no-imprimir">
+          <button class="boton boton-secundario" type="button" id="imprimirBoletaProductos">
+            <span aria-hidden="true">⎙</span>
+            Imprimir / Guardar PDF
+          </button>
+
+          <button class="boton boton-secundario" type="button" data-cerrar-carrito>
+            Volver al catálogo
+          </button>
+        </div>
+      </section>
+    </dialog>
+
+    <!-- PLANTILLA DE ARTÍCULOS DEL CARRITO -->
+    <template id="plantillaItemCompra">
+      <li class="carrito-item">
+        <div class="carrito-foto">
+          <span>Sin foto</span>
+          <img alt="" hidden />
+        </div>
+
+        <div class="carrito-item-datos">
+          <h3 data-item-nombre></h3>
+
+          <p data-item-descripcion hidden></p>
+
+          <p data-item-precio></p>
+
+          <div class="carrito-cantidad">
+            <button type="button" data-cantidad="-1">−</button>
+            <span data-item-cantidad></span>
+            <button type="button" data-cantidad="1">+</button>
+          </div>
+        </div>
+
+        <div class="carrito-item-importe">
+          <strong data-item-total></strong>
+          <button type="button" data-quitar>Quitar</button>
+        </div>
+      </li>
+    </template>
+
+    <!-- CONTACTO -->
+    <section class="contacto">
+      <h2>¿Quieres conocer más?</h2>
+
+      <p>
+        Inicia sesión o comunícate con la academia para obtener información.
+      </p>
+
+      <a class="boton" th:href="@{/login}">
+        Acceder a mi cuenta
+      </a>
+    </section>
+
+    <!-- PIE DE PÁGINA -->
+    <footer>
+      ©
+      <span th:text="${#dates.year(#dates.createNow())}">2026</span>
+      Academia de Karate Sunkku Sinchi. Todos los derechos reservados.
+    </footer>
+  </div>
+
+  <!-- Bootstrap JavaScript -->
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.8/dist/js/bootstrap.bundle.min.js"
+    integrity="sha384-FKyoEForCGlyvwx9Hj09JcYn3nv7wiPVlz7YYwJrWVcXK/BmnVDxM+D2scQbITxI"
+    crossorigin="anonymous"></script>
+</body>
+
 </html>

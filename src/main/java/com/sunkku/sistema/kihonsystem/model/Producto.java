@@ -1,14 +1,8 @@
+
 package com.sunkku.sistema.kihonsystem.model;
 
-import jakarta.persistence.Column;
-import jakarta.persistence.Entity;
-import jakarta.persistence.FetchType;
-import jakarta.persistence.GeneratedValue;
-import jakarta.persistence.GenerationType;
-import jakarta.persistence.Id;
-import jakarta.persistence.JoinColumn;
-import jakarta.persistence.ManyToOne;
-import jakarta.persistence.Table;
+import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
+import jakarta.persistence.*;
 import jakarta.validation.constraints.DecimalMin;
 import jakarta.validation.constraints.Digits;
 import jakarta.validation.constraints.Min;
@@ -22,7 +16,6 @@ import lombok.NoArgsConstructor;
 import lombok.Setter;
 import org.hibernate.annotations.ColumnDefault;
 import org.hibernate.annotations.CreationTimestamp;
-import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
 
 @JsonIgnoreProperties({ "hibernateLazyInitializer", "handler" })
 @Entity
@@ -56,14 +49,14 @@ public class Producto {
 
     @NotNull(message = "El precio de compra es obligatorio")
     @DecimalMin(value = "0.00", message = "El precio de compra no puede ser negativo")
-    @Digits(integer = 8, fraction = 2, message = "El precio de compra admite hasta 8 enteros y 2 decimales")
-    @Column(name = "precio_compra", precision = 10, scale = 2)
+    @Digits(integer = 8, fraction = 2)
+    @Column(name = "precio_compra", columnDefinition = "numeric")
     private BigDecimal precioCompra;
 
     @NotNull(message = "El precio de venta es obligatorio")
     @DecimalMin(value = "0.00", message = "El precio de venta no puede ser negativo")
-    @Digits(integer = 8, fraction = 2, message = "El precio de venta admite hasta 8 enteros y 2 decimales")
-    @Column(name = "precio_venta", nullable = false, precision = 10, scale = 2)
+    @Digits(integer = 8, fraction = 2)
+    @Column(name = "precio_venta", nullable = false, columnDefinition = "numeric")
     private BigDecimal precioVenta;
 
     @NotNull(message = "El stock actual es obligatorio")

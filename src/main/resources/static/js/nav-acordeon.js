@@ -1,3 +1,4 @@
+
 document.addEventListener("DOMContentLoaded", function () {
   /*
    * =========================================================
@@ -6,13 +7,9 @@ document.addEventListener("DOMContentLoaded", function () {
    */
 
   const sidebar = document.querySelector(".sidebar");
-
   const menuButton = document.getElementById("mobileMenuButton");
-
   const menuIcon = document.getElementById("mobileMenuIcon");
-
   const overlay = document.getElementById("mobileMenuOverlay");
-
   const mobileNav = document.querySelector(".mobile-nav");
 
   const accordionButtons = document.querySelectorAll(
@@ -33,94 +30,85 @@ document.addEventListener("DOMContentLoaded", function () {
 
   /*
    * =========================================================
-   * ACORDEÓN
+   * FUNCIONES DEL ACORDEÓN
+   * =========================================================
+   */
+
+  function cerrarSubmenu(button, submenu) {
+    if (!button || !submenu) {
+      return;
+    }
+
+    submenu.classList.remove("sidebar__submenu--open");
+    submenu.setAttribute("hidden", "");
+
+    button.classList.remove("sidebar__accordion-button--open");
+    button.classList.remove("sidebar__accordion-button--active");
+    button.setAttribute("aria-expanded", "false");
+
+    const arrow = button.querySelector(".sidebar__accordion-arrow");
+
+    if (arrow) {
+      arrow.textContent = "▶";
+    }
+  }
+
+  function abrirSubmenu(button, submenu) {
+    if (!button || !submenu) {
+      return;
+    }
+
+    submenu.classList.add("sidebar__submenu--open");
+    submenu.removeAttribute("hidden");
+
+    button.classList.add("sidebar__accordion-button--open");
+    button.setAttribute("aria-expanded", "true");
+
+    const arrow = button.querySelector(".sidebar__accordion-arrow");
+
+    if (arrow) {
+      arrow.textContent = "▼";
+    }
+  }
+
+  function cerrarTodosLosSubmenus(excepto = null) {
+    accordionButtons.forEach(function (button) {
+      const targetId = button.getAttribute("data-target");
+      const submenu = document.getElementById(targetId);
+
+      if (!submenu || submenu === excepto) {
+        return;
+      }
+
+      cerrarSubmenu(button, submenu);
+    });
+  }
+
+  /*
+   * =========================================================
+   * EVENTOS DE LOS ACORDEONES
    * =========================================================
    */
 
   accordionButtons.forEach(function (button) {
     button.addEventListener("click", function () {
       const targetId = button.getAttribute("data-target");
+      const submenu = document.getElementById(targetId);
 
-      const target = document.getElementById(targetId);
-
-      if (!target) {
+      if (!submenu) {
         return;
       }
 
-      const isOpen = target.classList.contains("sidebar__submenu--open");
+      const isOpen = submenu.classList.contains(
+        "sidebar__submenu--open",
+      );
 
-      /*
-       * ---------------------------------------------
-       * CERRAR LOS DEMÁS SUBMENÚS
-       * ---------------------------------------------
-       */
-
-      document
-        .querySelectorAll(".sidebar__submenu--open")
-        .forEach(function (submenu) {
-          if (submenu !== target) {
-            submenu.classList.remove("sidebar__submenu--open");
-
-            submenu.setAttribute("hidden", "");
-          }
-        });
-
-      /*
-       * ---------------------------------------------
-       * RESTABLECER BOTONES
-       * ---------------------------------------------
-       */
-
-      accordionButtons.forEach(function (otherButton) {
-        if (otherButton !== button) {
-          otherButton.classList.remove("sidebar__accordion-button--open");
-
-          otherButton.setAttribute("aria-expanded", "false");
-
-          const otherArrow = otherButton.querySelector(
-            ".sidebar__accordion-arrow",
-          );
-
-          if (otherArrow) {
-            otherArrow.textContent = "▶";
-          }
-        }
-      });
-
-      /*
-       * ---------------------------------------------
-       * ABRIR / CERRAR SELECCIONADO
-       * ---------------------------------------------
-       */
+      cerrarTodosLosSubmenus(submenu);
 
       if (isOpen) {
-        target.classList.remove("sidebar__submenu--open");
-
-        target.setAttribute("hidden", "");
-
-        button.classList.remove("sidebar__accordion-button--open");
-
-        button.setAttribute("aria-expanded", "false");
-
-        const arrow = button.querySelector(".sidebar__accordion-arrow");
-
-        if (arrow) {
-          arrow.textContent = "▶";
-        }
+        cerrarSubmenu(button, submenu);
       } else {
-        target.classList.add("sidebar__submenu--open");
-
-        target.removeAttribute("hidden");
-
-        button.classList.add("sidebar__accordion-button--open");
-
-        button.setAttribute("aria-expanded", "true");
-
-        const arrow = button.querySelector(".sidebar__accordion-arrow");
-
-        if (arrow) {
-          arrow.textContent = "▼";
-        }
+        abrirSubmenu(button, submenu);
       }
     });
   });
@@ -131,6 +119,20 @@ document.addEventListener("DOMContentLoaded", function () {
    * =========================================================
    */
 
+  function obtenerRuta(link) {
+    const href = link.getAttribute("href");
+
+    if (!href) {
+      return null;
+    }
+
+    try {
+      return new URL(href, window.location.origin).pathname;
+    } catch (error) {
+      return null;
+    }
+  }
+
   function marcarPaginaActiva() {
     const currentPath = window.location.pathname;
 
@@ -138,61 +140,7 @@ document.addEventListener("DOMContentLoaded", function () {
 
     /*
      * ---------------------------------------------
-     * BUSCAR COINCIDENCIA EXACTA
-     * ---------------------------------------------
-     */
-
-    sidebarLinks.forEach(function (link) {
-      const href = link.getAttribute("href");
-
-      if (!href) {
-        return;
-      }
-
-      let linkPath;
-
-      try {
-        linkPath = new URL(href, window.location.origin).pathname;
-      } catch (error) {
-        return;
-      }
-
-      if (linkPath === currentPath) {
-        activeLink = link;
-      }
-    });
-
-    /*
-     * ---------------------------------------------
-     * BUSCAR COINCIDENCIA POR PREFIJO
-     * ---------------------------------------------
-     */
-
-    if (!activeLink) {
-      sidebarLinks.forEach(function (link) {
-        const href = link.getAttribute("href");
-
-        if (!href) {
-          return;
-        }
-
-        let linkPath;
-
-        try {
-          linkPath = new URL(href, window.location.origin).pathname;
-        } catch (error) {
-          return;
-        }
-
-        if (linkPath !== "/admin/admin" && currentPath.startsWith(linkPath)) {
-          activeLink = link;
-        }
-      });
-    }
-
-    /*
-     * ---------------------------------------------
-     * LIMPIAR ESTADOS ACTIVOS
+     * LIMPIAR ESTADOS ANTERIORES
      * ---------------------------------------------
      */
 
@@ -203,6 +151,65 @@ document.addEventListener("DOMContentLoaded", function () {
     accordionButtons.forEach(function (button) {
       button.classList.remove("sidebar__accordion-button--active");
     });
+
+    /*
+     * ---------------------------------------------
+     * BUSCAR COINCIDENCIA EXACTA
+     * ---------------------------------------------
+     */
+
+    sidebarLinks.forEach(function (link) {
+      const linkPath = obtenerRuta(link);
+
+      if (linkPath === currentPath) {
+        activeLink = link;
+      }
+    });
+
+    /*
+     * ---------------------------------------------
+     * BUSCAR COINCIDENCIA POR RUTA MÁS ESPECÍFICA
+     * ---------------------------------------------
+     */
+
+    if (!activeLink) {
+      const coincidencias = [];
+
+      sidebarLinks.forEach(function (link) {
+        const linkPath = obtenerRuta(link);
+
+        if (!linkPath || linkPath === "/admin/admin") {
+          return;
+        }
+
+        const coincide =
+          currentPath.startsWith(linkPath + "/") ||
+          currentPath === linkPath;
+
+        if (coincide) {
+          coincidencias.push({
+            link: link,
+            longitud: linkPath.length,
+          });
+        }
+      });
+
+      if (coincidencias.length > 0) {
+        coincidencias.sort(function (a, b) {
+          return b.longitud - a.longitud;
+        });
+
+        activeLink = coincidencias[0].link;
+      }
+    }
+
+    /*
+     * ---------------------------------------------
+     * CERRAR TODOS LOS SUBMENÚS
+     * ---------------------------------------------
+     */
+
+    cerrarTodosLosSubmenus();
 
     /*
      * ---------------------------------------------
@@ -228,29 +235,19 @@ document.addEventListener("DOMContentLoaded", function () {
       return;
     }
 
-    parentSubmenu.classList.add("sidebar__submenu--open");
-
-    parentSubmenu.removeAttribute("hidden");
-
-    const parentButton = document.querySelector(
-      `[data-target="${parentSubmenu.id}"]`,
+    const parentButton = Array.from(accordionButtons).find(
+      function (button) {
+        return button.getAttribute("data-target") === parentSubmenu.id;
+      },
     );
 
     if (!parentButton) {
       return;
     }
 
-    parentButton.classList.add("sidebar__accordion-button--open");
+    abrirSubmenu(parentButton, parentSubmenu);
 
     parentButton.classList.add("sidebar__accordion-button--active");
-
-    parentButton.setAttribute("aria-expanded", "true");
-
-    const arrow = parentButton.querySelector(".sidebar__accordion-arrow");
-
-    if (arrow) {
-      arrow.textContent = "▼";
-    }
   }
 
   marcarPaginaActiva();
@@ -265,21 +262,16 @@ document.addEventListener("DOMContentLoaded", function () {
     sidebar.classList.add("sidebar--open");
 
     /*
-     * ---------------------------------------------
      * BOTÓN
-     * ---------------------------------------------
      */
 
     if (menuButton) {
       menuButton.setAttribute("aria-expanded", "true");
-
       menuButton.setAttribute("aria-label", "Cerrar menú");
     }
 
     /*
-     * ---------------------------------------------
      * ICONO
-     * ---------------------------------------------
      */
 
     if (menuIcon) {
@@ -287,9 +279,7 @@ document.addEventListener("DOMContentLoaded", function () {
     }
 
     /*
-     * ---------------------------------------------
-     * OCULTAR KIHON SUPERIOR
-     * ---------------------------------------------
+     * OCULTAR NAVEGACIÓN SUPERIOR
      */
 
     if (mobileNav) {
@@ -297,9 +287,7 @@ document.addEventListener("DOMContentLoaded", function () {
     }
 
     /*
-     * ---------------------------------------------
      * OVERLAY
-     * ---------------------------------------------
      */
 
     if (overlay) {
@@ -311,9 +299,7 @@ document.addEventListener("DOMContentLoaded", function () {
     }
 
     /*
-     * ---------------------------------------------
      * BLOQUEAR SCROLL
-     * ---------------------------------------------
      */
 
     document.body.classList.add("mobile-menu-open");
@@ -323,21 +309,16 @@ document.addEventListener("DOMContentLoaded", function () {
     sidebar.classList.remove("sidebar--open");
 
     /*
-     * ---------------------------------------------
      * BOTÓN
-     * ---------------------------------------------
      */
 
     if (menuButton) {
       menuButton.setAttribute("aria-expanded", "false");
-
       menuButton.setAttribute("aria-label", "Abrir menú");
     }
 
     /*
-     * ---------------------------------------------
      * ICONO
-     * ---------------------------------------------
      */
 
     if (menuIcon) {
@@ -345,9 +326,7 @@ document.addEventListener("DOMContentLoaded", function () {
     }
 
     /*
-     * ---------------------------------------------
-     * MOSTRAR KIHON SUPERIOR
-     * ---------------------------------------------
+     * MOSTRAR NAVEGACIÓN SUPERIOR
      */
 
     if (mobileNav) {
@@ -355,21 +334,16 @@ document.addEventListener("DOMContentLoaded", function () {
     }
 
     /*
-     * ---------------------------------------------
      * OVERLAY
-     * ---------------------------------------------
      */
 
     if (overlay) {
       overlay.classList.remove("mobile-menu-overlay--visible");
-
       overlay.hidden = true;
     }
 
     /*
-     * ---------------------------------------------
      * DESBLOQUEAR SCROLL
-     * ---------------------------------------------
      */
 
     document.body.classList.remove("mobile-menu-open");
@@ -410,14 +384,12 @@ document.addEventListener("DOMContentLoaded", function () {
    */
 
   sidebarLinks.forEach(function (link) {
-    link.addEventListener("click", function () {
-      cerrarMenuMovil();
-    });
+    link.addEventListener("click", cerrarMenuMovil);
   });
 
   /*
    * =========================================================
-   * ESCAPE
+   * CERRAR CON ESCAPE
    * =========================================================
    */
 

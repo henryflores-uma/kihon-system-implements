@@ -1,0 +1,43 @@
+/* ==========================================
+   TABLETS Y PANTALLAS MEDIANAS
+   ========================================== */
+
+@media (max-width: 670px) {
+    .compra-contenido {
+        grid-template-columns: 1fr;
+    }
+}
+
+/* ==========================================
+   CELULARES
+   ========================================== */
+
+@media (max-width: 400px) {
+    .compra-campos {
+        grid-template-columns: 1fr;
+    }
+
+    .compra-acciones {
+        >button {
+            width: 100%;
+        }
+    }
+
+    .carrito-item {
+        grid-template-columns: 48px minmax(0, 1fr);
+    }
+
+    .carrito-item-importe {
+        grid-column: 2;
+        grid-template-columns: 1fr auto;
+        justify-items: start;
+    }
+
+    .datos-otro-participante {
+        grid-template-columns: 1fr;
+    }
+
+    .participante-servicio {
+        padding: .75rem;
+    }
+}

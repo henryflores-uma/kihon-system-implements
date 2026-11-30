@@ -45,12 +45,11 @@ public class ViewController {
     public String nosotros() {
         return "nosotros";
     }
+
     @GetMapping("/contacto")
     public String contacto() {
         return "contacto";
     }
-
-
 
     // ==========================================
     // ADMINISTRADOR
@@ -99,6 +98,21 @@ public class ViewController {
     @GetMapping("/admin/perfil")
     public String perfilAdmin() {
         return "admin/perfil";
+    }
+
+    @GetMapping("/admin/ventas")
+    public String ventas() {
+        return "admin/ventas";
+    }
+
+    @GetMapping("/admin/pagos")
+    public String pagos() {
+        return "admin/pagos";
+    }
+
+    @GetMapping("/admin/descuentos")
+    public String descuentos() {
+        return "admin/descuentos";
     }
 
     // ==========================================

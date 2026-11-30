@@ -3,7 +3,11 @@ package com.sunkku.sistema.kihonsystem.controller;
 
 import com.sunkku.sistema.kihonsystem.dto.CheckoutRequestDTO;
 import com.sunkku.sistema.kihonsystem.dto.CheckoutResponseDTO;
+import com.sunkku.sistema.kihonsystem.dto.CotizacionRequestDTO;
+import com.sunkku.sistema.kihonsystem.dto.CotizacionResponseDTO;
+import com.sunkku.sistema.kihonsystem.dto.EstadoPedidoResponseDTO;
 import com.sunkku.sistema.kihonsystem.service.CheckoutService;
+import com.sunkku.sistema.kihonsystem.service.SeguimientoService;
 
 import jakarta.validation.Valid;
 
@@ -16,9 +20,14 @@ import org.springframework.web.bind.annotation.*;
 public class CheckoutController {
 
     private final CheckoutService checkoutService;
+    private final SeguimientoService seguimientoService;
 
-    public CheckoutController(CheckoutService checkoutService) {
+    public CheckoutController(
+            CheckoutService checkoutService,
+            SeguimientoService seguimientoService) {
+
         this.checkoutService = checkoutService;
+        this.seguimientoService = seguimientoService;
     }
 
     /**
@@ -33,5 +42,33 @@ public class CheckoutController {
         return ResponseEntity
                 .status(HttpStatus.CREATED)
                 .body(respuesta);
+    }
+
+    /**
+     * Cotizar el carrito sin registrar la compra.
+     */
+    @PostMapping("/cotizar")
+    public ResponseEntity<CotizacionResponseDTO> cotizar(
+            @Valid @RequestBody CotizacionRequestDTO solicitud) {
+
+        CotizacionResponseDTO respuesta = checkoutService.cotizar(
+                solicitud.items());
+
+        return ResponseEntity.ok(respuesta);
+    }
+
+    /**
+     * Consultar públicamente el estado de un pedido.
+     */
+    @GetMapping("/estado")
+    public ResponseEntity<EstadoPedidoResponseDTO> consultarEstado(
+            @RequestParam Long ventaId,
+            @RequestParam String numeroDocumento) {
+
+        EstadoPedidoResponseDTO respuesta = seguimientoService.consultar(
+                ventaId,
+                numeroDocumento);
+
+        return ResponseEntity.ok(respuesta);
     }
 }

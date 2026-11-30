@@ -51,6 +51,11 @@ public class ViewController {
         return "contacto";
     }
 
+    @GetMapping("/seguimiento")
+    public String seguimiento() {
+        return "seguimiento";
+    }
+
     // ==========================================
     // ADMINISTRADOR
     // ==========================================

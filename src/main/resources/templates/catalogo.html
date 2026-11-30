@@ -18,11 +18,11 @@
     integrity="sha384-sRIl4kxILFvY47J16cr9ZwB07vP4J8+LH7qKQnuqkuIAvNWLzeN8tE5YBujZqJLB" crossorigin="anonymous" />
 
   <!-- Estilos del proyecto -->
-  <link rel="stylesheet" th:href="@{/css/main.css}" />
+  <link rel="stylesheet" th:href="@{/css/main.css(v=2)}" />
 
   <!-- JavaScript del catálogo -->
-  <script th:src="@{/js/catalogo.js}" defer></script>
-  <script th:src="@{/js/carrito-productos.js}" defer></script>
+  <script th:src="@{/js/catalogo.js(v=2)}" defer></script>
+  <script th:src="@{/js/carrito-productos.js(v=2)}" defer></script>
 </head>
 
 <body>
@@ -397,6 +397,43 @@
             Completa tus datos para registrar correctamente tu pedido.
           </p>
 
+          <!-- RESUMEN DEL PEDIDO EN EL PASO DE PAGO -->
+          <section class="compra-resumen compra-resumen-texto resumen-pedido-paso" id="resumenPedidoProductos"
+            aria-label="Resumen del pedido">
+            <h3>Resumen del pedido</h3>
+
+            <table class="resumen-tabla">
+              <thead>
+                <tr>
+                  <th scope="col">Concepto</th>
+                  <th scope="col">Cant.</th>
+                  <th scope="col">P. Unit.</th>
+                  <th scope="col">Descuento</th>
+                  <th scope="col">Importe</th>
+                </tr>
+              </thead>
+
+              <tbody id="resumenItemsProductos"></tbody>
+            </table>
+
+            <dl class="compra-totales">
+              <div>
+                <dt>Subtotal</dt>
+                <dd id="resumenSubtotalProductos">S/ 0.00</dd>
+              </div>
+
+              <div id="filaDescuentoProductos" class="compra-descuento" hidden>
+                <dt>Descuento</dt>
+                <dd id="resumenDescuentoProductos">− S/ 0.00</dd>
+              </div>
+
+              <div class="compra-total">
+                <dt>Total a pagar</dt>
+                <dd id="resumenTotalProductos">S/ 0.00</dd>
+              </div>
+            </dl>
+          </section>
+
           <!-- DATOS DEL COMPRADOR -->
           <fieldset class="compra-campos">
             <legend>Datos del comprador</legend>
@@ -575,14 +612,14 @@
             </div>
 
             <div class="compra-total">
-              <dt>Total referencial</dt>
+              <dt>Subtotal</dt>
               <dd id="totalCompraProductos">S/ 0.00</dd>
             </div>
           </dl>
 
           <p>
-            El importe definitivo será calculado y validado por el sistema
-            al registrar el pedido.
+            El importe definitivo, descuentos incluidos, se mostrará al
+            continuar al pago.
           </p>
         </aside>
       </div>
@@ -667,6 +704,10 @@
             <span aria-hidden="true">⎙</span>
             Imprimir / Guardar PDF
           </button>
+
+          <a class="boton" id="enlaceSeguimientoProductos" th:href="@{/seguimiento}">
+            Seguimiento de mi pedido
+          </a>
 
           <button class="boton boton-secundario" type="button" data-cerrar-carrito>
             Volver al catálogo

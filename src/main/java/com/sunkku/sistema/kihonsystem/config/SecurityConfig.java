@@ -45,6 +45,18 @@ public class SecurityConfig {
 
                                 .authorizeHttpRequests(auth -> auth
 
+                                                // Consulta pública de tipos de documento para el checkout
+                                                .requestMatchers(
+                                                                HttpMethod.GET,
+                                                                "/api/tipos-documento")
+                                                .permitAll()
+
+                                                // Búsqueda pública limitada de personas por documento para el checkout
+                                                .requestMatchers(
+                                                                HttpMethod.GET,
+                                                                "/api/personas/buscar-documento")
+                                                .permitAll()
+
                                                 // Páginas públicas
                                                 .requestMatchers(
                                                                 "/",

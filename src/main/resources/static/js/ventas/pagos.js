@@ -35,7 +35,6 @@ document.addEventListener("DOMContentLoaded", () => {
     const btnLimpiarFiltros = document.getElementById(
         "btnLimpiarFiltrosPagos"
     );
-
     const btnNuevoPago = document.getElementById("btnNuevoPago");
 
     const resumenTotal = document.getElementById("resumenTotalPagos");
@@ -50,77 +49,61 @@ document.addEventListener("DOMContentLoaded", () => {
     );
 
     // Modal de registro
-    const modalNuevoPago = document.getElementById("modalNuevoPago");
-    const formNuevoPago = document.getElementById("formNuevoPago");
-
-    const btnCerrarNuevoPago = document.getElementById(
-        "btnCerrarNuevoPago"
-    );
-    const btnCancelarNuevoPago = document.getElementById(
-        "btnCancelarNuevoPago"
-    );
-    const btnGuardarPago = document.getElementById("btnGuardarPago");
+    const modalNuevo = document.getElementById("modalNuevoPago");
+    const formulario = document.getElementById("formNuevoPago");
 
     const selectVentaPago = document.getElementById("selectVentaPago");
-    const selectFormaPagoNueva = document.getElementById(
+    const selectFormaNueva = document.getElementById(
         "selectFormaPagoNueva"
     );
 
-    const inputMontoPago = document.getElementById("inputMontoPago");
-    const inputReferenciaPago = document.getElementById(
+    const inputMonto = document.getElementById("inputMontoPago");
+    const inputReferencia = document.getElementById(
         "inputReferenciaPago"
     );
 
-    const resumenVentaPago = document.getElementById("resumenVentaPago");
+    const btnGuardarPago = document.getElementById("btnGuardarPago");
 
-    const ventaPagoComprador = document.getElementById(
-        "ventaPagoComprador"
+    const btnCerrarNuevo = document.getElementById("btnCerrarNuevoPago");
+    const btnCancelarNuevo = document.getElementById(
+        "btnCancelarNuevoPago"
     );
-    const ventaPagoEstado = document.getElementById("ventaPagoEstado");
-    const ventaPagoTotal = document.getElementById("ventaPagoTotal");
-    const ventaPagoConfirmado = document.getElementById(
+
+    const resumenVenta = document.getElementById("resumenVentaPago");
+
+    const ventaComprador = document.getElementById("ventaPagoComprador");
+    const ventaEstado = document.getElementById("ventaPagoEstado");
+    const ventaTotal = document.getElementById("ventaPagoTotal");
+    const ventaConfirmado = document.getElementById(
         "ventaPagoConfirmado"
     );
-    const ventaPagoSaldo = document.getElementById("ventaPagoSaldo");
+    const ventaSaldo = document.getElementById("ventaPagoSaldo");
 
     // Errores del formulario
-    const errorVentaPago = document.getElementById("errorVentaPago");
-    const errorFormaPago = document.getElementById("errorFormaPago");
-    const errorMontoPago = document.getElementById("errorMontoPago");
-    const errorReferenciaPago = document.getElementById(
+    const errorVenta = document.getElementById("errorVentaPago");
+    const errorForma = document.getElementById("errorFormaPago");
+    const errorMonto = document.getElementById("errorMontoPago");
+    const errorReferencia = document.getElementById(
         "errorReferenciaPago"
     );
 
     // Modal de detalle
-    const modalDetallePago = document.getElementById("modalDetallePago");
+    const modalDetalle = document.getElementById("modalDetallePago");
 
-    const btnCerrarDetallePago = document.getElementById(
+    const btnCerrarDetalle = document.getElementById(
         "btnCerrarDetallePago"
     );
-    const btnCerrarDetallePagoFooter = document.getElementById(
+    const btnCerrarDetalleFooter = document.getElementById(
         "btnCerrarDetallePagoFooter"
     );
 
-    const btnConfirmarPago = document.getElementById("btnConfirmarPago");
-    const btnAnularPago = document.getElementById("btnAnularPago");
-
-    const detallePagoId = document.getElementById("detallePagoId");
-    const detallePagoVenta = document.getElementById("detallePagoVenta");
-    const detallePagoForma = document.getElementById("detallePagoForma");
-    const detallePagoMonto = document.getElementById("detallePagoMonto");
-    const detallePagoReferencia = document.getElementById(
-        "detallePagoReferencia"
-    );
-    const detallePagoEstado = document.getElementById("detallePagoEstado");
-    const detallePagoFecha = document.getElementById("detallePagoFecha");
-    const detallePagoFechaConfirmacion = document.getElementById(
-        "detallePagoFechaConfirmacion"
-    );
+    const btnConfirmar = document.getElementById("btnConfirmarPago");
+    const btnAnular = document.getElementById("btnAnularPago");
 
     const mensaje = document.getElementById("mensajePagos");
 
     // =====================================================
-    // ESTADO DE LA APLICACIÓN
+    // ESTADO
     // =====================================================
 
     let pagos = [];
@@ -130,11 +113,14 @@ document.addEventListener("DOMContentLoaded", () => {
     let pagoSeleccionado = null;
     let ventaSeleccionada = null;
 
-    let cargando = false;
-    let mensajeTimeout = null;
-
     let totalConfirmadoActual = 0;
-    let saldoPendienteActual = 0;
+    let saldoDisponibleActual = 0;
+
+    let cargando = false;
+    let guardando = false;
+    let procesandoAccion = false;
+
+    let mensajeTimeout = null;
 
     const formasPagoMap = new Map();
 
@@ -145,11 +131,7 @@ document.addEventListener("DOMContentLoaded", () => {
     function normalizar(valor) {
         return String(valor ?? "")
             .trim()
-            .toLocaleLowerCase("es-PE");
-    }
-
-    function escaparBusqueda(valor) {
-        return normalizar(valor)
+            .toLocaleLowerCase("es-PE")
             .normalize("NFD")
             .replace(/[\u0300-\u036f]/g, "");
     }
@@ -169,7 +151,6 @@ document.addEventListener("DOMContentLoaded", () => {
         if (!fecha) return "—";
 
         const valor = String(fecha);
-
         const normalizada = valor.includes("T")
             ? valor
             : valor.replace(" ", "T");
@@ -195,7 +176,9 @@ document.addEventListener("DOMContentLoaded", () => {
             ANULADO: "Anulado"
         };
 
-        return estados[String(estado ?? "").toUpperCase()] ?? estado ?? "—";
+        return estados[String(estado ?? "").toUpperCase()] ??
+            estado ??
+            "—";
     }
 
     function obtenerClaseEstado(estado) {
@@ -218,21 +201,21 @@ document.addEventListener("DOMContentLoaded", () => {
         return formasPagoMap.get(Number(id)) || `Forma de pago #${id ?? "—"}`;
     }
 
-    function crearElemento(tag, className, texto) {
+    function obtenerNombreComprador(venta) {
+        return venta?.comprador?.nombreCompleto ||
+            "Comprador no disponible";
+    }
+
+    function crearElemento(tag, clase, texto) {
         const elemento = document.createElement(tag);
 
-        if (className) elemento.className = className;
-
-        if (texto !== undefined) {
-            elemento.textContent = texto;
-        }
+        if (clase) elemento.className = clase;
+        if (texto !== undefined) elemento.textContent = texto;
 
         return elemento;
     }
 
     function mostrarMensaje(texto, tipo = "info") {
-        if (!mensaje) return;
-
         clearTimeout(mensajeTimeout);
 
         mensaje.textContent = texto;
@@ -248,6 +231,32 @@ document.addEventListener("DOMContentLoaded", () => {
         clearTimeout(mensajeTimeout);
         mensaje.hidden = true;
     }
+
+    function establecerError(elemento, texto) {
+        elemento.textContent = texto || "";
+    }
+
+    function limpiarErrores() {
+        establecerError(errorVenta, "");
+        establecerError(errorForma, "");
+        establecerError(errorMonto, "");
+        establecerError(errorReferencia, "");
+    }
+
+    function limpiarResumenVenta() {
+        ventaSeleccionada = null;
+        totalConfirmadoActual = 0;
+        saldoDisponibleActual = 0;
+
+        resumenVenta.hidden = true;
+
+        inputMonto.removeAttribute("max");
+        inputMonto.value = "";
+    }
+
+    // =====================================================
+    // PETICIONES HTTP
+    // =====================================================
 
     async function obtenerMensajeError(response) {
         try {
@@ -300,193 +309,86 @@ document.addEventListener("DOMContentLoaded", () => {
             return null;
         }
 
-        const contentType = response.headers.get("content-type") || "";
+        const texto = await response.text();
 
-        if (contentType.includes("application/json")) {
-            return response.json();
-        }
-
-        return null;
-    }
-
-    // =====================================================
-    // CARGA INICIAL
-    // =====================================================
-
-    async function inicializar() {
-        btnActualizar.disabled = true;
+        if (!texto.trim()) return null;
 
         try {
-            await Promise.all([
-                cargarFormasPago(),
-                cargarVentas(),
-                cargarPagos()
-            ]);
+            return JSON.parse(texto);
+        } catch {
+            return texto;
+        }
+    }
 
-            actualizarFiltrosDesdeURL();
+    // =====================================================
+    // CARGA DE INFORMACIÓN
+    // =====================================================
+
+    async function cargarDatosIniciales() {
+        try {
+            contadorPagos.textContent = "Cargando información...";
+
+            const [respuestaPagos, respuestaVentas, respuestaFormas] =
+                await Promise.all([
+                    solicitar(API_PAGOS),
+                    solicitar(API_VENTAS),
+                    solicitar(API_FORMAS_PAGO)
+                ]);
+
+            if (!Array.isArray(respuestaPagos)) {
+                throw new Error("La respuesta de pagos no es válida.");
+            }
+
+            if (!Array.isArray(respuestaVentas)) {
+                throw new Error("La respuesta de ventas no es válida.");
+            }
+
+            if (!Array.isArray(respuestaFormas)) {
+                throw new Error("La respuesta de formas de pago no es válida.");
+            }
+
+            pagos = respuestaPagos;
+            ventas = respuestaVentas;
+            formasPago = respuestaFormas;
+
+            formasPagoMap.clear();
+
+            formasPago.forEach(forma => {
+                formasPagoMap.set(Number(forma.id), forma.nombre);
+            });
+
+            cargarSelectFormasPago();
+            cargarSelectVentas();
+
+            actualizarResumen();
+            aplicarFiltros();
+
+            aplicarVentaDesdeURL();
 
         } catch (error) {
-            console.error("Error al inicializar pagos:", error);
+            console.error("Error al cargar pagos:", error);
+
+            pagos = [];
+            actualizarResumen();
+
+            tablaBody.replaceChildren();
+
+            const fila = crearElemento("tr");
+            const celda = crearElemento(
+                "td",
+                "pagos-table-message",
+                error.message || "No fue posible cargar los pagos."
+            );
+
+            celda.colSpan = 9;
+            fila.appendChild(celda);
+            tablaBody.appendChild(fila);
+
+            contadorPagos.textContent = "Error al cargar los pagos.";
+
             mostrarMensaje(error.message, "error");
-
-        } finally {
-            btnActualizar.disabled = false;
         }
     }
-
-    // =====================================================
-    // CARGAR FORMAS DE PAGO
-    // =====================================================
-
-    async function cargarFormasPago() {
-        const respuesta = await solicitar(API_FORMAS_PAGO);
-
-        if (!Array.isArray(respuesta)) {
-            throw new Error("No se pudieron obtener las formas de pago.");
-        }
-
-        formasPago = respuesta;
-        formasPagoMap.clear();
-
-        selectFormaFiltro.replaceChildren();
-        selectFormaPagoNueva.replaceChildren();
-
-        const opcionFiltro = crearElemento(
-            "option",
-            "",
-            "Todas las formas"
-        );
-
-        opcionFiltro.value = "";
-
-        const opcionFormulario = crearElemento(
-            "option",
-            "",
-            "Selecciona una forma de pago"
-        );
-
-        opcionFormulario.value = "";
-
-        selectFormaFiltro.appendChild(opcionFiltro);
-        selectFormaPagoNueva.appendChild(opcionFormulario);
-
-        formasPago.forEach(forma => {
-            formasPagoMap.set(Number(forma.id), forma.nombre);
-
-            const opcionFiltroForma = crearElemento(
-                "option",
-                "",
-                forma.nombre
-            );
-
-            opcionFiltroForma.value = forma.id;
-
-            const opcionNueva = crearElemento(
-                "option",
-                "",
-                forma.nombre
-            );
-
-            opcionNueva.value = forma.id;
-
-            selectFormaFiltro.appendChild(opcionFiltroForma);
-            selectFormaPagoNueva.appendChild(opcionNueva);
-        });
-    }
-
-    // =====================================================
-    // CARGAR VENTAS
-    // =====================================================
-
-    async function cargarVentas() {
-        const respuesta = await solicitar(API_VENTAS);
-
-        if (!Array.isArray(respuesta)) {
-            throw new Error("No se pudieron obtener las ventas.");
-        }
-
-        ventas = respuesta;
-
-        cargarSelectVentas();
-        cargarSelectVentasFiltro();
-    }
-
-    function cargarSelectVentas() {
-        const valorActual = selectVentaPago.value;
-
-        selectVentaPago.replaceChildren();
-
-        const opcionInicial = crearElemento(
-            "option",
-            "",
-            "Selecciona una venta"
-        );
-
-        opcionInicial.value = "";
-        selectVentaPago.appendChild(opcionInicial);
-
-        const ventasPendientes = ventas.filter(venta => {
-            return String(venta.estado ?? "").toUpperCase() === "PENDIENTE";
-        });
-
-        ventasPendientes.forEach(venta => {
-            const comprador = venta.comprador?.nombreCompleto || "Sin comprador";
-
-            const texto =
-                `Venta #${venta.id} - ${comprador} - ${formatearMoneda(venta.total)}`;
-
-            const opcion = crearElemento("option", "", texto);
-
-            opcion.value = venta.id;
-
-            selectVentaPago.appendChild(opcion);
-        });
-
-        if (
-            valorActual &&
-            ventasPendientes.some(venta => String(venta.id) === valorActual)
-        ) {
-            selectVentaPago.value = valorActual;
-        }
-    }
-
-    function cargarSelectVentasFiltro() {
-        const valorActual = selectVentaFiltro.value;
-
-        selectVentaFiltro.replaceChildren();
-
-        const opcionInicial = crearElemento(
-            "option",
-            "",
-            "Todas las ventas"
-        );
-
-        opcionInicial.value = "";
-        selectVentaFiltro.appendChild(opcionInicial);
-
-        ventas.forEach(venta => {
-            const opcion = crearElemento(
-                "option",
-                "",
-                `Venta #${venta.id}`
-            );
-
-            opcion.value = venta.id;
-
-            selectVentaFiltro.appendChild(opcion);
-        });
-
-        if (
-            valorActual &&
-            ventas.some(venta => String(venta.id) === valorActual)
-        ) {
-            selectVentaFiltro.value = valorActual;
-        }
-    }
-
-    // =====================================================
-    // CARGAR PAGOS
-    // =====================================================
 
     async function cargarPagos() {
         if (cargando) return;
@@ -494,26 +396,11 @@ document.addEventListener("DOMContentLoaded", () => {
         cargando = true;
         btnActualizar.disabled = true;
 
-        tablaBody.replaceChildren();
-
-        const fila = crearElemento("tr");
-        const celda = crearElemento(
-            "td",
-            "pagos-table-message",
-            "Cargando pagos..."
-        );
-
-        celda.colSpan = 9;
-        fila.appendChild(celda);
-        tablaBody.appendChild(fila);
-
-        contadorPagos.textContent = "Consultando registros...";
-
         try {
             const respuesta = await solicitar(API_PAGOS);
 
             if (!Array.isArray(respuesta)) {
-                throw new Error("El servidor devolvió un formato de pagos inválido.");
+                throw new Error("La respuesta de pagos no es válida.");
             }
 
             pagos = respuesta;
@@ -522,28 +409,7 @@ document.addEventListener("DOMContentLoaded", () => {
             aplicarFiltros();
 
         } catch (error) {
-            console.error("Error al cargar pagos:", error);
-
-            pagos = [];
-
-            actualizarResumen();
-
-            tablaBody.replaceChildren();
-
-            const filaError = crearElemento("tr");
-            const celdaError = crearElemento(
-                "td",
-                "pagos-table-message",
-                error.message || "No fue posible cargar los pagos."
-            );
-
-            celdaError.colSpan = 9;
-
-            filaError.appendChild(celdaError);
-            tablaBody.appendChild(filaError);
-
-            contadorPagos.textContent = "Error al cargar pagos.";
-
+            console.error("Error al actualizar pagos:", error);
             mostrarMensaje(error.message, "error");
 
         } finally {
@@ -553,29 +419,91 @@ document.addEventListener("DOMContentLoaded", () => {
     }
 
     // =====================================================
+    // SELECTORES
+    // =====================================================
+
+    function cargarSelectFormasPago() {
+        selectFormaFiltro.replaceChildren();
+        selectFormaNueva.replaceChildren();
+
+        selectFormaFiltro.appendChild(
+            new Option("Todas las formas", "")
+        );
+
+        selectFormaNueva.appendChild(
+            new Option("Selecciona una forma de pago", "")
+        );
+
+        formasPago.forEach(forma => {
+            selectFormaFiltro.appendChild(
+                new Option(forma.nombre, forma.id)
+            );
+
+            selectFormaNueva.appendChild(
+                new Option(forma.nombre, forma.id)
+            );
+        });
+    }
+
+    function cargarSelectVentas() {
+        selectVentaFiltro.replaceChildren();
+        selectVentaPago.replaceChildren();
+
+        selectVentaFiltro.appendChild(
+            new Option("Todas las ventas", "")
+        );
+
+        selectVentaPago.appendChild(
+            new Option("Selecciona una venta", "")
+        );
+
+        const ventasPendientes = ventas.filter(venta =>
+            String(venta.estado ?? "").toUpperCase() === "PENDIENTE"
+        );
+
+        ventasPendientes.forEach(venta => {
+            const etiqueta =
+                `Venta #${venta.id} - ${obtenerNombreComprador(venta)} - ${formatearMoneda(venta.total)}`;
+
+            selectVentaPago.appendChild(
+                new Option(etiqueta, venta.id)
+            );
+        });
+
+        ventas.forEach(venta => {
+            const etiqueta =
+                `Venta #${venta.id} - ${obtenerNombreComprador(venta)}`;
+
+            selectVentaFiltro.appendChild(
+                new Option(etiqueta, venta.id)
+            );
+        });
+    }
+
+    // =====================================================
     // RESUMEN
     // =====================================================
 
     function actualizarResumen() {
-        const total = pagos.length;
-
         const pendientes = pagos.filter(
             pago => String(pago.estado).toUpperCase() === "PENDIENTE"
-        ).length;
+        );
 
         const confirmados = pagos.filter(
             pago => String(pago.estado).toUpperCase() === "CONFIRMADO"
         );
 
         const montoConfirmado = confirmados.reduce(
-            (acumulado, pago) => acumulado + Number(pago.monto ?? 0),
+            (total, pago) => total + Number(pago.monto ?? 0),
             0
         );
 
-        resumenTotal.textContent = total;
-        resumenPendientes.textContent = pendientes;
+        resumenTotal.textContent = pagos.length;
+        resumenPendientes.textContent = pendientes.length;
         resumenConfirmados.textContent = confirmados.length;
-        resumenMontoConfirmado.textContent = formatearMoneda(montoConfirmado);
+
+        resumenMontoConfirmado.textContent =
+            formatearMoneda(montoConfirmado);
     }
 
     // =====================================================
@@ -583,23 +511,25 @@ document.addEventListener("DOMContentLoaded", () => {
     // =====================================================
 
     function obtenerPagosFiltrados() {
-        const busqueda = escaparBusqueda(inputBuscar.value);
+        const busqueda = normalizar(inputBuscar.value);
         const estado = selectEstado.value.toUpperCase();
         const formaId = selectFormaFiltro.value;
         const ventaId = selectVentaFiltro.value;
 
         return pagos.filter(pago => {
-            const texto = escaparBusqueda([
+            const texto = normalizar([
                 pago.id,
                 pago.ventaId,
-                pago.referencia
+                pago.referencia,
+                obtenerNombreFormaPago(pago.formaPagoId)
             ].join(" "));
 
             const coincideBusqueda =
                 !busqueda || texto.includes(busqueda);
 
             const coincideEstado =
-                !estado || String(pago.estado ?? "").toUpperCase() === estado;
+                !estado ||
+                String(pago.estado ?? "").toUpperCase() === estado;
 
             const coincideForma =
                 !formaId || String(pago.formaPagoId) === formaId;
@@ -634,28 +564,10 @@ document.addEventListener("DOMContentLoaded", () => {
         selectVentaFiltro.value = "";
 
         aplicarFiltros();
-
-        const url = new URL(window.location.href);
-        url.searchParams.delete("ventaId");
-
-        window.history.replaceState({}, "", url);
-    }
-
-    function actualizarFiltrosDesdeURL() {
-        const parametros = new URLSearchParams(window.location.search);
-        const ventaId = parametros.get("ventaId");
-
-        if (
-            ventaId &&
-            ventas.some(venta => String(venta.id) === ventaId)
-        ) {
-            selectVentaFiltro.value = ventaId;
-            aplicarFiltros();
-        }
     }
 
     // =====================================================
-    // TABLA DE PAGOS
+    // TABLA
     // =====================================================
 
     function renderizarPagos(lista) {
@@ -667,7 +579,7 @@ document.addEventListener("DOMContentLoaded", () => {
             const celda = crearElemento(
                 "td",
                 "pagos-table-message",
-                "No se encontraron pagos con los filtros seleccionados."
+                "No se encontraron pagos."
             );
 
             celda.colSpan = 9;
@@ -719,18 +631,20 @@ document.addEventListener("DOMContentLoaded", () => {
         const celdaFecha = crearElemento(
             "td",
             "",
-            pago.fechaPago ? formatearFecha(pago.fechaPago) : "Pendiente"
+            pago.fechaPago
+                ? formatearFecha(pago.fechaPago)
+                : "Pendiente"
         );
 
         const celdaEstado = crearElemento("td");
 
-        const estado = crearElemento(
-            "span",
-            obtenerClaseEstado(pago.estado),
-            obtenerEstadoTexto(pago.estado)
+        celdaEstado.appendChild(
+            crearElemento(
+                "span",
+                obtenerClaseEstado(pago.estado),
+                obtenerEstadoTexto(pago.estado)
+            )
         );
-
-        celdaEstado.appendChild(estado);
 
         const celdaConfirmacion = crearElemento(
             "td",
@@ -752,11 +666,6 @@ document.addEventListener("DOMContentLoaded", () => {
         );
 
         btnDetalle.type = "button";
-        btnDetalle.setAttribute(
-            "aria-label",
-            `Ver detalle del pago ${pago.id}`
-        );
-
         btnDetalle.addEventListener("click", () => {
             abrirDetallePago(pago.id);
         });
@@ -779,257 +688,219 @@ document.addEventListener("DOMContentLoaded", () => {
     }
 
     // =====================================================
-    // RESUMEN DE VENTA PARA REGISTRAR ABONO
+    // FORMULARIO: CONSULTAR VENTA Y SALDO
     // =====================================================
 
-    async function consultarDatosVenta(ventaId) {
-        const venta = ventas.find(
-            item => String(item.id) === String(ventaId)
-        );
+    async function seleccionarVenta(id) {
+        limpiarErrores();
 
-        if (!venta) {
-            throw new Error("No se encontró la venta seleccionada.");
+        if (!id) {
+            limpiarResumenVenta();
+            return;
         }
-
-        if (String(venta.estado).toUpperCase() !== "PENDIENTE") {
-            throw new Error("Solo se pueden registrar pagos para ventas pendientes.");
-        }
-
-        if (venta.fechaLimitePago) {
-            const fechaLimite = new Date(
-                String(venta.fechaLimitePago).replace(" ", "T")
-            );
-
-            if (
-                !Number.isNaN(fechaLimite.getTime()) &&
-                fechaLimite.getTime() <= Date.now()
-            ) {
-                throw new Error("El plazo de pago de esta venta ha vencido.");
-            }
-        }
-
-        const [totalPagado, saldo] = await Promise.all([
-            solicitar(
-                `${API_PAGOS}/venta/${ventaId}/total-pagado`
-            ),
-            solicitar(
-                `${API_PAGOS}/venta/${ventaId}/saldo`
-            )
-        ]);
-
-        // El controlador devuelve BigDecimal como número JSON.
-        // También se admite una respuesta con una propiedad numérica.
-        const totalConfirmado = obtenerNumeroRespuesta(totalPagado);
-        const saldoPendiente = obtenerNumeroRespuesta(saldo);
-
-        ventaSeleccionada = venta;
-
-        totalConfirmadoActual = totalConfirmado;
-        saldoPendienteActual = saldoPendiente;
-
-        ventaPagoComprador.textContent =
-            venta.comprador?.nombreCompleto || "Sin comprador";
-
-        ventaPagoEstado.textContent = obtenerEstadoTexto(venta.estado);
-
-        ventaPagoTotal.textContent = formatearMoneda(venta.total);
-
-        ventaPagoConfirmado.textContent =
-            formatearMoneda(totalConfirmado);
-
-        ventaPagoSaldo.textContent =
-            formatearMoneda(saldoPendiente);
-
-        resumenVentaPago.hidden = false;
-
-        inputMontoPago.max = saldoPendiente.toFixed(2);
-
-        if (saldoPendiente <= 0) {
-            inputMontoPago.value = "";
-            inputMontoPago.disabled = true;
-
-            mostrarError(
-                errorMontoPago,
-                "Esta venta no tiene saldo pendiente."
-            );
-        } else {
-            inputMontoPago.disabled = false;
-            limpiarError(errorMontoPago);
-        }
-
-        return venta;
-    }
-
-    function obtenerNumeroRespuesta(respuesta) {
-        if (typeof respuesta === "number" || typeof respuesta === "string") {
-            const numero = Number(respuesta);
-
-            return Number.isFinite(numero) ? numero : 0;
-        }
-
-        if (respuesta && typeof respuesta === "object") {
-            const posibleNumero =
-                respuesta.totalPagado ??
-                respuesta.saldo ??
-                respuesta.monto ??
-                respuesta.valor;
-
-            const numero = Number(posibleNumero);
-
-            return Number.isFinite(numero) ? numero : 0;
-        }
-
-        return 0;
-    }
-
-    // =====================================================
-    // FORMULARIO: REGISTRAR PAGO
-    // =====================================================
-
-    function abrirModalNuevoPago() {
-        limpiarFormulario();
-
-        modalNuevoPago.hidden = false;
-
-        selectVentaPago.focus();
-    }
-
-    function cerrarModalNuevoPago() {
-        modalNuevoPago.hidden = true;
-        limpiarFormulario();
-    }
-
-    function limpiarFormulario() {
-        formNuevoPago.reset();
-
-        resumenVentaPago.hidden = true;
-
-        ventaSeleccionada = null;
-        totalConfirmadoActual = 0;
-        saldoPendienteActual = 0;
-
-        inputMontoPago.disabled = false;
-        inputMontoPago.removeAttribute("max");
-
-        limpiarTodosLosErrores();
-    }
-
-    function mostrarError(elemento, texto) {
-        elemento.textContent = texto;
-    }
-
-    function limpiarError(elemento) {
-        elemento.textContent = "";
-    }
-
-    function limpiarTodosLosErrores() {
-        limpiarError(errorVentaPago);
-        limpiarError(errorFormaPago);
-        limpiarError(errorMontoPago);
-        limpiarError(errorReferenciaPago);
-    }
-
-    async function manejarSeleccionVenta() {
-        limpiarError(errorVentaPago);
-        limpiarError(errorMontoPago);
-
-        resumenVentaPago.hidden = true;
-        ventaSeleccionada = null;
-
-        const ventaId = selectVentaPago.value;
-
-        if (!ventaId) return;
 
         try {
-            await consultarDatosVenta(ventaId);
+            const venta = await solicitar(`${API_VENTAS}/${id}`);
+
+            if (!venta || !venta.id) {
+                throw new Error("No se encontró la venta seleccionada.");
+            }
+
+            if (String(venta.estado).toUpperCase() !== "PENDIENTE") {
+                throw new Error("La venta seleccionada no está pendiente.");
+            }
+
+            const [totalPagadoRespuesta, saldoRespuesta] =
+                await Promise.all([
+                    solicitar(`${API_PAGOS}/venta/${id}/total-pagado`),
+                    solicitar(`${API_PAGOS}/venta/${id}/saldo`)
+                ]);
+
+            const totalPagado = Number(totalPagadoRespuesta);
+            const saldoConfirmado = Number(saldoRespuesta);
+
+            if (
+                !Number.isFinite(totalPagado) ||
+                !Number.isFinite(saldoConfirmado)
+            ) {
+                throw new Error("No se pudo calcular el saldo de la venta.");
+            }
+
+            // Los pagos pendientes también comprometen parte del total.
+            const pagosPendientes = pagos
+                .filter(pago =>
+                    Number(pago.ventaId) === Number(id) &&
+                    String(pago.estado).toUpperCase() === "PENDIENTE"
+                )
+                .reduce(
+                    (total, pago) => total + Number(pago.monto ?? 0),
+                    0
+                );
+
+            const saldoParaNuevosAbonos = Math.max(
+                0,
+                saldoConfirmado - pagosPendientes
+            );
+
+            ventaSeleccionada = venta;
+            totalConfirmadoActual = totalPagado;
+            saldoDisponibleActual = saldoParaNuevosAbonos;
+
+            resumenVenta.hidden = false;
+
+            ventaComprador.textContent = obtenerNombreComprador(venta);
+            ventaEstado.textContent = obtenerEstadoTexto(venta.estado);
+
+            ventaTotal.textContent = formatearMoneda(venta.total);
+            ventaConfirmado.textContent = formatearMoneda(totalPagado);
+            ventaSaldo.textContent = formatearMoneda(
+                saldoParaNuevosAbonos
+            );
+
+            inputMonto.max = saldoParaNuevosAbonos.toFixed(2);
+
+            if (saldoParaNuevosAbonos <= 0) {
+                establecerError(
+                    errorMonto,
+                    "La venta no tiene saldo disponible para registrar nuevos abonos."
+                );
+            } else {
+                establecerError(errorMonto, "");
+            }
 
         } catch (error) {
-            resumenVentaPago.hidden = true;
+            console.error("Error al consultar venta:", error);
 
-            mostrarError(errorVentaPago, error.message);
+            limpiarResumenVenta();
+
+            establecerError(errorVenta, error.message);
         }
     }
 
+    // =====================================================
+    // VALIDACIÓN DEL FORMULARIO
+    // =====================================================
+
     function validarFormulario() {
-        limpiarTodosLosErrores();
+        limpiarErrores();
 
         let valido = true;
 
         const ventaId = selectVentaPago.value;
-        const formaPagoId = selectFormaPagoNueva.value;
+        const formaPagoId = selectFormaNueva.value;
 
-        const monto = inputMontoPago.value.trim();
-        const referencia = inputReferenciaPago.value.trim();
+        const montoTexto = inputMonto.value.trim();
+        const referencia = inputReferencia.value.trim();
 
-        if (!ventaId || !ventaSeleccionada) {
-            mostrarError(
-                errorVentaPago,
-                "Selecciona una venta válida."
+        const monto = Number(montoTexto);
+
+        if (!ventaId) {
+            establecerError(errorVenta, "Selecciona una venta.");
+            valido = false;
+        } else if (!ventaSeleccionada) {
+            establecerError(
+                errorVenta,
+                "Espera a que se consulte la información de la venta."
             );
-
             valido = false;
         }
 
         if (!formaPagoId) {
-            mostrarError(
-                errorFormaPago,
-                "Selecciona una forma de pago."
-            );
-
+            establecerError(errorForma, "Selecciona una forma de pago.");
             valido = false;
         }
 
-        const montoNumero = Number(monto);
-
-        if (!monto || !Number.isFinite(montoNumero) || montoNumero <= 0) {
-            mostrarError(
-                errorMontoPago,
-                "Ingresa un monto mayor que cero."
-            );
-
+        if (!montoTexto) {
+            establecerError(errorMonto, "Ingresa el monto del abono.");
             valido = false;
-
-        } else if (!/^\d+(\.\d{1,2})?$/.test(monto)) {
-            mostrarError(
-                errorMontoPago,
-                "El monto debe tener como máximo dos decimales."
+        } else if (!Number.isFinite(monto) || monto <= 0) {
+            establecerError(
+                errorMonto,
+                "El monto debe ser mayor que cero."
             );
-
             valido = false;
-
-        } else if (montoNumero > saldoPendienteActual + 0.000001) {
-            mostrarError(
-                errorMontoPago,
-                `El abono no puede superar el saldo de ${formatearMoneda(saldoPendienteActual)}.`
+        } else if (!/^\d{1,12}(\.\d{1,2})?$/.test(montoTexto)) {
+            establecerError(
+                errorMonto,
+                "Ingresa un monto válido con máximo dos decimales."
             );
-
+            valido = false;
+        } else if (monto > saldoDisponibleActual + 0.000001) {
+            establecerError(
+                errorMonto,
+                `El monto supera el saldo disponible (${formatearMoneda(saldoDisponibleActual)}).`
+            );
             valido = false;
         }
 
         if (referencia.length > 150) {
-            mostrarError(
-                errorReferenciaPago,
-                "La referencia no puede superar los 150 caracteres."
+            establecerError(
+                errorReferencia,
+                "La referencia no puede superar 150 caracteres."
             );
-
             valido = false;
         }
 
         return valido;
     }
 
-    async function guardarPago(event) {
+    // =====================================================
+    // MODAL: REGISTRAR PAGO
+    // =====================================================
+
+    function abrirModalNuevoPago() {
+        limpiarErrores();
+        formulario.reset();
+
+        limpiarResumenVenta();
+
+        modalNuevo.hidden = false;
+
+        const ventaIdURL = new URLSearchParams(
+            window.location.search
+        ).get("ventaId");
+
+        if (ventaIdURL) {
+            const existe = [...selectVentaPago.options].some(
+                option => option.value === ventaIdURL
+            );
+
+            if (existe) {
+                selectVentaPago.value = ventaIdURL;
+                seleccionarVenta(ventaIdURL);
+            }
+        }
+    }
+
+    function cerrarModalNuevoPago() {
+        if (guardando) return;
+
+        modalNuevo.hidden = true;
+        formulario.reset();
+
+        limpiarErrores();
+        limpiarResumenVenta();
+    }
+
+    // =====================================================
+    // REGISTRAR PAGO
+    // =====================================================
+
+    async function registrarPago(event) {
         event.preventDefault();
+
+        if (guardando) return;
 
         if (!validarFormulario()) return;
 
-        const datos = {
+        const payload = {
             ventaId: Number(selectVentaPago.value),
-            formaPagoId: Number(selectFormaPagoNueva.value),
-            monto: Number(inputMontoPago.value),
-            referencia: inputReferenciaPago.value.trim() || null
+            formaPagoId: Number(selectFormaNueva.value),
+            monto: Number(inputMonto.value),
+            referencia: inputReferencia.value.trim() || null
         };
 
+        guardando = true;
         btnGuardarPago.disabled = true;
         btnGuardarPago.textContent = "Registrando...";
 
@@ -1039,20 +910,20 @@ document.addEventListener("DOMContentLoaded", () => {
                 headers: {
                     "Content-Type": "application/json"
                 },
-                body: JSON.stringify(datos)
+                body: JSON.stringify(payload)
             });
 
             cerrarModalNuevoPago();
 
             mostrarMensaje(
-                "El pago se registró correctamente y quedó pendiente de confirmación.",
+                "El pago fue registrado correctamente y quedó pendiente de confirmación.",
                 "success"
             );
 
-            await Promise.all([
-                cargarPagos(),
-                cargarVentas()
-            ]);
+            await cargarPagos();
+
+            // Actualizar el selector y la información de ventas.
+            await actualizarVentas();
 
         } catch (error) {
             console.error("Error al registrar pago:", error);
@@ -1063,60 +934,107 @@ document.addEventListener("DOMContentLoaded", () => {
             );
 
         } finally {
+            guardando = false;
             btnGuardarPago.disabled = false;
             btnGuardarPago.textContent = "Registrar pago";
         }
     }
 
     // =====================================================
-    // DETALLE DE PAGO
+    // ACTUALIZAR VENTAS
     // =====================================================
 
-    function abrirDetallePago(id) {
-        const pago = pagos.find(
-            item => String(item.id) === String(id)
-        );
+    async function actualizarVentas() {
+        try {
+            const respuesta = await solicitar(API_VENTAS);
 
-        if (!pago) {
-            mostrarMensaje("No se encontró el pago seleccionado.", "error");
-            return;
+            if (!Array.isArray(respuesta)) {
+                throw new Error("La respuesta de ventas no es válida.");
+            }
+
+            ventas = respuesta;
+
+            cargarSelectVentas();
+
+        } catch (error) {
+            console.error("Error al actualizar ventas:", error);
         }
+    }
 
-        pagoSeleccionado = pago;
+    // =====================================================
+    // MODAL: DETALLE DE PAGO
+    // =====================================================
 
-        detallePagoId.textContent = `#${pago.id}`;
-        detallePagoVenta.textContent = `#${pago.ventaId}`;
+    async function abrirDetallePago(id) {
+        try {
+            ocultarMensaje();
 
-        detallePagoForma.textContent =
+            const pago = await solicitar(`${API_PAGOS}/${id}`);
+
+            if (!pago || !pago.id) {
+                throw new Error("No se encontró el pago.");
+            }
+
+            pagoSeleccionado = pago;
+
+            renderizarDetallePago(pago);
+
+            modalDetalle.hidden = false;
+
+        } catch (error) {
+            console.error("Error al consultar pago:", error);
+
+            mostrarMensaje(
+                error.message || "No fue posible consultar el pago.",
+                "error"
+            );
+        }
+    }
+
+    function renderizarDetallePago(pago) {
+        document.getElementById("detallePagoSubtitulo").textContent =
+            `Información del pago #${pago.id}`;
+
+        document.getElementById("detallePagoId").textContent =
+            `#${pago.id}`;
+
+        document.getElementById("detallePagoVenta").textContent =
+            `#${pago.ventaId}`;
+
+        document.getElementById("detallePagoForma").textContent =
             obtenerNombreFormaPago(pago.formaPagoId);
 
-        detallePagoMonto.textContent = formatearMoneda(pago.monto);
+        document.getElementById("detallePagoMonto").textContent =
+            formatearMoneda(pago.monto);
 
-        detallePagoReferencia.textContent =
+        document.getElementById("detallePagoReferencia").textContent =
             pago.referencia || "Sin referencia";
 
-        detallePagoEstado.textContent =
+        document.getElementById("detallePagoEstado").textContent =
             obtenerEstadoTexto(pago.estado);
 
-        detallePagoFecha.textContent =
-            pago.fechaPago ? formatearFecha(pago.fechaPago) : "Pendiente";
+        document.getElementById("detallePagoFecha").textContent =
+            pago.fechaPago
+                ? formatearFecha(pago.fechaPago)
+                : "Pendiente de confirmación";
 
-        detallePagoFechaConfirmacion.textContent =
-            pago.fechaConfirmacion
+        document.getElementById(
+            "detallePagoFechaConfirmacion"
+        ).textContent = pago.fechaConfirmacion
                 ? formatearFecha(pago.fechaConfirmacion)
                 : "Sin confirmar";
 
         const pendiente =
             String(pago.estado).toUpperCase() === "PENDIENTE";
 
-        btnConfirmarPago.hidden = !pendiente;
-        btnAnularPago.hidden = !pendiente;
-
-        modalDetallePago.hidden = false;
+        btnConfirmar.hidden = !pendiente;
+        btnAnular.hidden = !pendiente;
     }
 
-    function cerrarModalDetallePago() {
-        modalDetallePago.hidden = true;
+    function cerrarModalDetalle() {
+        if (procesandoAccion) return;
+
+        modalDetalle.hidden = true;
         pagoSeleccionado = null;
     }
 
@@ -1125,45 +1043,47 @@ document.addEventListener("DOMContentLoaded", () => {
     // =====================================================
 
     async function confirmarPago() {
-        if (!pagoSeleccionado) return;
+        if (!pagoSeleccionado || procesandoAccion) return;
 
-        const pago = pagoSeleccionado;
-
-        if (String(pago.estado).toUpperCase() !== "PENDIENTE") {
+        if (
+            String(pagoSeleccionado.estado).toUpperCase() !== "PENDIENTE"
+        ) {
             mostrarMensaje(
                 "Solo se pueden confirmar pagos pendientes.",
                 "warning"
             );
-
             return;
         }
 
         const confirmar = window.confirm(
-            `¿Confirmar el pago #${pago.id} por ${formatearMoneda(pago.monto)}?\n\n` +
-            "Si este pago completa el importe de la venta, el sistema completará la venta y procesará el inventario y las inscripciones."
+            `¿Confirmas el pago #${pagoSeleccionado.id} por ${formatearMoneda(pagoSeleccionado.monto)}?\n\n` +
+            "Verifica que el dinero haya sido recibido antes de confirmar."
         );
 
         if (!confirmar) return;
 
-        btnConfirmarPago.disabled = true;
-        btnConfirmarPago.textContent = "Confirmando...";
+        const id = pagoSeleccionado.id;
+
+        procesandoAccion = true;
+        btnConfirmar.disabled = true;
+        btnAnular.disabled = true;
+        btnConfirmar.textContent = "Confirmando...";
 
         try {
-            await solicitar(`${API_PAGOS}/${pago.id}/confirmar`, {
+            await solicitar(`${API_PAGOS}/${id}/confirmar`, {
                 method: "PATCH"
             });
 
-            cerrarModalDetallePago();
+            modalDetalle.hidden = true;
+            pagoSeleccionado = null;
 
             mostrarMensaje(
-                `El pago #${pago.id} fue confirmado correctamente.`,
+                `El pago #${id} fue confirmado correctamente.`,
                 "success"
             );
 
-            await Promise.all([
-                cargarPagos(),
-                cargarVentas()
-            ]);
+            await cargarPagos();
+            await actualizarVentas();
 
         } catch (error) {
             console.error("Error al confirmar pago:", error);
@@ -1174,8 +1094,10 @@ document.addEventListener("DOMContentLoaded", () => {
             );
 
         } finally {
-            btnConfirmarPago.disabled = false;
-            btnConfirmarPago.textContent = "Confirmar pago";
+            procesandoAccion = false;
+            btnConfirmar.disabled = false;
+            btnAnular.disabled = false;
+            btnConfirmar.textContent = "Confirmar pago";
         }
     }
 
@@ -1184,45 +1106,47 @@ document.addEventListener("DOMContentLoaded", () => {
     // =====================================================
 
     async function anularPago() {
-        if (!pagoSeleccionado) return;
+        if (!pagoSeleccionado || procesandoAccion) return;
 
-        const pago = pagoSeleccionado;
-
-        if (String(pago.estado).toUpperCase() !== "PENDIENTE") {
+        if (
+            String(pagoSeleccionado.estado).toUpperCase() !== "PENDIENTE"
+        ) {
             mostrarMensaje(
                 "Solo se pueden anular pagos pendientes.",
                 "warning"
             );
-
             return;
         }
 
         const confirmar = window.confirm(
-            `¿Estás seguro de anular el pago #${pago.id}?\n\n` +
-            "Esta operación no podrá deshacerse desde esta pantalla."
+            `¿Estás seguro de anular el pago #${pagoSeleccionado.id}?\n\n` +
+            "Esta acción no se puede deshacer desde esta pantalla."
         );
 
         if (!confirmar) return;
 
-        btnAnularPago.disabled = true;
-        btnAnularPago.textContent = "Anulando...";
+        const id = pagoSeleccionado.id;
+
+        procesandoAccion = true;
+        btnAnular.disabled = true;
+        btnConfirmar.disabled = true;
+        btnAnular.textContent = "Anulando...";
 
         try {
-            await solicitar(`${API_PAGOS}/${pago.id}/anular`, {
+            await solicitar(`${API_PAGOS}/${id}/anular`, {
                 method: "PATCH"
             });
 
-            cerrarModalDetallePago();
+            modalDetalle.hidden = true;
+            pagoSeleccionado = null;
 
             mostrarMensaje(
-                `El pago #${pago.id} fue anulado correctamente.`,
+                `El pago #${id} fue anulado correctamente.`,
                 "success"
             );
 
-            await Promise.all([
-                cargarPagos(),
-                cargarVentas()
-            ]);
+            await cargarPagos();
+            await actualizarVentas();
 
         } catch (error) {
             console.error("Error al anular pago:", error);
@@ -1233,8 +1157,30 @@ document.addEventListener("DOMContentLoaded", () => {
             );
 
         } finally {
-            btnAnularPago.disabled = false;
-            btnAnularPago.textContent = "Anular pago";
+            procesandoAccion = false;
+            btnAnular.disabled = false;
+            btnConfirmar.disabled = false;
+            btnAnular.textContent = "Anular pago";
+        }
+    }
+
+    // =====================================================
+    // FILTRO DESDE URL
+    // =====================================================
+
+    function aplicarVentaDesdeURL() {
+        const params = new URLSearchParams(window.location.search);
+        const ventaId = params.get("ventaId");
+
+        if (!ventaId) return;
+
+        const existe = [...selectVentaFiltro.options].some(
+            option => option.value === ventaId
+        );
+
+        if (existe) {
+            selectVentaFiltro.value = ventaId;
+            aplicarFiltros();
         }
     }
 
@@ -1242,76 +1188,54 @@ document.addEventListener("DOMContentLoaded", () => {
     // EVENTOS
     // =====================================================
 
-    btnNuevoPago.addEventListener("click", abrirModalNuevoPago);
-
-    btnCerrarNuevoPago.addEventListener(
-        "click",
-        cerrarModalNuevoPago
-    );
-
-    btnCancelarNuevoPago.addEventListener(
-        "click",
-        cerrarModalNuevoPago
-    );
-
-    selectVentaPago.addEventListener(
-        "change",
-        manejarSeleccionVenta
-    );
-
-    formNuevoPago.addEventListener("submit", guardarPago);
-
-    btnCerrarDetallePago.addEventListener(
-        "click",
-        cerrarModalDetallePago
-    );
-
-    btnCerrarDetallePagoFooter.addEventListener(
-        "click",
-        cerrarModalDetallePago
-    );
-
-    btnConfirmarPago.addEventListener(
-        "click",
-        confirmarPago
-    );
-
-    btnAnularPago.addEventListener(
-        "click",
-        anularPago
-    );
-
-    btnActualizar.addEventListener("click", async () => {
-        try {
-            await Promise.all([
-                cargarVentas(),
-                cargarPagos()
-            ]);
-
-            actualizarFiltrosDesdeURL();
-
-            mostrarMensaje(
-                "La información de pagos fue actualizada.",
-                "success"
-            );
-
-        } catch (error) {
-            mostrarMensaje(error.message, "error");
-        }
-    });
-
-    btnLimpiarFiltros.addEventListener(
-        "click",
-        limpiarFiltros
-    );
-
     inputBuscar.addEventListener("input", aplicarFiltros);
+
     selectEstado.addEventListener("change", aplicarFiltros);
+
     selectFormaFiltro.addEventListener("change", aplicarFiltros);
+
     selectVentaFiltro.addEventListener("change", aplicarFiltros);
 
-    // Cerrar modales al pulsar fuera del contenido.
-    modalNuevoPago.addEventListener("click", event => {
+    btnLimpiarFiltros.addEventListener("click", limpiarFiltros);
+
+    btnActualizar.addEventListener("click", async () => {
+        await cargarPagos();
+        await actualizarVentas();
+    });
+
+    btnNuevoPago.addEventListener("click", abrirModalNuevoPago);
+
+    btnCerrarNuevo.addEventListener(
+        "click",
+        cerrarModalNuevoPago
+    );
+
+    btnCancelarNuevo.addEventListener(
+        "click",
+        cerrarModalNuevoPago
+    );
+
+    selectVentaPago.addEventListener("change", () => {
+        seleccionarVenta(selectVentaPago.value);
+    });
+
+    formulario.addEventListener("submit", registrarPago);
+
+    btnCerrarDetalle.addEventListener(
+        "click",
+        cerrarModalDetalle
+    );
+
+    btnCerrarDetalleFooter.addEventListener(
+        "click",
+        cerrarModalDetalle
+    );
+
+    btnConfirmar.addEventListener("click", confirmarPago);
+
+    btnAnular.addEventListener("click", anularPago);
+
+    modalNuevo.addEventListener("click", event => {
         if (
             event.target.classList.contains("pagos-modal__backdrop")
         ) {
@@ -1319,23 +1243,23 @@ document.addEventListener("DOMContentLoaded", () => {
         }
     });
 
-    modalDetallePago.addEventListener("click", event => {
+    modalDetalle.addEventListener("click", event => {
         if (
             event.target.classList.contains("pagos-modal__backdrop")
         ) {
-            cerrarModalDetallePago();
+            cerrarModalDetalle();
         }
     });
 
     document.addEventListener("keydown", event => {
         if (event.key !== "Escape") return;
 
-        if (!modalNuevoPago.hidden) {
+        if (!modalNuevo.hidden) {
             cerrarModalNuevoPago();
         }
 
-        if (!modalDetallePago.hidden) {
-            cerrarModalDetallePago();
+        if (!modalDetalle.hidden) {
+            cerrarModalDetalle();
         }
     });
 
@@ -1343,5 +1267,5 @@ document.addEventListener("DOMContentLoaded", () => {
     // INICIALIZACIÓN
     // =====================================================
 
-    inicializar();
+    cargarDatosIniciales();
 });

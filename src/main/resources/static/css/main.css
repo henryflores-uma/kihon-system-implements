@@ -265,12 +265,14 @@ img {
    ========================================== */
 .app-layout {
   display: flex;
+  align-items: stretch;
   min-height: 100vh;
 }
 
 .main-content {
   flex: 1;
   min-width: 0;
+  min-height: 100vh;
   padding: 2rem;
 }
 
@@ -279,7 +281,9 @@ img {
    ========================================== */
 .sidebar {
   width: 250px;
+  height: auto;
   min-height: 100vh;
+  align-self: stretch;
   flex-shrink: 0;
   padding: 1.5rem;
   background-color: #000000;
@@ -308,6 +312,10 @@ img {
 }
 .sidebar__link--active {
   background-color: #FF2400;
+}
+.sidebar__link:focus-visible {
+  outline: 2px solid #FFD700;
+  outline-offset: 2px;
 }
 
 /* ==========================================
@@ -340,6 +348,10 @@ img {
 .sidebar__accordion-button[aria-expanded=true], .sidebar__accordion-button--open, .sidebar__accordion-button--active {
   background-color: #1A1A1A;
 }
+.sidebar__accordion-button:focus-visible {
+  outline: 2px solid #FFD700;
+  outline-offset: 2px;
+}
 
 .sidebar__accordion-arrow {
   flex-shrink: 0;
@@ -363,7 +375,7 @@ img {
   animation: sidebarSubmenuOpen 0.2s ease;
 }
 .sidebar__submenu[hidden] {
-  display: none;
+  display: none !important;
 }
 .sidebar__submenu .sidebar__link {
   font-size: 0.9rem;
@@ -389,7 +401,7 @@ img {
 }
 
 .mobile-nav--hidden {
-  display: none;
+  display: none !important;
 }
 
 /* ==========================================
@@ -426,6 +438,9 @@ img {
   .grid--4 {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
+  .main-content {
+    padding: 1.5rem;
+  }
 }
 /* ==========================================
    RESPONSIVE: TABLET PEQUEÑA
@@ -445,6 +460,7 @@ img {
   }
   .main-content {
     width: 100%;
+    min-height: 100vh;
     padding: 1rem;
   }
   .mobile-nav {
@@ -512,7 +528,7 @@ img {
     transition: opacity 0.25s ease;
   }
   .mobile-menu-overlay[hidden] {
-    display: none;
+    display: none !important;
   }
   .mobile-menu-overlay--visible {
     opacity: 1;
@@ -6104,6 +6120,890 @@ input:focus-visible {
     animation-duration: 0.01ms !important;
     animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;
+  }
+}
+/* =====================================================
+   MÓDULO DE VENTAS Y PAGOS
+   Academia de Karate Sunkku Sinchi
+   ===================================================== */
+/* =====================================================
+   PALETA DEL MÓDULO
+   ===================================================== */
+/* =====================================================
+   ESTILOS COMPARTIDOS
+   ===================================================== */
+.ventas-page,
+.pagos-page {
+  width: 100%;
+  min-height: 100%;
+  color: #1A1A1A;
+  font-family: "Segoe UI", Arial, sans-serif;
+}
+.ventas-page .ventas-breadcrumb,
+.ventas-page .pagos-breadcrumb,
+.pagos-page .ventas-breadcrumb,
+.pagos-page .pagos-breadcrumb {
+  margin-bottom: 22px;
+  color: #666666;
+  font-size: 0.85rem;
+}
+.ventas-page .ventas-header,
+.ventas-page .pagos-header,
+.pagos-page .ventas-header,
+.pagos-page .pagos-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 20px;
+  margin-bottom: 28px;
+}
+.ventas-page .ventas-title,
+.ventas-page .pagos-title,
+.pagos-page .ventas-title,
+.pagos-page .pagos-title {
+  margin: 0;
+  color: #1A1A1A;
+  font-size: clamp(1.6rem, 3vw, 2rem);
+  font-weight: 700;
+}
+.ventas-page .ventas-description,
+.ventas-page .pagos-description,
+.pagos-page .ventas-description,
+.pagos-page .pagos-description {
+  margin: 8px 0 0;
+  color: #666666;
+  font-size: 0.95rem;
+  line-height: 1.5;
+}
+
+/* =====================================================
+   BOTONES
+   ===================================================== */
+.ventas-button,
+.pagos-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 9px;
+  min-height: 42px;
+  padding: 10px 17px;
+  border: 1px solid transparent;
+  border-radius: 7px;
+  font-family: inherit;
+  font-size: 0.9rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background 0.2s ease, border-color 0.2s ease, color 0.2s ease, transform 0.2s ease, box-shadow 0.2s ease, opacity 0.2s ease;
+}
+.ventas-button:hover:not(:disabled),
+.pagos-button:hover:not(:disabled) {
+  transform: translateY(-1px);
+}
+.ventas-button:disabled,
+.pagos-button:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+.ventas-button:focus-visible,
+.pagos-button:focus-visible {
+  outline: 2px solid #FFD700;
+  outline-offset: 3px;
+}
+.ventas-button--primary,
+.pagos-button--primary {
+  color: #FFFFFF;
+  background: #FF2400;
+  border-color: #FF2400;
+}
+.ventas-button--primary:hover:not(:disabled),
+.pagos-button--primary:hover:not(:disabled) {
+  background: #D91F00;
+  border-color: #D91F00;
+  box-shadow: 0 3px 10px rgba(255, 36, 0, 0.2);
+}
+.ventas-button--secondary,
+.pagos-button--secondary {
+  color: #1A1A1A;
+  background: #FFFFFF;
+  border-color: #E5E5E5;
+}
+.ventas-button--secondary:hover:not(:disabled),
+.pagos-button--secondary:hover:not(:disabled) {
+  background: #FAFAFA;
+  border-color: #C5C5C5;
+}
+.ventas-button--danger,
+.pagos-button--danger {
+  color: #FFFFFF;
+  background: #C62828;
+  border-color: #C62828;
+}
+.ventas-button--danger:hover:not(:disabled),
+.pagos-button--danger:hover:not(:disabled) {
+  background: #A91F1F;
+}
+
+/* =====================================================
+   BOTONES DE ACCIÓN DE TABLAS
+   ===================================================== */
+.pagos-action-button,
+.ventas-action-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.4rem;
+  min-height: 36px;
+  padding: 0.45rem 0.85rem;
+  color: #FF2400;
+  background: #FFFFFF;
+  border: 1px solid #E5E5E5;
+  border-radius: 6px;
+  font-family: inherit;
+  font-size: 0.82rem;
+  font-weight: 600;
+  line-height: 1.2;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: background-color 0.2s ease, color 0.2s ease, border-color 0.2s ease, transform 0.2s ease, box-shadow 0.2s ease, opacity 0.2s ease;
+}
+.pagos-action-button:hover:not(:disabled),
+.ventas-action-button:hover:not(:disabled) {
+  color: #D91F00;
+  background: #FFF4F2;
+  border-color: rgba(255, 36, 0, 0.35);
+  transform: translateY(-1px);
+}
+.pagos-action-button:focus-visible,
+.ventas-action-button:focus-visible {
+  outline: 2px solid #FFD700;
+  outline-offset: 3px;
+}
+.pagos-action-button:active:not(:disabled),
+.ventas-action-button:active:not(:disabled) {
+  transform: translateY(1px);
+}
+.pagos-action-button:disabled,
+.ventas-action-button:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+  transform: none;
+}
+
+/* =====================================================
+   TARJETAS DE RESUMEN
+   ===================================================== */
+.ventas-summary,
+.pagos-summary {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 16px;
+  margin-bottom: 26px;
+}
+
+.ventas-summary-card,
+.pagos-summary-card {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-width: 0;
+  padding: 21px;
+  background: #FFFFFF;
+  border: 1px solid #E5E5E5;
+  border-radius: 10px;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.035);
+}
+.ventas-summary-card__content,
+.pagos-summary-card__content {
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+  min-width: 0;
+}
+.ventas-summary-card__label,
+.pagos-summary-card__label {
+  color: #666666;
+  font-size: 0.82rem;
+}
+.ventas-summary-card__value,
+.pagos-summary-card__value {
+  overflow-wrap: anywhere;
+  color: #1A1A1A;
+  font-size: clamp(1.2rem, 2vw, 1.65rem);
+  font-weight: 700;
+}
+.ventas-summary-card__icon,
+.pagos-summary-card__icon {
+  display: grid;
+  flex: 0 0 43px;
+  width: 43px;
+  height: 43px;
+  place-items: center;
+  color: #FF2400;
+  background: rgba(255, 36, 0, 0.08);
+  border-radius: 9px;
+  font-size: 1.2rem;
+  font-weight: 700;
+}
+.ventas-summary-card__icon--warning,
+.pagos-summary-card__icon--warning {
+  color: #A66A00;
+  background: #FFF4D6;
+}
+.ventas-summary-card__icon--success,
+.pagos-summary-card__icon--success {
+  color: #218653;
+  background: #E8F5ED;
+}
+
+/* =====================================================
+   FILTROS
+   ===================================================== */
+.ventas-filters,
+.pagos-filters {
+  margin-bottom: 22px;
+  padding: 22px;
+  background: #FFFFFF;
+  border: 1px solid #E5E5E5;
+  border-radius: 10px;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.025);
+}
+.ventas-filters__header,
+.pagos-filters__header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 15px;
+  margin-bottom: 22px;
+}
+.ventas-filters__grid,
+.pagos-filters__grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 16px;
+}
+
+.ventas-section-title,
+.pagos-section-title {
+  margin: 0;
+  color: #1A1A1A;
+  font-size: 1.15rem;
+  font-weight: 700;
+}
+
+.ventas-section-description,
+.pagos-section-description {
+  margin: 6px 0 0;
+  color: #666666;
+  font-size: 0.85rem;
+}
+
+/* =====================================================
+   CAMPOS DE FORMULARIO
+   ===================================================== */
+.ventas-field,
+.pagos-field {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+}
+.ventas-field label,
+.pagos-field label {
+  color: #1A1A1A;
+  font-size: 0.85rem;
+  font-weight: 600;
+}
+.ventas-field input,
+.ventas-field select,
+.pagos-field input,
+.pagos-field select {
+  width: 100%;
+  min-height: 43px;
+  padding: 10px 12px;
+  color: #1A1A1A;
+  background: #FFFFFF;
+  border: 1px solid #CCCCCC;
+  border-radius: 6px;
+  font-family: inherit;
+  font-size: 0.9rem;
+  outline: none;
+  transition: border-color 0.2s ease, box-shadow 0.2s ease;
+}
+.ventas-field input:focus,
+.ventas-field select:focus,
+.pagos-field input:focus,
+.pagos-field select:focus {
+  border-color: #FF2400;
+  box-shadow: 0 0 0 3px rgba(255, 36, 0, 0.09);
+}
+.ventas-field input::placeholder,
+.ventas-field select::placeholder,
+.pagos-field input::placeholder,
+.pagos-field select::placeholder {
+  color: #999999;
+}
+.ventas-field input:disabled,
+.ventas-field select:disabled,
+.pagos-field input:disabled,
+.pagos-field select:disabled {
+  color: #999999;
+  background: #F0F0F0;
+  cursor: not-allowed;
+}
+.ventas-field select option,
+.pagos-field select option {
+  color: #1A1A1A;
+  background: #FFFFFF;
+}
+.ventas-field small,
+.pagos-field small {
+  color: #666666;
+  font-size: 0.77rem;
+}
+.ventas-field__error,
+.pagos-field__error {
+  display: block;
+  min-height: 0;
+  margin-top: 2px;
+  color: #C62828 !important;
+  font-size: 0.78rem;
+  font-weight: 500;
+  line-height: 1.4;
+}
+.ventas-field__label-hidden,
+.pagos-field__label-hidden {
+  visibility: hidden;
+}
+.ventas-field--action,
+.pagos-field--action {
+  justify-content: flex-end;
+}
+
+/* =====================================================
+   CONTADORES
+   ===================================================== */
+.ventas-counter,
+.pagos-counter {
+  margin: 18px 0 0;
+  color: #666666;
+  font-size: 0.83rem;
+}
+
+/* =====================================================
+   TABLAS
+   ===================================================== */
+.ventas-table-container,
+.pagos-table-container {
+  width: 100%;
+  overflow-x: auto;
+  background: #FFFFFF;
+  border: 1px solid #E5E5E5;
+  border-radius: 10px;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.025);
+}
+
+.ventas-table,
+.pagos-table {
+  width: 100%;
+  min-width: 1050px;
+  border-collapse: collapse;
+  text-align: left;
+}
+.ventas-table thead,
+.pagos-table thead {
+  background: #F0F0F0;
+}
+.ventas-table thead th,
+.pagos-table thead th {
+  padding: 16px 14px;
+  color: #1A1A1A;
+  font-size: 0.78rem;
+  font-weight: 700;
+  white-space: nowrap;
+  border-bottom: 1px solid #E5E5E5;
+}
+.ventas-table tbody tr,
+.pagos-table tbody tr {
+  background: #FFFFFF;
+  transition: background 0.15s ease;
+}
+.ventas-table tbody tr:hover,
+.pagos-table tbody tr:hover {
+  background: #FAFAFA;
+}
+.ventas-table tbody tr:not(:last-child),
+.pagos-table tbody tr:not(:last-child) {
+  border-bottom: 1px solid #E5E5E5;
+}
+.ventas-table tbody td,
+.pagos-table tbody td {
+  padding: 15px 14px;
+  color: #1A1A1A;
+  font-size: 0.84rem;
+  vertical-align: middle;
+}
+.ventas-table__id,
+.pagos-table__id {
+  color: #FF2400 !important;
+  font-weight: 700;
+}
+.ventas-table__amount,
+.pagos-table__amount {
+  font-weight: 700;
+  white-space: nowrap;
+}
+.ventas-table__actions,
+.pagos-table__actions {
+  white-space: nowrap;
+}
+
+.ventas-actions-heading,
+.pagos-actions-heading {
+  text-align: center;
+}
+
+.ventas-table-message,
+.pagos-table-message {
+  padding: 35px 15px !important;
+  color: #666666 !important;
+  text-align: center;
+}
+
+/* =====================================================
+   ESTADOS
+   ===================================================== */
+.ventas-status,
+.pagos-status {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 6px 10px;
+  border: 1px solid transparent;
+  border-radius: 20px;
+  font-size: 0.74rem;
+  font-weight: 700;
+  white-space: nowrap;
+}
+.ventas-status--pending,
+.pagos-status--pending {
+  color: #A66A00;
+  background: #FFF4D6;
+  border-color: #F0DDA7;
+}
+.ventas-status--confirmed, .ventas-status--completed,
+.pagos-status--confirmed,
+.pagos-status--completed {
+  color: #218653;
+  background: #E8F5ED;
+  border-color: #B9E1C8;
+}
+.ventas-status--cancelled, .ventas-status--annulled,
+.pagos-status--cancelled,
+.pagos-status--annulled {
+  color: #C62828;
+  background: #FCEAEA;
+  border-color: #F0C4C4;
+}
+
+/* =====================================================
+   MODALES
+   ===================================================== */
+.ventas-modal,
+.pagos-modal {
+  position: fixed;
+  z-index: 1100;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+}
+.ventas-modal[hidden],
+.pagos-modal[hidden] {
+  display: none !important;
+}
+.ventas-modal__backdrop,
+.pagos-modal__backdrop {
+  position: absolute;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.55);
+  backdrop-filter: blur(3px);
+}
+.ventas-modal__content,
+.pagos-modal__content {
+  position: relative;
+  z-index: 1;
+  width: min(100%, 620px);
+  max-height: min(90vh, 850px);
+  overflow-y: auto;
+  background: #FFFFFF;
+  border: 1px solid #E5E5E5;
+  border-radius: 12px;
+  box-shadow: 0 20px 60px rgba(0, 0, 0, 0.2);
+}
+.ventas-modal__header,
+.pagos-modal__header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 15px;
+  padding: 22px;
+  border-bottom: 1px solid #E5E5E5;
+}
+.ventas-modal__header h2,
+.pagos-modal__header h2 {
+  margin: 0;
+  color: #1A1A1A;
+  font-size: 1.3rem;
+}
+.ventas-modal__header p,
+.pagos-modal__header p {
+  margin: 7px 0 0;
+  color: #666666;
+  font-size: 0.85rem;
+  line-height: 1.5;
+}
+.ventas-modal__close,
+.pagos-modal__close {
+  display: grid;
+  flex: 0 0 34px;
+  width: 34px;
+  height: 34px;
+  place-items: center;
+  color: #666666;
+  background: #FFFFFF;
+  border: 1px solid #E5E5E5;
+  border-radius: 6px;
+  font-size: 1.5rem;
+  cursor: pointer;
+}
+.ventas-modal__close:hover,
+.pagos-modal__close:hover {
+  color: #FF2400;
+  background: #FFF4F2;
+  border-color: rgba(255, 36, 0, 0.25);
+}
+.ventas-modal__close:focus-visible,
+.pagos-modal__close:focus-visible {
+  outline: 2px solid #FFD700;
+  outline-offset: 2px;
+}
+.ventas-modal__body,
+.pagos-modal__body {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  padding: 22px;
+}
+.ventas-modal__footer,
+.pagos-modal__footer {
+  display: flex;
+  justify-content: flex-end;
+  flex-wrap: wrap;
+  gap: 10px;
+  padding: 18px 22px;
+  background: #FAFAFA;
+  border-top: 1px solid #E5E5E5;
+}
+
+/* =====================================================
+   MODAL DE PAGOS: DIMENSIONES
+   ===================================================== */
+.pagos-modal__content {
+  width: min(100%, 620px);
+}
+
+/* =====================================================
+   RESUMEN DE VENTA EN FORMULARIO
+   ===================================================== */
+.pagos-sale-summary {
+  padding: 17px;
+  background: #FAFAFA;
+  border: 1px solid #E5E5E5;
+  border-radius: 8px;
+}
+.pagos-sale-summary h3 {
+  margin: 0 0 15px;
+  color: #1A1A1A;
+  font-size: 0.95rem;
+}
+.pagos-sale-summary__grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 15px;
+}
+.pagos-sale-summary__grid div {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  min-width: 0;
+}
+.pagos-sale-summary__grid span {
+  color: #666666;
+  font-size: 0.77rem;
+}
+.pagos-sale-summary__grid strong {
+  overflow-wrap: anywhere;
+  color: #1A1A1A;
+  font-size: 0.9rem;
+}
+
+/* =====================================================
+   DETALLE DE VENTA Y PAGO
+   ===================================================== */
+.ventas-detail-section,
+.pagos-detail-section {
+  min-width: 0;
+}
+.ventas-detail-section h3,
+.pagos-detail-section h3 {
+  margin: 0 0 17px;
+  color: #1A1A1A;
+  font-size: 1rem;
+  font-weight: 700;
+}
+
+.ventas-detail-grid,
+.pagos-detail-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 17px;
+}
+.ventas-detail-grid div,
+.pagos-detail-grid div {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+  padding-bottom: 12px;
+  border-bottom: 1px solid #E5E5E5;
+}
+.ventas-detail-grid span,
+.pagos-detail-grid span {
+  color: #666666;
+  font-size: 0.78rem;
+}
+.ventas-detail-grid strong,
+.pagos-detail-grid strong {
+  overflow-wrap: anywhere;
+  color: #1A1A1A;
+  font-size: 0.9rem;
+  font-weight: 700;
+}
+
+/* =====================================================
+   TABLA DE DETALLES DE VENTA
+   ===================================================== */
+.ventas-detail-table-container {
+  width: 100%;
+  overflow-x: auto;
+  border: 1px solid #E5E5E5;
+  border-radius: 8px;
+}
+
+.ventas-detail-table {
+  width: 100%;
+  min-width: 480px;
+  border-collapse: collapse;
+}
+.ventas-detail-table th,
+.ventas-detail-table td {
+  padding: 11px 12px;
+  border-bottom: 1px solid #E5E5E5;
+  text-align: left;
+  font-size: 0.82rem;
+}
+.ventas-detail-table th {
+  color: #1A1A1A;
+  background: #F0F0F0;
+  font-weight: 700;
+}
+.ventas-detail-table td {
+  color: #1A1A1A;
+}
+.ventas-detail-table tbody tr:last-child td {
+  border-bottom: 0;
+}
+
+/* =====================================================
+   TOTALES DE VENTA
+   ===================================================== */
+.ventas-detail-totals {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin-left: auto;
+  width: min(100%, 320px);
+}
+.ventas-detail-totals > div {
+  display: flex;
+  justify-content: space-between;
+  gap: 15px;
+  color: #666666;
+  font-size: 0.88rem;
+}
+.ventas-detail-totals strong {
+  color: #1A1A1A;
+  font-weight: 700;
+}
+.ventas-detail-totals .ventas-detail-total {
+  padding-top: 12px;
+  border-top: 1px solid #E5E5E5;
+  color: #1A1A1A;
+  font-size: 1rem;
+  font-weight: 700;
+}
+
+/* =====================================================
+   AVISOS DEL FORMULARIO
+   ===================================================== */
+.pagos-form-notice,
+.ventas-form-notice {
+  margin: 0;
+  padding: 13px 15px;
+  color: #1A1A1A;
+  background: #FFF9E5;
+  border-left: 3px solid #FFD700;
+  border-radius: 4px;
+  font-size: 0.82rem;
+  line-height: 1.55;
+}
+
+/* =====================================================
+   MENSAJES
+   ===================================================== */
+.ventas-message,
+.pagos-message {
+  position: fixed;
+  z-index: 1200;
+  right: 24px;
+  bottom: 24px;
+  max-width: min(420px, 100vw - 32px);
+  padding: 15px 19px;
+  color: #1A1A1A;
+  background: #FFFFFF;
+  border: 1px solid #E5E5E5;
+  border-left: 4px solid #FFD700;
+  border-radius: 7px;
+  box-shadow: 0 8px 30px rgba(0, 0, 0, 0.13);
+  font-size: 0.88rem;
+  line-height: 1.5;
+}
+.ventas-message[hidden],
+.pagos-message[hidden] {
+  display: none !important;
+}
+.ventas-message--success,
+.pagos-message--success {
+  border-left-color: #218653;
+}
+.ventas-message--warning,
+.pagos-message--warning {
+  border-left-color: #A66A00;
+}
+.ventas-message--error,
+.pagos-message--error {
+  border-left-color: #C62828;
+}
+
+/* =====================================================
+   RESPONSIVE: TABLETS
+   ===================================================== */
+@media (max-width: 1100px) {
+  .ventas-summary,
+  .pagos-summary {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .ventas-filters__grid,
+  .pagos-filters__grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+/* =====================================================
+   RESPONSIVE: MÓVILES
+   ===================================================== */
+@media (max-width: 650px) {
+  .ventas-page .ventas-header,
+  .ventas-page .pagos-header,
+  .pagos-page .ventas-header,
+  .pagos-page .pagos-header {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+  .ventas-page .ventas-header > .ventas-button,
+  .ventas-page .pagos-header > .pagos-button,
+  .pagos-page .ventas-header > .ventas-button,
+  .pagos-page .pagos-header > .pagos-button {
+    width: 100%;
+  }
+  .ventas-summary,
+  .pagos-summary {
+    grid-template-columns: 1fr;
+    gap: 11px;
+  }
+  .ventas-summary-card,
+  .pagos-summary-card {
+    padding: 17px;
+  }
+  .ventas-filters,
+  .pagos-filters {
+    padding: 16px;
+  }
+  .ventas-filters__header,
+  .pagos-filters__header {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+  .ventas-filters__header > button,
+  .pagos-filters__header > button {
+    width: 100%;
+  }
+  .ventas-filters__grid,
+  .pagos-filters__grid {
+    grid-template-columns: 1fr;
+  }
+  .pagos-field--action .pagos-button {
+    width: 100%;
+  }
+  .ventas-modal,
+  .pagos-modal {
+    align-items: flex-end;
+    padding: 0;
+  }
+  .ventas-modal__content,
+  .pagos-modal__content {
+    width: 100%;
+    max-height: 92vh;
+    border-radius: 14px 14px 0 0;
+  }
+  .ventas-modal__header, .ventas-modal__body,
+  .pagos-modal__header,
+  .pagos-modal__body {
+    padding: 18px;
+  }
+  .ventas-modal__footer,
+  .pagos-modal__footer {
+    padding: 15px 18px;
+  }
+  .ventas-modal__footer > button,
+  .pagos-modal__footer > button {
+    flex: 1;
+  }
+  .ventas-detail-grid,
+  .pagos-detail-grid,
+  .pagos-sale-summary__grid {
+    grid-template-columns: 1fr;
+  }
+  .ventas-detail-totals {
+    width: 100%;
+  }
+  .ventas-message,
+  .pagos-message {
+    right: 12px;
+    bottom: 12px;
+    left: 12px;
+    max-width: none;
   }
 }
 

@@ -325,9 +325,9 @@ document.addEventListener("DOMContentLoaded", () => {
     });
 
     input.addEventListener("blur", () => {
-      if (input.value && (input.value.length < 7 || input.value.length > 15)) {
+      if (input.value && (input.value.length < 9 || input.value.length > 15)) {
         input.setCustomValidity(
-          "El teléfono debe contener entre 7 y 15 dígitos."
+          "El teléfono debe contener entre 9 y 15 dígitos."
         );
       } else {
         input.setCustomValidity("");
@@ -671,6 +671,7 @@ document.addEventListener("DOMContentLoaded", () => {
     telefono.type = "tel";
     telefono.inputMode = "numeric";
     telefono.maxLength = 15;
+    telefono.minLength = 9;
 
     const correo = document.createElement("input");
     correo.type = "email";

@@ -40,7 +40,10 @@ document.addEventListener("DOMContentLoaded", () => {
   const montoPago = document.getElementById("montoPagoProductos");
   const errorCheckout = document.getElementById("errorCheckoutProductos");
 
+  // Comprobante
   const confirmacion = document.getElementById("boletaCompraProductos");
+  const botonImprimir = document.getElementById("imprimirBoletaProductos");
+
   const confirmacionReferencia = document.getElementById(
     "confirmacionReferenciaProductos"
   );
@@ -210,16 +213,16 @@ document.addEventListener("DOMContentLoaded", () => {
     const documento = normalizarTexto(numero).toUpperCase();
 
     switch (obtenerTipoDocumento(tipo)) {
-      case 1: // DNI
+      case 1:
         return /^\d{8}$/.test(documento);
 
-      case 2: // Carné de extranjería
+      case 2:
         return /^\d{9,12}$/.test(documento);
 
-      case 3: // Pasaporte
+      case 3:
         return /^[A-Z0-9]{6,12}$/.test(documento);
 
-      case 4: // RUC
+      case 4:
         return /^\d{11}$/.test(documento);
 
       default:
@@ -757,7 +760,6 @@ document.addEventListener("DOMContentLoaded", () => {
   function actualizarParticipantes() {
     if (!contenedorParticipantes || !seccionParticipantes) return;
 
-    // Evita borrar los datos ya escritos cuando se vuelve a este paso.
     const clavesActuales = new Set();
 
     carrito.forEach(item => {
@@ -972,17 +974,6 @@ document.addEventListener("DOMContentLoaded", () => {
   // RESPUESTA DEL BACKEND
   // =========================================================
 
-  function obtenerValor(objeto, propiedades) {
-    for (const propiedad of propiedades) {
-      if (objeto?.[propiedad] !== undefined && objeto[propiedad] !== null) {
-        return objeto[propiedad];
-      }
-    }
-
-    return null;
-  }
-
-
   function formatearFecha(valor) {
     if (!valor) return "Pendiente de información";
 
@@ -1012,7 +1003,6 @@ document.addEventListener("DOMContentLoaded", () => {
 
     const saldoNoRegistrado = Math.max(0, total - abono);
 
-    // Referencia y estado
     confirmacionReferencia.textContent =
       `Pedido N.º ${respuesta.ventaId}`;
 
@@ -1022,12 +1012,10 @@ document.addEventListener("DOMContentLoaded", () => {
     confirmacionFechaLimite.textContent =
       formatearFecha(respuesta.fechaLimitePago);
 
-    // Importes definitivos calculados por el backend
     confirmacionTotal.textContent = dinero(total);
     confirmacionAbono.textContent = dinero(abono);
     confirmacionSaldo.textContent = dinero(saldoNoRegistrado);
 
-    // Detalles definitivos devueltos por el backend
     detalleConfirmacion.replaceChildren();
 
     if (!Array.isArray(respuesta.detalles) || respuesta.detalles.length === 0) {
@@ -1056,13 +1044,11 @@ document.addEventListener("DOMContentLoaded", () => {
       });
     }
 
-    // El pago se registra, pero todavía no está confirmado.
     mensajeConfirmacion.textContent =
       `Tu pedido se registró correctamente. Estado del pago: ${respuesta.estadoPago ?? "PENDIENTE"}. La academia deberá verificarlo.`;
 
     mostrarPaso(3);
   }
-
 
   function obtenerMensajeError(respuesta, texto) {
     if (respuesta?.message) return respuesta.message;
@@ -1173,6 +1159,22 @@ document.addEventListener("DOMContentLoaded", () => {
       }
     }
   }
+
+  // =========================================================
+  // IMPRESIÓN DEL COMPROBANTE
+  // =========================================================
+
+  botonImprimir?.addEventListener("click", () => {
+    if (
+      pasoActual !== 3 ||
+      !confirmacion ||
+      confirmacion.hidden
+    ) {
+      return;
+    }
+
+    window.print();
+  });
 
   // =========================================================
   // EVENTOS

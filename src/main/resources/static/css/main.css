@@ -6164,6 +6164,9 @@ img {
 }
 
 .boleta-papel {
+  width: 100%;
+  max-width: 850px;
+  margin: 0 auto;
   padding: clamp(1rem, 4vw, 2rem);
   border: 1px solid #dedbd4;
   border-top: 5px solid #FF2400;
@@ -6285,34 +6288,116 @@ img {
 }
 
 /* ==========================================
-   CONTENEDOR DE IMPRESIÓN
-   ========================================== */
-.boleta-impresion {
-  display: none;
-}
-
-/* ==========================================
-   REGLAS DE IMPRESIÓN
+   REGLAS DE IMPRESIÓN / GUARDAR COMO PDF
    ========================================== */
 @media print {
-  body:has(> .boleta-impresion) {
-    background: #fff;
-    overflow: visible;
+  @page {
+    size: A4;
+    margin: 12mm;
   }
-  body:has(> .boleta-impresion) > :not(.boleta-impresion) {
-    display: none;
+  html,
+  body {
+    width: 100% !important;
+    min-height: 0 !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    overflow: visible !important;
+    background: #fff !important;
   }
-  .boleta-impresion {
-    display: block;
-    padding: 0;
-    border: 0;
-    background: #fff;
+  /* Ocultar todo el contenido de la página */
+  body * {
+    visibility: hidden !important;
   }
-  .boleta-impresion .boleta-tabla {
-    overflow: visible;
+  /* Mostrar únicamente el diálogo y el comprobante */
+  #compraProductos,
+  #compraProductos #boletaCompraProductos,
+  #compraProductos #boletaCompraProductos * {
+    visibility: visible !important;
   }
-  .boleta-impresion tr {
+  /* Convertir el diálogo en una página imprimible */
+  #compraProductos {
+    position: static !important;
+    inset: auto !important;
+    display: block !important;
+    width: 100% !important;
+    max-width: none !important;
+    max-height: none !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    border: 0 !important;
+    border-radius: 0 !important;
+    box-shadow: none !important;
+    background: #fff !important;
+    color: #181818 !important;
+    overflow: visible !important;
+  }
+  #compraProductos::backdrop {
+    display: none !important;
+    background: transparent !important;
+  }
+  /* Ocultar encabezado y contenido del carrito */
+  #compraProductos .compra-cerrar,
+  #compraProductos .compra-encabezado,
+  #compraProductos .compra-contenido {
+    display: none !important;
+  }
+  /* Ocultar las acciones del comprobante */
+  #compraProductos #boletaCompraProductos > .compra-acciones {
+    display: none !important;
+  }
+  /* Área del comprobante */
+  #compraProductos #boletaCompraProductos {
+    position: static !important;
+    display: block !important;
+    width: 100% !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    background: #fff !important;
+    color: #181818 !important;
+    overflow: visible !important;
+  }
+  /* Papel del comprobante */
+  #compraProductos .boleta-papel {
+    width: 100% !important;
+    max-width: none !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    border: 0 !important;
+    border-top: 4px solid #FF2400 !important;
+    border-radius: 0 !important;
+    background: #fff !important;
+    color: #181818 !important;
+    box-shadow: none !important;
+  }
+  /* Tabla sin desplazamiento horizontal */
+  #compraProductos .boleta-tabla {
+    overflow: visible !important;
+  }
+  #compraProductos .boleta-tabla table {
+    width: 100% !important;
+    border-collapse: collapse !important;
+    page-break-inside: auto;
+  }
+  #compraProductos .boleta-tabla tr {
     break-inside: avoid;
+    page-break-inside: avoid;
+  }
+  #compraProductos .boleta-cabecera,
+  #compraProductos .boleta-datos,
+  #compraProductos .boleta-total {
+    break-inside: avoid;
+    page-break-inside: avoid;
+  }
+  /* Colores legibles en el PDF */
+  #compraProductos .boleta-mensaje,
+  #compraProductos .compra-aviso,
+  #compraProductos .boleta-cabecera p {
+    color: #333 !important;
+  }
+  #compraProductos .boleta-documento span,
+  #compraProductos .boleta-tabla th {
+    print-color-adjust: exact;
+    -webkit-print-color-adjust: exact;
   }
 }
 /* ==========================================

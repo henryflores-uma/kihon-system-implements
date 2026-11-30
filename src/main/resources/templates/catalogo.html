@@ -68,7 +68,7 @@
       </div>
 
       <div class="carousel-inner">
-        <!-- Diapositiva 1 -->
+        <!-- DIAPOSITIVA 1 -->
         <div class="carousel-item active">
           <img src="/img/slider1-catalogo.png" class="d-block w-100" alt="Entrenamiento de artes marciales"
             fetchpriority="high" />
@@ -89,7 +89,7 @@
           </div>
         </div>
 
-        <!-- Diapositiva 2 -->
+        <!-- DIAPOSITIVA 2 -->
         <div class="carousel-item">
           <img src="/img/slider2-catalogo.png" class="d-block w-100" alt="Preparación física y entrenamiento deportivo"
             loading="lazy" />
@@ -108,7 +108,7 @@
           </div>
         </div>
 
-        <!-- Diapositiva 3 -->
+        <!-- DIAPOSITIVA 3 -->
         <div class="carousel-item">
           <img src="/img/slider3-catalogo.png" class="d-block w-100" alt="Equipamiento para entrenamiento deportivo"
             loading="lazy" />
@@ -467,10 +467,6 @@
               mismo o registrar a otra persona.
             </p>
 
-            <!--
-                El JavaScript generará aquí los campos de cada servicio.
-                Los datos se enviarán como participantes dentro de CheckoutItemDTO.
-              -->
             <div id="participantesCompraProductos"></div>
           </section>
 
@@ -669,7 +665,13 @@
           </p>
         </article>
 
-        <div class="compra-acciones">
+        <!-- ACCIONES DEL COMPROBANTE -->
+        <div class="compra-acciones no-imprimir">
+          <button class="boton boton-secundario" type="button" id="imprimirBoletaProductos">
+            <span aria-hidden="true">⎙</span>
+            Imprimir / Guardar PDF
+          </button>
+
           <button class="boton boton-secundario" type="button" data-cerrar-carrito>
             Volver al catálogo
           </button>

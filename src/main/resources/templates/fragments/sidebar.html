@@ -2,25 +2,82 @@
   <div class="sidebar__logo">SUNK​​KU SINCHI</div>
 
   <nav class="sidebar__nav" aria-label="Navegación principal">
-    <a th:href="@{/admin/admin}" class="sidebar__link"> Dashboard </a>
 
-    <button
-      type="button"
-      class="sidebar__accordion-button"
-      data-target="gestionSubmenu"
-      aria-expanded="false"
-      aria-controls="gestionSubmenu"
-    >
+    <!-- DASHBOARD -->
+    <a th:href="@{/admin/admin}" class="sidebar__link">
+      Dashboard
+    </a>
+
+    <!-- GESTIÓN -->
+    <button type="button" class="sidebar__accordion-button" data-target="gestionSubmenu" aria-expanded="false"
+      aria-controls="gestionSubmenu">
       <span>Gestión</span>
       <span class="sidebar__accordion-arrow">▶</span>
     </button>
 
     <div id="gestionSubmenu" class="sidebar__submenu" hidden>
-      <a th:href="@{/admin/categorias}" class="sidebar__link"> Categorías </a>
+      <a th:href="@{/admin/categorias}" class="sidebar__link">
+        Categorías
+      </a>
 
-      <a th:href="@{/admin/productos}" class="sidebar__link"> Productos </a>
+      <a th:href="@{/admin/productos}" class="sidebar__link">
+        Productos
+      </a>
 
-      <a th:href="@{/admin/servicios}" class="sidebar__link"> Servicios </a>
+      <a th:href="@{/admin/servicios}" class="sidebar__link">
+        Servicios
+      </a>
     </div>
+
+    <!-- VENTAS -->
+    <button type="button" class="sidebar__accordion-button" data-target="ventasSubmenu" aria-expanded="false"
+      aria-controls="ventasSubmenu">
+      <span>Ventas</span>
+      <span class="sidebar__accordion-arrow">▶</span>
+    </button>
+
+    <div id="ventasSubmenu" class="sidebar__submenu" hidden>
+      <a th:href="@{/admin/ventas}" class="sidebar__link">
+        Ventas y pedidos
+      </a>
+
+      <a th:href="@{/admin/pagos}" class="sidebar__link">
+        Pagos y abonos
+      </a>
+
+      <a th:href="@{/admin/descuentos}" class="sidebar__link">
+        Descuentos
+      </a>
+    </div>
+
+    <!-- ADMINISTRACIÓN -->
+    <button type="button" class="sidebar__accordion-button" data-target="administracionSubmenu" aria-expanded="false"
+      aria-controls="administracionSubmenu">
+      <span>Administración</span>
+      <span class="sidebar__accordion-arrow">▶</span>
+    </button>
+
+    <div id="administracionSubmenu" class="sidebar__submenu" hidden>
+      <a th:href="@{/admin/reportes/ventas}" class="sidebar__link">
+        Reporte de ventas
+      </a>
+
+      <a th:href="@{/admin/reportes/ingresos}" class="sidebar__link">
+        Reporte de ingresos
+      </a>
+
+      <a th:href="@{/admin/reportes/clientes}" class="sidebar__link">
+        Reporte de clientes
+      </a>
+
+      <a th:href="@{/admin/reportes/inscripciones}" class="sidebar__link">
+        Reporte de inscripciones
+      </a>
+
+      <a th:href="@{/admin/reportes/inventario}" class="sidebar__link">
+        Reporte de inventario
+      </a>
+    </div>
+
   </nav>
 </aside>

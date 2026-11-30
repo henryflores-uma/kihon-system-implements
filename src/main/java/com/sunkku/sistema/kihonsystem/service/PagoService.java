@@ -29,6 +29,8 @@ public class PagoService {
     private static final String ANULADO = "ANULADO";
     private static final String COMPLETADA = "COMPLETADA";
 
+    private static final String INSCRIPCION_PENDIENTE = "PENDIENTE";
+
     private final PagoRepository pagoRepository;
     private final VentaRepository ventaRepository;
     private final FormaPagoService formaPagoService;
@@ -126,7 +128,7 @@ public class PagoService {
     }
 
     /**
-     * Calcula los importes que ya están comprometidos.
+     * Calcula los importes comprometidos de una venta.
      *
      * Incluye pagos PENDIENTES y CONFIRMADOS.
      * Excluye pagos ANULADOS.
@@ -229,7 +231,7 @@ public class PagoService {
 
         validarId(pagoId);
 
-        // Obtener inicialmente el pago para conocer su venta.
+        // 1. Obtener inicialmente el pago para conocer su venta.
         Pago pagoExistente = pagoRepository.findById(pagoId)
                 .orElseThrow(() -> new EntityNotFoundException(
                         "Pago no encontrado"));
@@ -241,16 +243,25 @@ public class PagoService {
                     "El pago no tiene una venta asociada");
         }
 
-        // Bloquear primero la venta.
-        Venta venta = ventaRepository.buscarPorIdConBloqueo(
-                pagoExistente.getVenta().getId())
+        Long ventaId = pagoExistente.getVenta().getId();
+
+        // 2. Bloquear la venta.
+        Venta venta = ventaRepository.buscarPorIdConBloqueo(ventaId)
                 .orElseThrow(() -> new EntityNotFoundException(
                         "Venta no encontrada"));
 
-        // Volver a obtener el pago dentro de la transacción.
+        // 3. Recuperar nuevamente el pago después del bloqueo.
         Pago pago = pagoRepository.findById(pagoId)
                 .orElseThrow(() -> new EntityNotFoundException(
                         "Pago no encontrado"));
+
+        // Verificar que el pago siga asociado a la venta bloqueada.
+        if (pago.getVenta() == null
+                || !venta.getId().equals(pago.getVenta().getId())) {
+
+            throw new IllegalStateException(
+                    "El pago no corresponde a la venta indicada");
+        }
 
         if (!PENDIENTE.equals(pago.getEstado())) {
             throw new IllegalStateException(
@@ -259,6 +270,14 @@ public class PagoService {
 
         validarVentaPendiente(venta);
 
+        if (pago.getMonto() == null
+                || pago.getMonto().compareTo(BigDecimal.ZERO) <= 0) {
+
+            throw new IllegalStateException(
+                    "El monto del pago es inválido");
+        }
+
+        // 4. Calcular el total confirmado hasta el momento.
         BigDecimal totalPagado = calcularTotalPagado(venta.getId());
 
         BigDecimal saldo = venta.getTotal().subtract(totalPagado);
@@ -274,8 +293,7 @@ public class PagoService {
 
         Venta ventaConDetalles = null;
 
-        // Si el pago completa la venta, validar primero
-        // que las inscripciones sigan vigentes.
+        // 5. Si el pago completa la venta, validar las inscripciones.
         if (completaVenta) {
 
             ventaConDetalles = ventaRepository
@@ -286,7 +304,7 @@ public class PagoService {
             validarInscripcionesVenta(ventaConDetalles);
         }
 
-        // Registrar la confirmación del pago.
+        // 6. Confirmar el pago.
         LocalDateTime ahora = LocalDateTime.now();
 
         pago.setEstado(CONFIRMADO);
@@ -295,19 +313,19 @@ public class PagoService {
 
         pagoRepository.save(pago);
 
-        // Completar la venta cuando se cubra el total.
+        // 7. Completar la venta si se alcanzó el importe total.
         if (completaVenta) {
 
             venta.setEstado(COMPLETADA);
 
             ventaRepository.save(venta);
 
-            // Descontar el inventario de los productos.
-            // Los servicios no generan movimientos.
+            // 8. Registrar las salidas de inventario.
+            // Solo se descuentan productos.
             movimientoInventarioService.registrarSalidasVenta(
                     ventaConDetalles);
 
-            // Confirmar las inscripciones de la venta.
+            // 9. Confirmar las inscripciones.
             confirmarInscripcionesVenta(ventaConDetalles);
         }
 
@@ -341,12 +359,17 @@ public class PagoService {
                         "Se encontró un detalle de servicio sin identificador");
             }
 
+            if (detalle.getCantidad() == null
+                    || detalle.getCantidad() <= 0) {
+
+                throw new IllegalStateException(
+                        "La cantidad del servicio es inválida");
+            }
+
             List<Inscripcion> inscripciones = inscripcionService.buscarPorDetalleVenta(
                     detalle.getId());
 
-            if (detalle.getCantidad() == null
-                    || inscripciones.size() != detalle.getCantidad()) {
-
+            if (inscripciones.size() != detalle.getCantidad()) {
                 throw new IllegalStateException(
                         "La cantidad de inscripciones no coincide con "
                                 + "la cantidad de servicios contratados");
@@ -354,17 +377,12 @@ public class PagoService {
 
             for (Inscripcion inscripcion : inscripciones) {
 
-                String estado = inscripcion.getEstado();
+                if (!INSCRIPCION_PENDIENTE.equals(
+                        inscripcion.getEstado())) {
 
-                if (CONFIRMADO.equals(estado)) {
-                    continue;
-                }
-
-                if (!PENDIENTE.equals(estado)) {
                     throw new IllegalStateException(
                             "No se puede completar la venta porque "
-                                    + "existe una inscripción vencida "
-                                    + "o cancelada");
+                                    + "existe una inscripción que no está pendiente");
                 }
 
                 if (inscripcion.getFechaLimitePago() == null
@@ -401,7 +419,9 @@ public class PagoService {
 
             for (Inscripcion inscripcion : inscripciones) {
 
-                if (PENDIENTE.equals(inscripcion.getEstado())) {
+                if (INSCRIPCION_PENDIENTE.equals(
+                        inscripcion.getEstado())) {
+
                     inscripcionService.confirmar(inscripcion.getId());
                 }
             }
@@ -429,7 +449,7 @@ public class PagoService {
         }
 
         // Bloquear la venta para evitar conflictos.
-        ventaRepository.buscarPorIdConBloqueo(
+        Venta venta = ventaRepository.buscarPorIdConBloqueo(
                 pagoExistente.getVenta().getId())
                 .orElseThrow(() -> new EntityNotFoundException(
                         "Venta no encontrada"));
@@ -438,6 +458,18 @@ public class PagoService {
         Pago pago = pagoRepository.findById(pagoId)
                 .orElseThrow(() -> new EntityNotFoundException(
                         "Pago no encontrado"));
+
+        if (pago.getVenta() == null
+                || !venta.getId().equals(pago.getVenta().getId())) {
+
+            throw new IllegalStateException(
+                    "El pago no corresponde a la venta indicada");
+        }
+
+        if (!PENDIENTE.equals(venta.getEstado())) {
+            throw new IllegalStateException(
+                    "Solo se pueden anular pagos de ventas pendientes");
+        }
 
         if (!PENDIENTE.equals(pago.getEstado())) {
             throw new IllegalStateException(
@@ -460,9 +492,13 @@ public class PagoService {
                     "Solo se pueden gestionar pagos de ventas pendientes");
         }
 
-        if (venta.getFechaLimitePago() != null
-                && !venta.getFechaLimitePago().isAfter(
-                        LocalDateTime.now())) {
+        if (venta.getFechaLimitePago() == null) {
+            throw new IllegalStateException(
+                    "La venta no tiene una fecha límite de pago");
+        }
+
+        if (!venta.getFechaLimitePago().isAfter(
+                LocalDateTime.now())) {
 
             throw new IllegalStateException(
                     "El plazo de pago de esta venta ha vencido");

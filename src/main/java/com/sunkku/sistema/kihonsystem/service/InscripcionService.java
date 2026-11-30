@@ -22,6 +22,7 @@ public class InscripcionService {
     private static final String PENDIENTE = "PENDIENTE";
     private static final String CONFIRMADA = "CONFIRMADA";
     private static final String CANCELADA = "CANCELADA";
+    private static final String VENCIDA = "VENCIDA";
 
     private final InscripcionRepository inscripcionRepository;
     private final DetalleVentaRepository detalleVentaRepository;
@@ -225,6 +226,89 @@ public class InscripcionService {
         }
 
         return inscripcionRepository.save(inscripcion);
+    }
+
+    // CANCELAR TODAS LAS INSCRIPCIONES PENDIENTES DE UNA VENTA
+    @Transactional
+    public int cancelarPendientesDeVenta(
+            Venta venta,
+            String observaciones) {
+
+        validarVenta(venta);
+        validarObservaciones(observaciones);
+
+        int totalCanceladas = 0;
+        LocalDateTime ahora = LocalDateTime.now();
+
+        for (DetalleVenta detalle : venta.getDetalles()) {
+
+            List<Inscripcion> inscripciones = inscripcionRepository.findByDetalleVentaIdAndEstado(
+                    detalle.getId(),
+                    PENDIENTE);
+
+            for (Inscripcion inscripcion : inscripciones) {
+
+                inscripcion.setEstado(CANCELADA);
+                inscripcion.setFechaCancelacion(ahora);
+
+                if (observaciones != null && !observaciones.isBlank()) {
+                    inscripcion.setObservaciones(observaciones.trim());
+                }
+
+                totalCanceladas++;
+            }
+
+            if (!inscripciones.isEmpty()) {
+                inscripcionRepository.saveAll(inscripciones);
+            }
+        }
+
+        return totalCanceladas;
+    }
+
+    // VENCER TODAS LAS INSCRIPCIONES PENDIENTES DE UNA VENTA
+    @Transactional
+    public int vencerPendientesDeVenta(Venta venta) {
+
+        validarVenta(venta);
+
+        int totalVencidas = 0;
+        LocalDateTime ahora = LocalDateTime.now();
+
+        for (DetalleVenta detalle : venta.getDetalles()) {
+
+            List<Inscripcion> inscripciones = inscripcionRepository.findByDetalleVentaIdAndEstado(
+                    detalle.getId(),
+                    PENDIENTE);
+
+            for (Inscripcion inscripcion : inscripciones) {
+
+                inscripcion.setEstado(VENCIDA);
+                inscripcion.setFechaCancelacion(ahora);
+
+                totalVencidas++;
+            }
+
+            if (!inscripciones.isEmpty()) {
+                inscripcionRepository.saveAll(inscripciones);
+            }
+        }
+
+        return totalVencidas;
+    }
+
+    // VALIDAR VENTA
+    private void validarVenta(Venta venta) {
+
+        if (venta == null || venta.getId() == null || venta.getId() <= 0) {
+            throw new IllegalArgumentException(
+                    "La venta indicada no es válida");
+        }
+
+        if (venta.getDetalles() == null) {
+            throw new IllegalStateException(
+                    "La venta no tiene una colección de detalles disponible");
+        }
     }
 
     // VALIDAR IDENTIFICADORES

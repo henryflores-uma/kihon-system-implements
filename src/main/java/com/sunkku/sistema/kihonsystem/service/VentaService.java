@@ -1,7 +1,10 @@
 
 package com.sunkku.sistema.kihonsystem.service;
 
+import com.sunkku.sistema.kihonsystem.model.Pago;
 import com.sunkku.sistema.kihonsystem.model.Venta;
+
+import com.sunkku.sistema.kihonsystem.repository.PagoRepository;
 import com.sunkku.sistema.kihonsystem.repository.VentaRepository;
 
 import jakarta.persistence.EntityNotFoundException;
@@ -22,10 +25,22 @@ public class VentaService {
     private static final String COMPLETADA = "COMPLETADA";
     private static final String ANULADA = "ANULADA";
 
-    private final VentaRepository ventaRepository;
+    private static final String PAGO_CONFIRMADO = "CONFIRMADO";
+    private static final String PAGO_PENDIENTE = "PENDIENTE";
+    private static final String PAGO_ANULADO = "ANULADO";
 
-    public VentaService(VentaRepository ventaRepository) {
+    private final VentaRepository ventaRepository;
+    private final PagoRepository pagoRepository;
+    private final InscripcionService inscripcionService;
+
+    public VentaService(
+            VentaRepository ventaRepository,
+            PagoRepository pagoRepository,
+            InscripcionService inscripcionService) {
+
         this.ventaRepository = ventaRepository;
+        this.pagoRepository = pagoRepository;
+        this.inscripcionService = inscripcionService;
     }
 
     // =========================================================
@@ -41,21 +56,27 @@ public class VentaService {
     // Buscar una venta por ID
     @Transactional(readOnly = true)
     public Optional<Venta> buscarPorId(Long id) {
+
         validarId(id);
+
         return ventaRepository.findById(id);
     }
 
     // Buscar una venta con sus detalles
     @Transactional(readOnly = true)
     public Optional<Venta> buscarConDetalles(Long id) {
+
         validarId(id);
+
         return ventaRepository.buscarVentaConDetalles(id);
     }
 
     // Buscar ventas por estado
     @Transactional(readOnly = true)
     public List<Venta> listarPorEstado(String estado) {
+
         validarEstado(estado);
+
         return ventaRepository.findByEstadoOrderByFechaVentaDesc(estado);
     }
 
@@ -114,20 +135,57 @@ public class VentaService {
     // ANULACIÓN
     // =========================================================
 
-    // Anular una venta pendiente
+    // Anular una venta pendiente y sus operaciones relacionadas
     @Transactional
     public Venta anular(Long id) {
 
         validarId(id);
 
-        Venta venta = ventaRepository.buscarPorIdConBloqueo(id)
-                .orElseThrow(() -> new EntityNotFoundException("Venta no encontrada"));
+        // 1. Bloquear la venta para evitar modificaciones concurrentes.
+        ventaRepository.buscarPorIdConBloqueo(id)
+                .orElseThrow(() -> new EntityNotFoundException(
+                        "Venta no encontrada"));
+
+        // 2. Recuperar la venta con sus detalles.
+        Venta venta = ventaRepository.buscarVentaConDetalles(id)
+                .orElseThrow(() -> new EntityNotFoundException(
+                        "No se pudieron recuperar los detalles de la venta"));
 
         if (!PENDIENTE.equals(venta.getEstado())) {
             throw new IllegalStateException(
                     "Solo se pueden anular ventas pendientes");
         }
 
+        // 3. No permitir anular si existen pagos confirmados.
+        boolean tienePagosConfirmados = pagoRepository.existsByVentaIdAndEstado(
+                id,
+                PAGO_CONFIRMADO);
+
+        if (tienePagosConfirmados) {
+            throw new IllegalStateException(
+                    "La venta tiene pagos confirmados. "
+                            + "Debe gestionarse la devolución antes de anularla");
+        }
+
+        // 4. Anular todos los pagos que todavía estén pendientes.
+        List<Pago> pagosPendientes = pagoRepository.findByVentaIdAndEstadoOrderByIdDesc(
+                id,
+                PAGO_PENDIENTE);
+
+        for (Pago pago : pagosPendientes) {
+            pago.setEstado(PAGO_ANULADO);
+        }
+
+        if (!pagosPendientes.isEmpty()) {
+            pagoRepository.saveAll(pagosPendientes);
+        }
+
+        // 5. Cancelar todas las inscripciones pendientes.
+        inscripcionService.cancelarPendientesDeVenta(
+                venta,
+                "Inscripción cancelada por anulación de la venta");
+
+        // 6. Finalmente, anular la venta.
         venta.setEstado(ANULADA);
 
         return ventaRepository.save(venta);
@@ -153,7 +211,8 @@ public class VentaService {
         }
 
         Venta venta = ventaRepository.findById(ventaId)
-                .orElseThrow(() -> new EntityNotFoundException("Venta no encontrada"));
+                .orElseThrow(() -> new EntityNotFoundException(
+                        "Venta no encontrada"));
 
         validarMontos(venta);
 

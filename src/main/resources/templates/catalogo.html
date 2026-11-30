@@ -22,7 +22,7 @@
 
   <!-- JavaScript del catálogo -->
   <script th:src="@{/js/catalogo.js(v=2)}" defer></script>
-  <script th:src="@{/js/carrito-productos.js(v=2)}" defer></script>
+  <script th:src="@{/js/carrito-productos.js(v=3)}" defer></script>
 </head>
 
 <body>
@@ -397,43 +397,6 @@
             Completa tus datos para registrar correctamente tu pedido.
           </p>
 
-          <!-- RESUMEN DEL PEDIDO EN EL PASO DE PAGO -->
-          <section class="compra-resumen compra-resumen-texto resumen-pedido-paso" id="resumenPedidoProductos"
-            aria-label="Resumen del pedido">
-            <h3>Resumen del pedido</h3>
-
-            <table class="resumen-tabla">
-              <thead>
-                <tr>
-                  <th scope="col">Concepto</th>
-                  <th scope="col">Cant.</th>
-                  <th scope="col">P. Unit.</th>
-                  <th scope="col">Descuento</th>
-                  <th scope="col">Importe</th>
-                </tr>
-              </thead>
-
-              <tbody id="resumenItemsProductos"></tbody>
-            </table>
-
-            <dl class="compra-totales">
-              <div>
-                <dt>Subtotal</dt>
-                <dd id="resumenSubtotalProductos">S/ 0.00</dd>
-              </div>
-
-              <div id="filaDescuentoProductos" class="compra-descuento" hidden>
-                <dt>Descuento</dt>
-                <dd id="resumenDescuentoProductos">− S/ 0.00</dd>
-              </div>
-
-              <div class="compra-total">
-                <dt>Total a pagar</dt>
-                <dd id="resumenTotalProductos">S/ 0.00</dd>
-              </div>
-            </dl>
-          </section>
-
           <!-- DATOS DEL COMPRADOR -->
           <fieldset class="compra-campos">
             <legend>Datos del comprador</legend>
@@ -601,8 +564,27 @@
           </div>
         </form>
 
-        <!-- RESUMEN DEL PEDIDO -->
-        <aside class="compra-resumen compra-resumen-texto" aria-label="Resumen del carrito" aria-live="polite">
+        <aside id="resumenPedidoProductos" class="compra-resumen compra-resumen-texto"
+          aria-labelledby="tituloResumenPedidoProductos" aria-live="polite" hidden>
+          <h3 id="tituloResumenPedidoProductos">Resumen del pedido</h3>
+          <ul id="resumenItemsProductos" class="list-unstyled mb-0"></ul>
+          <dl class="compra-totales">
+            <div>
+              <dt>Subtotal</dt>
+              <dd id="resumenSubtotalProductos">—</dd>
+            </div>
+            <div>
+              <dt>Descuento</dt>
+              <dd id="resumenDescuentoProductos">—</dd>
+            </div>
+            <div class="compra-total">
+              <dt>Total a pagar</dt>
+              <dd id="resumenTotalProductos">—</dd>
+            </div>
+          </dl>
+        </aside>
+
+        <aside id="resumenCarritoProductos" class="compra-resumen compra-resumen-texto" aria-label="Resumen del carrito" aria-live="polite">
           <h3>Resumen del pedido</h3>
 
           <dl class="compra-totales">
@@ -611,16 +593,23 @@
               <dd id="unidadesCompraProductos">0</dd>
             </div>
 
-            <div class="compra-total">
+            <div>
               <dt>Subtotal</dt>
+              <dd id="subtotalCompraProductos">S/ 0.00</dd>
+            </div>
+
+            <div>
+              <dt>Descuento</dt>
+              <dd id="descuentoCompraProductos">S/ 0.00</dd>
+            </div>
+
+            <div class="compra-total">
+              <dt>Total a pagar</dt>
               <dd id="totalCompraProductos">S/ 0.00</dd>
             </div>
           </dl>
 
-          <p>
-            El importe definitivo, descuentos incluidos, se mostrará al
-            continuar al pago.
-          </p>
+          <p id="estadoCotizacionCarrito" hidden></p>
         </aside>
       </div>
 
@@ -658,11 +647,6 @@
             </div>
 
             <div>
-              <strong>Total del pedido</strong>
-              <p id="confirmacionTotalProductos">S/ 0.00</p>
-            </div>
-
-            <div>
               <strong>Abono registrado (pendiente de verificación)</strong>
               <p id="confirmacionAbonoProductos">S/ 0.00</p>
             </div>
@@ -678,12 +662,27 @@
               <thead>
                 <tr>
                   <th scope="col">Concepto</th>
-                  <th scope="col">Cantidad</th>
+                  <th scope="col">Cantidad × precio</th>
+                  <th scope="col">Descuento</th>
                   <th scope="col">Importe</th>
                 </tr>
               </thead>
 
               <tbody id="detalleBoletaProductos"></tbody>
+              <tfoot>
+                <tr>
+                  <th scope="row" colspan="3">Subtotal</th>
+                  <td id="confirmacionSubtotalProductos">S/ 0.00</td>
+                </tr>
+                <tr>
+                  <th scope="row" colspan="3">Descuento aplicado</th>
+                  <td id="confirmacionDescuentoProductos">S/ 0.00</td>
+                </tr>
+                <tr class="fw-bold">
+                  <th scope="row" colspan="3">Total del pedido</th>
+                  <td id="confirmacionTotalProductos">S/ 0.00</td>
+                </tr>
+              </tfoot>
             </table>
           </div>
 

@@ -6357,6 +6357,10 @@ img {
     overflow: visible !important;
     background: #fff !important;
   }
+  .pagina-catalogo:has(> #compraProductos[open] #boletaCompraProductos:not([hidden])) > :not(#compraProductos) {
+    display: none !important;
+  }
+
   /* Ocultar todo el contenido de la página */
   body * {
     visibility: hidden !important;

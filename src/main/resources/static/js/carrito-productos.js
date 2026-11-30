@@ -54,6 +54,7 @@ document.addEventListener("DOMContentLoaded", () => {
   // Comprobante
   const confirmacion = document.getElementById("boletaCompraProductos");
   const botonImprimir = document.getElementById("imprimirBoletaProductos");
+  const botonGuardarBoleta = document.getElementById("guardarBoletaProductos");
 
   const confirmacionReferencia = document.getElementById(
     "confirmacionReferenciaProductos"
@@ -1572,6 +1573,10 @@ document.addEventListener("DOMContentLoaded", () => {
         `Pedido N.º ${respuesta.ventaId}`;
     }
 
+    if (botonGuardarBoleta) {
+      botonGuardarBoleta.dataset.ventaId = respuesta.ventaId;
+    }
+
     if (enlaceSeguimiento) {
       enlaceSeguimiento.href =
         `/seguimiento?pedido=${encodeURIComponent(respuesta.ventaId)}`;
@@ -1795,8 +1800,35 @@ document.addEventListener("DOMContentLoaded", () => {
   }
 
   // =========================================================
-  // IMPRESIÓN DEL COMPROBANTE
+  // EXPORTACIÓN E IMPRESIÓN DEL COMPROBANTE
   // =========================================================
+
+  botonGuardarBoleta?.addEventListener("click", async () => {
+    const papel = confirmacion?.querySelector(".boleta-papel");
+    if (pasoActual !== 3 || confirmacion.hidden || !papel || botonGuardarBoleta.disabled) {
+      return;
+    }
+
+    botonGuardarBoleta.disabled = true;
+    botonGuardarBoleta.textContent = "Preparando PDF…";
+
+    try {
+      await document.fonts.ready;
+      await window.html2pdf().set({
+        filename: "boleta-pedido-" + botonGuardarBoleta.dataset.ventaId + ".pdf",
+        margin: 12,
+        jsPDF: { unit: "mm", format: "a4", orientation: "portrait" },
+        html2canvas: { scale: 2, backgroundColor: "#ffffff", logging: false },
+        image: { type: "png" },
+        pagebreak: { mode: ["css"], avoid: [".boleta-cabecera", ".boleta-datos", "tr"] }
+      }).from(papel).save();
+    } catch {
+      mostrarAviso("No se pudo guardar el PDF. Inténtalo nuevamente.");
+    } finally {
+      botonGuardarBoleta.disabled = false;
+      botonGuardarBoleta.textContent = "Guardar PDF";
+    }
+  });
 
   botonImprimir?.addEventListener("click", () => {
     if (

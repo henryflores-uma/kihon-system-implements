@@ -22,11 +22,12 @@ document.addEventListener("DOMContentLoaded", () => {
 
   const contadorCarrito = document.querySelector(".carrito-contador");
   const unidadesCarrito = document.getElementById("unidadesCompraProductos");
+  const subtotalCarrito = document.getElementById("subtotalCompraProductos");
+  const descuentoCarrito = document.getElementById("descuentoCompraProductos");
   const totalCarrito = document.getElementById("totalCompraProductos");
+  const estadoCotizacionCarrito = document.getElementById("estadoCotizacionCarrito");
 
-  const resumenCarrito = document.querySelector(
-    "#compraProductos .compra-resumen"
-  );
+  const resumenCarrito = document.getElementById("resumenCarritoProductos");
 
   const paso = document.getElementById("pasoCompraProductos");
   const titulo = document.getElementById("tituloCompraProductos");
@@ -45,7 +46,7 @@ document.addEventListener("DOMContentLoaded", () => {
   // Resumen del pedido en el paso de pago
   const resumenItems = document.getElementById("resumenItemsProductos");
   const resumenSubtotal = document.getElementById("resumenSubtotalProductos");
-  const filaDescuento = document.getElementById("filaDescuentoProductos");
+  const resumenPedido = document.getElementById("resumenPedidoProductos");
   const resumenDescuento = document.getElementById("resumenDescuentoProductos");
   const resumenTotal = document.getElementById("resumenTotalProductos");
   const enlaceSeguimiento = document.getElementById("enlaceSeguimientoProductos");
@@ -66,6 +67,8 @@ document.addEventListener("DOMContentLoaded", () => {
     "confirmacionFechaLimiteProductos"
   );
 
+  const confirmacionSubtotal = document.getElementById("confirmacionSubtotalProductos");
+  const confirmacionDescuento = document.getElementById("confirmacionDescuentoProductos");
   const confirmacionTotal = document.getElementById(
     "confirmacionTotalProductos"
   );
@@ -112,6 +115,7 @@ document.addEventListener("DOMContentLoaded", () => {
   let enviando = false;
   let pasoActual = 1;
   let cotizacionActual = null;
+  let solicitudCotizacionCarrito;
 
   // Identifica las solicitudes de búsqueda de cada campo.
   const solicitudesPersona = new WeakMap();
@@ -183,6 +187,10 @@ document.addEventListener("DOMContentLoaded", () => {
 
     if (resumenCarrito) {
       resumenCarrito.hidden = numero !== 1;
+    }
+
+    if (resumenPedido) {
+      resumenPedido.hidden = numero !== 2;
     }
 
     if (confirmacion) {
@@ -882,7 +890,6 @@ document.addEventListener("DOMContentLoaded", () => {
     });
 
     const unidades = calcularUnidades();
-    const total = calcularTotalReferencial();
 
     if (carritoVacio) {
       carritoVacio.hidden = carrito.size > 0;
@@ -896,15 +903,13 @@ document.addEventListener("DOMContentLoaded", () => {
       unidadesCarrito.textContent = unidades;
     }
 
-    if (totalCarrito) {
-      totalCarrito.textContent = dinero(total);
-    }
-
     if (botonContinuar) {
       botonContinuar.disabled = carrito.size === 0;
     }
 
+    cotizacionActual = null;
     pintarResumenPedido();
+    actualizarCotizacionCarrito();
   }
 
   // =========================================================
@@ -919,11 +924,44 @@ document.addEventListener("DOMContentLoaded", () => {
     }));
   }
 
-  async function obtenerCotizacion() {
+  function pintarCotizacionCarrito(cotizacion, mensaje = "") {
+    const importePendiente = carrito.size ? "—" : dinero(0);
+    subtotalCarrito.textContent = cotizacion ? dinero(cotizacion.subtotal) : importePendiente;
+    descuentoCarrito.textContent = cotizacion
+      ? (cotizacion.descuento > 0 ? "− " : "") + dinero(cotizacion.descuento)
+      : importePendiente;
+    totalCarrito.textContent = cotizacion ? dinero(cotizacion.total) : importePendiente;
+    estadoCotizacionCarrito.textContent = mensaje;
+    estadoCotizacionCarrito.hidden = !mensaje;
+  }
+
+  async function actualizarCotizacionCarrito() {
+    if (!estadoCotizacionCarrito) return;
+
+    solicitudCotizacionCarrito?.abort();
     if (carrito.size === 0) {
-      cotizacionActual = null;
-      return null;
+      pintarCotizacionCarrito(null);
+      return;
     }
+
+    const solicitud = new AbortController();
+    solicitudCotizacionCarrito = solicitud;
+    pintarCotizacionCarrito(null, "Calculando el total…");
+
+    try {
+      const cotizacion = await obtenerCotizacion(solicitud.signal);
+      if (!solicitud.signal.aborted) {
+        pintarCotizacionCarrito(cotizacion);
+      }
+    } catch (error) {
+      if (!solicitud.signal.aborted) {
+        pintarCotizacionCarrito(null, error.message);
+      }
+    }
+  }
+
+  async function obtenerCotizacion(signal) {
+    if (carrito.size === 0) return null;
 
     const headers = {
       "Content-Type": "application/json",
@@ -938,7 +976,8 @@ document.addEventListener("DOMContentLoaded", () => {
       method: "POST",
       headers,
       credentials: "same-origin",
-      body: JSON.stringify({ items: construirItemsCotizacion() })
+      body: JSON.stringify({ items: construirItemsCotizacion() }),
+      signal
     });
 
     const texto = await respuesta.text();
@@ -966,105 +1005,59 @@ document.addEventListener("DOMContentLoaded", () => {
       );
     }
 
-    cotizacionActual = datos;
-
     return datos;
   }
 
+  function importeDescuento(importe) {
+    return (importe > 0 ? "− " : "") + dinero(importe);
+  }
+
   function pintarResumenPedido() {
-    if (resumenItems) {
-      resumenItems.replaceChildren();
+    if (!resumenPedido) return;
 
-      const itemsCotizados =
-        cotizacionActual && Array.isArray(cotizacionActual.items)
-          ? cotizacionActual.items
-          : null;
-
-      if (itemsCotizados) {
-        itemsCotizados.forEach(item => {
-          const fila = document.createElement("tr");
-
-          const concepto = document.createElement("td");
-          concepto.textContent = item.nombre ?? "Artículo";
-
-          const cantidad = document.createElement("td");
-          cantidad.textContent = item.cantidad ?? 1;
-
-          const unitario = document.createElement("td");
-          unitario.textContent = dinero(item.precioUnitario ?? 0);
-
-          const descuentoItem = document.createElement("td");
-          const descuentoLinea = Number(item.descuento ?? 0);
-          descuentoItem.textContent =
-            descuentoLinea > 0 ? "− " + dinero(descuentoLinea) : "—";
-
-          const importe = document.createElement("td");
-          importe.textContent = dinero(item.subtotal ?? 0);
-
-          fila.append(concepto, cantidad, unitario, descuentoItem, importe);
-          resumenItems.appendChild(fila);
-        });
-      } else {
-        carrito.forEach(item => {
-          const fila = document.createElement("tr");
-
-          const concepto = document.createElement("td");
-          concepto.textContent = item.nombre;
-
-          const cantidad = document.createElement("td");
-          cantidad.textContent = item.cantidad;
-
-          const unitario = document.createElement("td");
-          unitario.textContent = dinero(item.precio);
-
-          const descuentoItem = document.createElement("td");
-          descuentoItem.textContent = "—";
-
-          const importe = document.createElement("td");
-          importe.textContent = dinero(item.precio * item.cantidad);
-
-          fila.append(concepto, cantidad, unitario, descuentoItem, importe);
-          resumenItems.appendChild(fila);
-        });
-      }
-    }
-
-    // Totales: desde la cotización si está disponible; si no, referencial.
     const cotizacion = cotizacionActual;
+    const items = cotizacion?.items ?? carrito.values();
+    resumenItems.replaceChildren();
 
-    const subtotal = cotizacion
-      ? Number(cotizacion.subtotal ?? 0)
-      : calcularTotalReferencial();
+    for (const item of items) {
+      const fila = document.createElement("li");
+      fila.className = "py-2 border-bottom border-secondary";
 
-    const descuento = cotizacion
-      ? Number(cotizacion.descuento ?? 0)
-      : 0;
+      const encabezado = document.createElement("div");
+      encabezado.className = "d-flex justify-content-between align-items-start gap-2";
 
-    const total = cotizacion
-      ? Number(cotizacion.total ?? 0)
-      : calcularTotalReferencial();
+      const nombre = document.createElement("strong");
+      nombre.className = "text-break";
+      nombre.textContent = item.nombre ?? "Artículo";
 
-    if (resumenSubtotal) {
-      resumenSubtotal.textContent = dinero(subtotal);
+      const importe = document.createElement("strong");
+      importe.className = "text-nowrap";
+      importe.textContent = cotizacion ? dinero(item.subtotal) : "—";
+
+      const detalle = document.createElement("small");
+      detalle.className = "d-block mt-1 opacity-75";
+      detalle.textContent = item.cantidad + " × " + dinero(item.precioUnitario ?? item.precio);
+
+      if (cotizacion) {
+        detalle.textContent += item.descuento > 0
+          ? " · Descuento " + importeDescuento(item.descuento)
+          : " · Sin descuento";
+      }
+
+      encabezado.append(nombre, importe);
+      fila.append(encabezado, detalle);
+      resumenItems.appendChild(fila);
     }
 
-    if (filaDescuento) {
-      filaDescuento.hidden = descuento <= 0;
-    }
-
-    if (resumenDescuento) {
-      resumenDescuento.textContent =
-        descuento > 0 ? "− " + dinero(descuento) : dinero(descuento);
-    }
-
-    if (resumenTotal) {
-      resumenTotal.textContent = dinero(total);
-    }
+    resumenSubtotal.textContent = cotizacion ? dinero(cotizacion.subtotal) : "—";
+    resumenDescuento.textContent = cotizacion ? importeDescuento(cotizacion.descuento) : "—";
+    resumenTotal.textContent = cotizacion ? dinero(cotizacion.total) : "—";
   }
 
   async function actualizarResumenPedido(prefillMonto = false) {
     try {
       const cotizacion = await obtenerCotizacion();
+      cotizacionActual = cotizacion;
 
       if (!cotizacion) {
         pintarResumenPedido();
@@ -1594,6 +1587,14 @@ document.addEventListener("DOMContentLoaded", () => {
         formatearFecha(respuesta.fechaLimitePago);
     }
 
+    if (confirmacionSubtotal) {
+      confirmacionSubtotal.textContent = dinero(respuesta.subtotal ?? total);
+    }
+
+    if (confirmacionDescuento) {
+      confirmacionDescuento.textContent = importeDescuento(respuesta.descuento ?? 0);
+    }
+
     if (confirmacionTotal) {
       confirmacionTotal.textContent = dinero(total);
     }
@@ -1616,7 +1617,7 @@ document.addEventListener("DOMContentLoaded", () => {
         const fila = document.createElement("tr");
         const celda = document.createElement("td");
 
-        celda.colSpan = 3;
+        celda.colSpan = 4;
         celda.textContent =
           "No se recibieron detalles del pedido.";
 
@@ -1628,14 +1629,16 @@ document.addEventListener("DOMContentLoaded", () => {
           const fila = document.createElement("tr");
 
           const concepto = document.createElement("td");
-          const cantidad = document.createElement("td");
+          const precio = document.createElement("td");
+          const descuento = document.createElement("td");
           const importe = document.createElement("td");
 
           concepto.textContent = detalle.nombre ?? "Artículo";
-          cantidad.textContent = detalle.cantidad ?? 0;
+          precio.textContent = (detalle.cantidad ?? 0) + " × " + dinero(detalle.precioUnitario ?? 0);
+          descuento.textContent = importeDescuento(detalle.descuento ?? 0);
           importe.textContent = dinero(detalle.subtotal ?? 0);
 
-          fila.append(concepto, cantidad, importe);
+          fila.append(concepto, precio, descuento, importe);
           detalleConfirmacion.appendChild(fila);
         });
       }
@@ -1825,6 +1828,7 @@ document.addEventListener("DOMContentLoaded", () => {
     evento.preventDefault();
 
     mostrarPaso(1);
+    actualizarCotizacionCarrito();
 
     if (dialogo && !dialogo.open) {
       dialogo.showModal();

@@ -12,6 +12,7 @@ import org.openpdf.text.pdf.PdfPCell;
 import org.openpdf.text.pdf.PdfPTable;
 import org.openpdf.text.pdf.PdfWriter;
 
+import com.sunkku.sistema.kihonsystem.dto.reportes.ReporteClientesDTO;
 import com.sunkku.sistema.kihonsystem.dto.reportes.ReporteVentasDTO;
 import com.sunkku.sistema.kihonsystem.dto.reportes.ReporteIngresosDTO;
 
@@ -22,6 +23,7 @@ import java.text.NumberFormat;
 import java.time.LocalDateTime;
 import java.time.ZoneId;
 import java.time.format.DateTimeFormatter;
+import java.util.ArrayList;
 import java.util.Base64;
 import java.util.List;
 import java.util.Locale;
@@ -78,6 +80,156 @@ public class ReporteExportacionService {
     private static final DateTimeFormatter FORMATO_MES = DateTimeFormatter.ofPattern("MMMM yyyy", LOCALE);
 
     private static final String MONEDA = "S/";
+
+    private record FilaClientes(String etiqueta, long cantidad) {
+    }
+
+    private record SeccionClientes(String titulo, String encabezado, String grafico, List<FilaClientes> filas) {
+    }
+
+    private List<SeccionClientes> seccionesClientes(ReporteClientesDTO reporte) {
+        var indicadores = reporte.indicadores();
+        var destacados = new ArrayList<FilaClientes>();
+        if (reporte.mesMayorRegistro() != null) {
+            var mes = reporte.mesMayorRegistro();
+            destacados.add(new FilaClientes("Mayor registro: " + mes.periodo(), mes.cantidadClientes()));
+        }
+        if (reporte.mesMenorRegistro() != null) {
+            var mes = reporte.mesMenorRegistro();
+            destacados.add(new FilaClientes("Menor registro: " + mes.periodo(), mes.cantidadClientes()));
+        }
+
+        return List.of(
+                new SeccionClientes("Indicadores generales", "Indicador", null, List.of(
+                        new FilaClientes("Total de clientes", indicadores.totalClientes()),
+                        new FilaClientes("Clientes activos", indicadores.clientesActivos()),
+                        new FilaClientes("Clientes inactivos", indicadores.clientesInactivos()),
+                        new FilaClientes("Nuevos en el período", indicadores.nuevosClientes()))),
+                new SeccionClientes("Meses destacados", "Mes", null, destacados),
+                new SeccionClientes("Nuevos clientes por mes", "Mes", "mensual",
+                        reporte.clientesPorMes().stream()
+                                .map(mes -> new FilaClientes(mes.periodo(), mes.cantidadClientes())).toList()),
+                new SeccionClientes("Frecuencia de compra", "Unidades por cliente", "frecuencia",
+                        reporte.clientesPorFrecuenciaCompra().stream()
+                                .map(fila -> new FilaClientes(fila.frecuencia(), fila.cantidadClientes())).toList()),
+                new SeccionClientes("Clientes por estado", "Estado", "estado",
+                        reporte.clientesPorEstado().stream()
+                                .map(fila -> new FilaClientes(fila.estado(), fila.cantidadClientes())).toList()),
+                new SeccionClientes("Ranking mensual de registros", "Mes", null,
+                        reporte.rankingMensual().stream()
+                                .map(mes -> new FilaClientes(mes.periodo(), mes.cantidadClientes())).toList()));
+    }
+
+    private String periodoClientes(ReporteClientesDTO reporte) {
+        return "Período: " + formatoFecha(reporte.fechaInicio()) + " al " + formatoFecha(reporte.fechaFin());
+    }
+
+    public byte[] exportarClientesPdf(ReporteClientesDTO reporte, Map<String, String> graficos) throws Exception {
+        try (var salida = new ByteArrayOutputStream();
+                var documento = new Document(PageSize.A4, 36, 36, 40, 40)) {
+            PdfWriter.getInstance(documento, salida);
+            documento.open();
+
+            Font titulo = new Font(Font.HELVETICA, 18, Font.BOLD);
+            Font seccion = new Font(Font.HELVETICA, 13, Font.BOLD);
+            Font encabezado = new Font(Font.HELVETICA, 9, Font.BOLD);
+            Font normal = new Font(Font.HELVETICA, 9, Font.NORMAL);
+            documento.add(new Paragraph("REPORTE DE CLIENTES", titulo));
+            documento.add(new Paragraph("Academia de Karate Sunkku Sinchi", normal));
+            documento.add(new Paragraph(periodoClientes(reporte), normal));
+            documento.add(new Paragraph("Generado: " + fechaHoraGeneracion(), normal));
+
+            for (var bloque : seccionesClientes(reporte)) {
+                agregarTituloPDF(documento, bloque.titulo(), seccion);
+                var tabla = new PdfPTable(new float[] { 3, 1 });
+                tabla.setWidthPercentage(100);
+                agregarEncabezadosPDF(tabla, encabezado, bloque.encabezado(), "Clientes");
+                tabla.setHeaderRows(1);
+                for (var fila : bloque.filas()) {
+                    agregarCeldasPDF(tabla, normal, fila.etiqueta(), numero(fila.cantidad()));
+                }
+                if (bloque.filas().isEmpty()) {
+                    agregarCeldasPDF(tabla, normal, "Sin datos", "—");
+                }
+                documento.add(tabla);
+
+                if (bloque.grafico() != null) {
+                    agregarImagenPDF(documento, graficos, bloque.grafico());
+                }
+            }
+
+            documento.close();
+            return salida.toByteArray();
+        }
+    }
+
+    public byte[] exportarClientesWord(ReporteClientesDTO reporte, Map<String, String> graficos) throws Exception {
+        try (var salida = new ByteArrayOutputStream(); var documento = new XWPFDocument()) {
+            agregarTituloWord(documento, "REPORTE DE CLIENTES", 20);
+            agregarTextoWord(documento, "Academia de Karate Sunkku Sinchi", false);
+            agregarTextoWord(documento, periodoClientes(reporte), false);
+            agregarTextoWord(documento, "Generado: " + fechaHoraGeneracion(), false);
+
+            for (var bloque : seccionesClientes(reporte)) {
+                agregarTituloWord(documento, bloque.titulo(), 14);
+                var tabla = documento.createTable(1, 2);
+                tabla.setWidth("100%");
+                establecerFilaWord(tabla.getRow(0), bloque.encabezado(), "Clientes");
+                tabla.getRow(0).setRepeatHeader(true);
+                for (var fila : bloque.filas()) {
+                    agregarFilaWord(tabla, fila.etiqueta(), numero(fila.cantidad()));
+                }
+                if (bloque.filas().isEmpty()) {
+                    agregarFilaWord(tabla, "Sin datos", "—");
+                }
+                if (bloque.grafico() != null && graficos.containsKey(bloque.grafico())) {
+                    agregarImagenWord(documento, graficos, bloque.grafico());
+                }
+            }
+
+            documento.write(salida);
+            return salida.toByteArray();
+        }
+    }
+
+    public byte[] exportarClientesExcel(ReporteClientesDTO reporte) throws Exception {
+        try (var salida = new ByteArrayOutputStream(); var libro = new XSSFWorkbook()) {
+            var estiloTitulo = crearEstiloTitulo(libro);
+            var estiloEncabezado = crearEstiloEncabezado(libro);
+            for (var bloque : seccionesClientes(reporte)) {
+                var hoja = libro.createSheet(bloque.titulo());
+                var titulo = hoja.createRow(0).createCell(0);
+                titulo.setCellValue(bloque.titulo());
+                titulo.setCellStyle(estiloTitulo);
+                var encabezados = hoja.createRow(1);
+                var etiqueta = encabezados.createCell(0);
+                etiqueta.setCellValue(bloque.encabezado());
+                etiqueta.setCellStyle(estiloEncabezado);
+                var cantidad = encabezados.createCell(1);
+                cantidad.setCellValue("Clientes");
+                cantidad.setCellStyle(estiloEncabezado);
+
+                // El generador de gráficos de Excel lee las filas de datos desde el índice 2.
+                int indice = 2;
+                for (var fila : bloque.filas()) {
+                    var renglon = hoja.createRow(indice++);
+                    renglon.createCell(0).setCellValue(fila.etiqueta());
+                    renglon.createCell(1).setCellValue(fila.cantidad());
+                }
+                hoja.getRow(0).createCell(2).setCellValue(periodoClientes(reporte));
+                hoja.setColumnWidth(0, 38 * 256);
+                hoja.setColumnWidth(1, 14 * 256);
+                hoja.createFreezePane(0, 2);
+                if (bloque.grafico() != null && !bloque.filas().isEmpty()) {
+                    crearGraficoExcel(hoja, bloque.titulo(), bloque.encabezado(), "Clientes",
+                            0, 1, indice - 1, 3, 2, 12, 18);
+                }
+            }
+
+            libro.write(salida);
+            return salida.toByteArray();
+        }
+    }
 
     // =========================================================
     // 1. EXPORTACIÓN PDF

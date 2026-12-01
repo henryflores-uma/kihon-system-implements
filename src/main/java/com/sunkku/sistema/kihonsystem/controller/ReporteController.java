@@ -30,7 +30,7 @@ import org.springframework.web.server.ResponseStatusException;
 @RequestMapping("/admin/reportes")
 public class ReporteController {
 
-        private static final LocalDate INICIO_CLIENTES_PREDETERMINADO = LocalDate.of(2026, 10, 1);
+    private static final LocalDate INICIO_CLIENTES_PREDETERMINADO = LocalDate.of(2026, 10, 1);
     private static final LocalDate FIN_CLIENTES_PREDETERMINADO = LocalDate.of(2026, 12, 10);
 
     private final ReporteService reporteService;
@@ -156,8 +156,6 @@ public class ReporteController {
 
             Model model) {
 
-        
-
         LocalDate inicio = fechaInicio != null ? fechaInicio : INICIO_CLIENTES_PREDETERMINADO;
         LocalDate fin = fechaFin != null ? fechaFin : FIN_CLIENTES_PREDETERMINADO;
 
@@ -228,8 +226,40 @@ public class ReporteController {
     }
 
     // =========================================================
-    // 6. EXPORTAR REPORTE DE VENTAS
+    // 6. EXPORTAR REPORTES
     // =========================================================
+
+    @PostMapping("/clientes/exportar/{formato}")
+    public ResponseEntity<byte[]> exportarReporteClientes(
+            @PathVariable String formato,
+            @RequestBody ReporteExportacionRequest request) {
+        LocalDate inicio = request.fechaInicio() != null ? request.fechaInicio() : INICIO_CLIENTES_PREDETERMINADO;
+        LocalDate fin = request.fechaFin() != null ? request.fechaFin() : FIN_CLIENTES_PREDETERMINADO;
+        validarPeriodo(inicio, fin);
+
+        String tipo = formato.toLowerCase(java.util.Locale.ROOT);
+        if (!tipo.equals("pdf") && !tipo.equals("word") && !tipo.equals("excel")) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Utiliza PDF, Word o Excel.");
+        }
+
+        var reporte = reporteService.obtenerReporteClientes(inicio, fin);
+        Map<String, String> graficos = request.graficos() == null ? Map.of() : request.graficos();
+        String nombre = "reporte-clientes-" + inicio + "-a-" + fin;
+
+        try {
+            return switch (tipo) {
+                case "pdf" -> descargarReporte(reporteExportacionService.exportarClientesPdf(reporte, graficos),
+                        nombre + ".pdf", "application/pdf");
+                case "word" -> descargarReporte(reporteExportacionService.exportarClientesWord(reporte, graficos),
+                        nombre + ".docx", "application/vnd.openxmlformats-officedocument.wordprocessingml.document");
+                default -> descargarReporte(reporteExportacionService.exportarClientesExcel(reporte),
+                        nombre + ".xlsx", "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet");
+            };
+        } catch (Exception ex) {
+            throw new ResponseStatusException(HttpStatus.INTERNAL_SERVER_ERROR,
+                    "No fue posible generar el reporte de clientes.", ex);
+        }
+    }
 
     @PostMapping("/ventas/exportar/{formato}")
     public ResponseEntity<byte[]> exportarReporteVentas(
@@ -305,6 +335,10 @@ public class ReporteController {
                     ex);
         }
 
+        return descargarReporte(archivo, nombreArchivo, tipoContenido);
+    }
+
+    private ResponseEntity<byte[]> descargarReporte(byte[] archivo, String nombreArchivo, String tipoContenido) {
         HttpHeaders headers = new HttpHeaders();
 
         headers.setContentType(MediaType.parseMediaType(tipoContenido));

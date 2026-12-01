@@ -297,11 +297,8 @@ public class ReporteService {
                 LocalDateTime hasta = fin(fechaFin);
 
                 // Indicadores generales
-                List<Object[]> filasIndicadoresClientes = clientesRepository.obtenerIndicadoresClientes(desde, hasta);
-
-                Object[] datosIndicadores = filasIndicadoresClientes.isEmpty()
-                                ? new Object[0]
-                                : filasIndicadoresClientes.get(0);
+                List<Object[]> filasIndicadores = clientesRepository.obtenerIndicadoresClientes(desde, hasta);
+                Object[] datosIndicadores = filasIndicadores.isEmpty() ? new Object[0] : filasIndicadores.getFirst();
 
                 ReporteClientesDTO.Indicadores indicadores = new ReporteClientesDTO.Indicadores(
                                 numeroLong(datosIndicadores, 0),
@@ -326,6 +323,14 @@ public class ReporteService {
                                                         periodo,
                                                         fila == null ? 0L : numeroLong(fila, 1)));
                 }
+
+                List<ReporteClientesDTO.ClientePorFrecuenciaCompra> frecuencias = clientesRepository
+                                .obtenerClientesPorFrecuenciaCompra(desde, hasta)
+                                .stream()
+                                .map(fila -> new ReporteClientesDTO.ClientePorFrecuenciaCompra(
+                                                texto(fila, 0),
+                                                numeroLong(fila, 1)))
+                                .toList();
 
                 // Distribución por género
                 List<ReporteClientesDTO.ClientePorGenero> generos = clientesRepository.obtenerClientesPorGenero(hasta)
@@ -399,6 +404,7 @@ public class ReporteService {
                                 fechaFin,
                                 indicadores,
                                 clientesPorMes,
+                                frecuencias,
                                 generos,
                                 estados,
                                 mesMayor,

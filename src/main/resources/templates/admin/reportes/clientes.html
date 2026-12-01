@@ -1,0 +1,331 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <meta name="_csrf" th:content="${_csrf.token}">
+    <meta name="_csrf_header" th:content="${_csrf.headerName}">
+
+    <title>Reporte de clientes | Sunkku Sinchi</title>
+
+    <link rel="stylesheet" th:href="@{/css/main.css}">
+
+    <script src="https://cdn.jsdelivr.net/npm/chart.js" defer></script>
+
+    <script th:src="@{/js/nav-acordeon.js}" defer></script>
+    <script th:src="@{/js/topbar.js}" defer></script>
+    <script th:src="@{/js/logout.js}" defer></script>
+
+    <script th:inline="javascript">
+        window.datosReporteClientes = {
+            clientesPorMes: /*[[${reporte.clientesPorMes}]]*/[],
+            clientesPorFrecuenciaCompra: /*[[${reporte.clientesPorFrecuenciaCompra}]]*/[],
+            clientesPorEstado: /*[[${reporte.clientesPorEstado}]]*/[]
+        };
+    </script>
+
+    <script th:src="@{/js/reportes/reporte-clientes.js(v=3)}" defer></script>
+</head>
+
+<body>
+
+    <main class="app-layout">
+
+        <div th:replace="~{fragments/sidebar :: sidebar}"></div>
+
+        <div id="mobileMenuOverlay" class="mobile-menu-overlay" hidden></div>
+
+        <section class="main-content">
+
+            <div class="mobile-nav">
+                <button type="button" class="mobile-menu-button" id="mobileMenuButton" aria-label="Abrir menú"
+                    aria-expanded="false" aria-controls="mainSidebar">
+                    <span id="mobileMenuIcon">☰</span>
+                </button>
+
+                <strong class="mobile-nav__logo">SUNKKU SINCHI</strong>
+            </div>
+
+            <div th:replace="~{fragments/topbar :: topbar}"></div>
+
+            <div class="reportes-page content-wrapper">
+
+                <!-- ENCABEZADO -->
+
+                <nav class="reportes-breadcrumb" aria-label="Ruta de navegación">
+                    Inicio / Administración / Reportes / Clientes
+                </nav>
+
+                <header class="reportes-header">
+
+                    <div>
+                        <h1 class="reportes-title">
+                            Reporte de clientes
+                        </h1>
+
+                        <p class="reportes-description">
+                            Consulta los nuevos registros y la distribución de clientes por frecuencia de compra y estado.
+                        </p>
+                    </div>
+
+                </header>
+
+
+                <!-- FILTROS -->
+
+                <section class="reportes-filters" aria-label="Filtros del reporte">
+
+                    <div class="reportes-filters__header">
+                        <div>
+                            <h2 class="reportes-section-title">
+                                Período de consulta
+                            </h2>
+
+                            <p class="reportes-section-description">
+                                Selecciona el intervalo para consultar el registro de clientes.
+                            </p>
+                        </div>
+                    </div>
+
+                    <form method="get" th:action="@{/admin/reportes/clientes}" class="reportes-filters__grid">
+
+                        <div class="reportes-field">
+                            <label for="fechaInicio">
+                                Fecha inicial
+                            </label>
+
+                            <input type="date" id="fechaInicio" name="fechaInicio" th:value="${fechaInicio}" required>
+                        </div>
+
+                        <div class="reportes-field">
+                            <label for="fechaFin">
+                                Fecha final
+                            </label>
+
+                            <input type="date" id="fechaFin" name="fechaFin" th:value="${fechaFin}" required>
+                        </div>
+
+                        <div class="reportes-field">
+                            <label for="btnConsultarReporte">
+                                Acciones
+                            </label>
+
+                            <button type="submit" id="btnConsultarReporte"
+                                class="reportes-button reportes-button--primary">
+                                Consultar reporte
+                            </button>
+                        </div>
+
+                    </form>
+
+                    <p class="ventas-counter">
+                        Período consultado:
+
+                        <strong th:text="${#temporals.format(reporte.fechaInicio, 'dd/MM/yyyy')}">
+                            01/01/2026
+                        </strong>
+
+                        -
+
+                        <strong th:text="${#temporals.format(reporte.fechaFin, 'dd/MM/yyyy')}">
+                            30/11/2026
+                        </strong>
+                    </p>
+
+                </section>
+
+
+                <section class="reportes-summary" aria-label="Indicadores de clientes">
+                    <article class="reportes-summary-card">
+                        <div class="reportes-summary-card__content">
+                            <span class="reportes-summary-card__label">Total de clientes</span>
+                            <strong class="reportes-summary-card__value" th:text="${reporte.indicadores.totalClientes}">0</strong>
+                        </div>
+                        <span class="reportes-summary-card__icon" aria-hidden="true">▤</span>
+                    </article>
+                    <article class="reportes-summary-card">
+                        <div class="reportes-summary-card__content">
+                            <span class="reportes-summary-card__label">Clientes activos</span>
+                            <strong class="reportes-summary-card__value" th:text="${reporte.indicadores.clientesActivos}">0</strong>
+                        </div>
+                        <span class="reportes-summary-card__icon reportes-summary-card__icon--success" aria-hidden="true">✓</span>
+                    </article>
+                    <article class="reportes-summary-card">
+                        <div class="reportes-summary-card__content">
+                            <span class="reportes-summary-card__label">Clientes inactivos</span>
+                            <strong class="reportes-summary-card__value" th:text="${reporte.indicadores.clientesInactivos}">0</strong>
+                        </div>
+                        <span class="reportes-summary-card__icon" aria-hidden="true">−</span>
+                    </article>
+                    <article class="reportes-summary-card">
+                        <div class="reportes-summary-card__content">
+                            <span class="reportes-summary-card__label">Nuevos en el período</span>
+                            <strong class="reportes-summary-card__value" th:text="${reporte.indicadores.nuevosClientes}">0</strong>
+                        </div>
+                        <span class="reportes-summary-card__icon" aria-hidden="true">+</span>
+                    </article>
+                </section>
+
+                <section class="reportes-highlights" aria-label="Meses destacados">
+                    <article class="reportes-highlight reportes-highlight--maximum" th:with="mes=${reporte.mesMayorRegistro}">
+                        <span class="reportes-highlight__label">Mes con más registros</span>
+                        <strong class="reportes-highlight__value" th:text="${mes == null ? '—' : mes.cantidadClientes}">—</strong>
+                        <p th:text="${mes == null ? 'Sin registros en el período' : mes.periodo}"></p>
+                    </article>
+                    <article class="reportes-highlight reportes-highlight--minimum" th:with="mes=${reporte.mesMenorRegistro}">
+                        <span class="reportes-highlight__label">Mes con menos registros</span>
+                        <strong class="reportes-highlight__value" th:text="${mes == null ? '—' : mes.cantidadClientes}">—</strong>
+                        <p th:text="${mes == null ? 'Sin registros en el período' : mes.periodo}"></p>
+                    </article>
+                </section>
+
+                <section class="reportes-chart-navigation" aria-label="Seleccionar gráfico">
+                    <div class="reportes-chart-navigation__header">
+                        <h2 class="reportes-section-title">Análisis visual de clientes</h2>
+                    </div>
+                    <div class="reportes-chart-navigation__buttons" role="group" aria-label="Gráficos disponibles">
+                        <button type="button" class="reportes-chart-tab is-active" data-chart-target="mensual"
+                            aria-controls="panel-mensual" aria-pressed="true">Evolución mensual</button>
+                        <button type="button" class="reportes-chart-tab" data-chart-target="frecuencia"
+                            aria-controls="panel-frecuencia" aria-pressed="false">Frecuencia de compra</button>
+                        <button type="button" class="reportes-chart-tab" data-chart-target="estado"
+                            aria-controls="panel-estado" aria-pressed="false">Por estado</button>
+                    </div>
+                </section>
+
+                <section class="reportes-charts reportes-charts--single" aria-label="Gráfico seleccionado">
+                    <article class="reportes-chart-card" id="panel-mensual" data-chart-panel="mensual">
+                        <header class="reportes-chart-card__header">
+                            <h2 class="reportes-chart-card__title">Nuevos clientes por mes</h2>
+                            <p class="reportes-chart-card__description">Incluye los meses sin registros del período consultado.</p>
+                        </header>
+                        <div class="reportes-chart-card__canvas">
+                            <canvas role="img" aria-label="Nuevos clientes por mes"></canvas>
+                        </div>
+                        <p class="reportes-table__empty" data-chart-empty hidden>Sin datos para este gráfico.</p>
+                    </article>
+                    <article class="reportes-chart-card" id="panel-frecuencia" data-chart-panel="frecuencia" hidden>
+                        <header class="reportes-chart-card__header">
+                            <h2 class="reportes-chart-card__title">Frecuencia de compra</h2>
+                            <p class="reportes-chart-card__description">Unidades de productos y servicios por cliente en ventas completadas durante el período.</p>
+                        </header>
+                        <div class="reportes-chart-card__canvas">
+                            <canvas role="img" aria-label="Frecuencia de compra"></canvas>
+                        </div>
+                        <p class="reportes-table__empty" data-chart-empty hidden>Sin datos para este gráfico.</p>
+                    </article>
+                    <article class="reportes-chart-card" id="panel-estado" data-chart-panel="estado" hidden>
+                        <header class="reportes-chart-card__header">
+                            <h2 class="reportes-chart-card__title">Distribución por estado</h2>
+                            <p class="reportes-chart-card__description">Estado actual de los clientes registrados hasta la fecha final.</p>
+                        </header>
+                        <div class="reportes-chart-card__canvas">
+                            <canvas role="img" aria-label="Distribución por estado"></canvas>
+                        </div>
+                        <p class="reportes-table__empty" data-chart-empty hidden>Sin datos para este gráfico.</p>
+                    </article>
+                </section>
+
+                <section class="reportes-ranking-section" aria-label="Detalle del reporte">
+                    <h2 class="reportes-section-title">Ranking mensual de registros</h2>
+                    <div class="reportes-table-container">
+                        <table class="reportes-table">
+                            <thead>
+                                <tr><th scope="col">Mes</th><th scope="col">Clientes</th></tr>
+                            </thead>
+                            <tbody>
+                                <tr th:each="fila : ${reporte.rankingMensual}">
+                                    <td th:text="${fila.periodo}"></td>
+                                    <td class="reportes-table__number" th:text="${fila.cantidadClientes}"></td>
+                                </tr>
+                                <tr th:if="${#lists.isEmpty(reporte.rankingMensual)}">
+                                    <td colspan="2" class="reportes-table__empty">Sin datos para el período consultado.</td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+
+                </section>
+
+                <section class="reportes-ranking-section">
+                    <h2 class="reportes-section-title">Clientes por frecuencia de compra</h2>
+                    <div class="reportes-table-container">
+                        <table class="reportes-table">
+                            <thead>
+                                <tr><th scope="col">Unidades por cliente</th><th scope="col">Clientes</th></tr>
+                            </thead>
+                            <tbody>
+                                <tr th:each="fila : ${reporte.clientesPorFrecuenciaCompra}">
+                                    <td th:text="${fila.frecuencia}"></td>
+                                    <td class="reportes-table__number" th:text="${fila.cantidadClientes}"></td>
+                                </tr>
+                                <tr th:if="${#lists.isEmpty(reporte.clientesPorFrecuenciaCompra)}">
+                                    <td colspan="2" class="reportes-table__empty">Sin datos para el período consultado.</td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+
+                </section>
+
+                <section class="reportes-ranking-section">
+                    <h2 class="reportes-section-title">Clientes por estado</h2>
+                    <div class="reportes-table-container">
+                        <table class="reportes-table">
+                            <thead>
+                                <tr><th scope="col">Estado</th><th scope="col">Clientes</th></tr>
+                            </thead>
+                            <tbody>
+                                <tr th:each="fila : ${reporte.clientesPorEstado}">
+                                    <td th:text="${fila.estado}"></td>
+                                    <td class="reportes-table__number" th:text="${fila.cantidadClientes}"></td>
+                                </tr>
+                                <tr th:if="${#lists.isEmpty(reporte.clientesPorEstado)}">
+                                    <td colspan="2" class="reportes-table__empty">Sin datos para el período consultado.</td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </section>
+
+                <!-- EXPORTACIÓN -->
+
+                <section class="reportes-export" aria-label="Exportación del reporte">
+
+                    <span class="reportes-export__label">
+                        Exportar reporte
+                    </span>
+
+                    <select id="formatoExportacion" aria-label="Formato de exportación">
+
+                        <option value="pdf">PDF</option>
+                        <option value="word">Word</option>
+                        <option value="excel">Excel</option>
+
+                    </select>
+
+                    <button type="button" id="btnExportarReporte" th:data-export-url="@{/admin/reportes/clientes/exportar}" class="reportes-button reportes-button--primary">
+
+                        Exportar
+
+                    </button>
+
+                </section>
+
+
+                <!-- MENSAJES -->
+
+                <div id="mensajeReporte" class="reportes-message" role="status" aria-live="polite" hidden>
+                </div>
+
+            </div>
+
+        </section>
+
+    </main>
+
+</body>
+
+</html>

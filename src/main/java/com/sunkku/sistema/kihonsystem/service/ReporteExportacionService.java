@@ -13,6 +13,8 @@ import org.openpdf.text.pdf.PdfPTable;
 import org.openpdf.text.pdf.PdfWriter;
 
 import com.sunkku.sistema.kihonsystem.dto.reportes.ReporteClientesDTO;
+import com.sunkku.sistema.kihonsystem.dto.reportes.ReporteInscripcionesDTO;
+import com.sunkku.sistema.kihonsystem.dto.reportes.ReporteInventarioDTO;
 import com.sunkku.sistema.kihonsystem.dto.reportes.ReporteVentasDTO;
 import com.sunkku.sistema.kihonsystem.dto.reportes.ReporteIngresosDTO;
 
@@ -20,6 +22,7 @@ import java.io.ByteArrayInputStream;
 import java.io.ByteArrayOutputStream;
 import java.math.BigDecimal;
 import java.text.NumberFormat;
+import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.ZoneId;
 import java.time.format.DateTimeFormatter;
@@ -50,6 +53,7 @@ import org.apache.poi.xddf.usermodel.chart.XDDFValueAxis;
 import org.apache.poi.xddf.usermodel.chart.AxisPosition;
 
 import org.apache.poi.ss.util.CellRangeAddress;
+import org.apache.poi.ss.util.WorkbookUtil;
 import org.apache.poi.xssf.usermodel.XSSFDrawing;
 import org.apache.poi.xssf.usermodel.XSSFChart;
 import org.apache.poi.xssf.usermodel.XSSFClientAnchor;
@@ -80,6 +84,201 @@ public class ReporteExportacionService {
     private static final DateTimeFormatter FORMATO_MES = DateTimeFormatter.ofPattern("MMMM yyyy", LOCALE);
 
     private static final String MONEDA = "S/";
+
+    private record TablaOperativa(String primeraColumna, List<String> columnasNumericas, List<List<Object>> filas) {
+        String[] encabezados() {
+            var columnas = new ArrayList<String>();
+            columnas.add(primeraColumna);
+            columnas.addAll(columnasNumericas);
+            return columnas.toArray(String[]::new);
+        }
+    }
+
+    private record SeccionOperativa(String titulo, String grafico, TablaOperativa tabla) {
+    }
+
+    public byte[] exportarInscripciones(ReporteInscripcionesDTO reporte, String formato, Map<String, String> graficos)
+            throws Exception {
+        var indicadores = reporte.indicadores();
+        var secciones = List.of(
+                new SeccionOperativa("Indicadores generales", null, new TablaOperativa("Indicador", List.of("Valor"), List.of(
+                        List.of("Total de inscripciones", indicadores.totalInscripciones()),
+                        List.of("Confirmadas", indicadores.inscripcionesConfirmadas()),
+                        List.of("Pendientes", indicadores.inscripcionesPendientes()),
+                        List.of("Canceladas", indicadores.inscripcionesCanceladas()),
+                        List.of("Vencidas", indicadores.inscripcionesVencidas()),
+                        List.of("Otros estados", indicadores.otrasInscripciones()),
+                        List.of("Tasa de confirmación", indicadores.porcentajeConfirmacion() + "%")))),
+                new SeccionOperativa("Ranking de servicios", null,
+                    new TablaOperativa("Servicio", List.of("Inscripciones"), reporte.rankingServicios().stream()
+                        .map(fila -> List.<Object>of(fila.nombreServicio(), fila.cantidadInscripciones())).toList())),
+                new SeccionOperativa("Inscripciones por mes", "mensual",
+                    new TablaOperativa("Mes", List.of("Inscripciones"), reporte.inscripcionesPorMes().stream()
+                        .map(fila -> List.<Object>of(fila.periodo(), fila.cantidadInscripciones())).toList())),
+                new SeccionOperativa("Inscripciones por estado", "estado",
+                    new TablaOperativa("Estado", List.of("Inscripciones"), reporte.inscripcionesPorEstado().stream()
+                        .map(fila -> List.<Object>of(fila.estado(), fila.cantidadInscripciones())).toList())));
+        return exportarOperativo("REPORTE DE INSCRIPCIONES", reporte.fechaInicio(), reporte.fechaFin(),
+                secciones, formato, graficos);
+    }
+
+    public byte[] exportarInventario(ReporteInventarioDTO reporte, String formato, Map<String, String> graficos)
+            throws Exception {
+        var indicadores = reporte.indicadores();
+        var secciones = List.of(
+                new SeccionOperativa("Indicadores generales", null, new TablaOperativa("Indicador", List.of("Valor"), List.of(
+                        List.of("Productos", indicadores.totalProductos()),
+                        List.of("Unidades disponibles", indicadores.unidadesDisponibles()),
+                        List.of("Productos con stock bajo", indicadores.productosStockBajo()),
+                        List.of("Productos sin stock", indicadores.productosSinStock()),
+                        List.of("Unidades mínimas totales", indicadores.stockMinimoTotal())))),
+                new SeccionOperativa("Productos con stock bajo", "stock",
+                    new TablaOperativa("Código", List.of("Producto", "Categoría", "Stock actual", "Stock mínimo"), reporte.productosStockBajo().stream()
+                        .map(fila -> List.<Object>of(fila.codigo(), fila.nombre(), fila.categoria(), fila.stockActual(), fila.stockMinimo())).toList())),
+                new SeccionOperativa("Mayor rotación", "rotacion",
+                    new TablaOperativa("Código", List.of("Producto", "Unidades vendidas"), reporte.productosMayorRotacion().stream()
+                        .map(fila -> List.<Object>of(fila.codigo(), fila.nombre(), fila.cantidadVendida())).toList())),
+                new SeccionOperativa("Movimientos mensuales", "mensual",
+                    new TablaOperativa("Mes", List.of("Entradas", "Salidas", "Ajustes registrados"), reporte.movimientosPorMes().stream()
+                        .map(fila -> List.<Object>of(fila.periodo(), fila.unidadesEntradas(), fila.unidadesSalidas(), fila.cantidadAjustes())).toList())),
+                new SeccionOperativa("Existencias por producto", null,
+                    new TablaOperativa("Código", List.of("Producto", "Categoría", "Stock actual", "Stock mínimo"), reporte.stockPorProducto().stream()
+                        .map(fila -> List.<Object>of(fila.codigo(), fila.nombre(), fila.categoria(), fila.stockActual(), fila.stockMinimo())).toList())));
+        return exportarOperativo("REPORTE DE INVENTARIO", reporte.fechaInicio(), reporte.fechaFin(),
+                secciones, formato, graficos);
+    }
+
+    private byte[] exportarOperativo(String titulo, LocalDate inicio, LocalDate fin,
+            List<SeccionOperativa> secciones, String formato, Map<String, String> graficos) throws Exception {
+        String periodo = "Período: " + formatoFecha(inicio) + " al " + formatoFecha(fin);
+        return switch (formato) {
+            case "pdf" -> exportarOperativoPdf(titulo, periodo, secciones, graficos);
+            case "word" -> exportarOperativoWord(titulo, periodo, secciones, graficos);
+            case "excel" -> exportarOperativoExcel(titulo, periodo, secciones);
+            default -> throw new IllegalArgumentException("Formato de exportación no válido.");
+        };
+    }
+
+    private byte[] exportarOperativoPdf(String titulo, String periodo, List<SeccionOperativa> secciones,
+            Map<String, String> graficos) throws Exception {
+        try (var salida = new ByteArrayOutputStream();
+                var documento = new Document(PageSize.A4, 36, 36, 40, 40)) {
+            PdfWriter.getInstance(documento, salida);
+            documento.open();
+            Font normal = new Font(Font.HELVETICA, 9, Font.NORMAL);
+            Font encabezado = new Font(Font.HELVETICA, 9, Font.BOLD);
+            Font seccion = new Font(Font.HELVETICA, 13, Font.BOLD);
+            documento.add(new Paragraph(titulo, new Font(Font.HELVETICA, 18, Font.BOLD)));
+            documento.add(new Paragraph("Academia de Karate Sunkku Sinchi", normal));
+            documento.add(new Paragraph(periodo, normal));
+            documento.add(new Paragraph("Generado: " + fechaHoraGeneracion(), normal));
+
+            for (var bloque : secciones) {
+                agregarTituloPDF(documento, bloque.titulo(), seccion);
+                var columnas = bloque.tabla().encabezados();
+                var tabla = new PdfPTable(columnas.length);
+                tabla.setWidthPercentage(100);
+                agregarEncabezadosPDF(tabla, encabezado, columnas);
+                tabla.setHeaderRows(1);
+                for (var fila : bloque.tabla().filas()) {
+                    agregarCeldasPDF(tabla, normal, fila.stream().map(Object::toString).toArray(String[]::new));
+                }
+                if (bloque.tabla().filas().isEmpty()) {
+                    var celda = new PdfPCell(new Phrase("Sin datos disponibles.", normal));
+                    celda.setColspan(columnas.length);
+                    tabla.addCell(celda);
+                }
+                documento.add(tabla);
+                if (bloque.grafico() != null) {
+                    agregarImagenPDF(documento, graficos, bloque.grafico());
+                }
+            }
+
+            documento.close();
+            return salida.toByteArray();
+        }
+    }
+
+    private byte[] exportarOperativoWord(String titulo, String periodo, List<SeccionOperativa> secciones,
+            Map<String, String> graficos) throws Exception {
+        try (var salida = new ByteArrayOutputStream(); var documento = new XWPFDocument()) {
+            agregarTituloWord(documento, titulo, 20);
+            agregarTextoWord(documento, "Academia de Karate Sunkku Sinchi", false);
+            agregarTextoWord(documento, periodo, false);
+            agregarTextoWord(documento, "Generado: " + fechaHoraGeneracion(), false);
+            for (var bloque : secciones) {
+                agregarTituloWord(documento, bloque.titulo(), 14);
+                var columnas = bloque.tabla().encabezados();
+                var tabla = documento.createTable(1, columnas.length);
+                tabla.setWidth("100%");
+                establecerFilaWord(tabla.getRow(0), columnas);
+                tabla.getRow(0).setRepeatHeader(true);
+                for (var fila : bloque.tabla().filas()) {
+                    agregarFilaWord(tabla, fila.stream().map(Object::toString).toArray(String[]::new));
+                }
+                if (bloque.tabla().filas().isEmpty()) {
+                    agregarTextoWord(documento, "Sin datos disponibles.", false);
+                }
+                if (bloque.grafico() != null && graficos.containsKey(bloque.grafico())) {
+                    agregarImagenWord(documento, graficos, bloque.grafico());
+                }
+            }
+            documento.write(salida);
+            return salida.toByteArray();
+        }
+    }
+
+    private byte[] exportarOperativoExcel(String titulo, String periodo, List<SeccionOperativa> secciones)
+            throws Exception {
+        try (var salida = new ByteArrayOutputStream(); var libro = new XSSFWorkbook()) {
+            var estiloTitulo = crearEstiloTitulo(libro);
+            var estiloEncabezado = crearEstiloEncabezado(libro);
+            for (var bloque : secciones) {
+                var hoja = libro.createSheet(WorkbookUtil.createSafeSheetName(bloque.titulo()));
+                var cabecera = hoja.createRow(0);
+                var nombre = cabecera.createCell(0);
+                nombre.setCellValue(titulo);
+                nombre.setCellStyle(estiloTitulo);
+
+                var columnas = bloque.tabla().encabezados();
+                cabecera.createCell(columnas.length + 1).setCellValue(periodo);
+                var filaEncabezados = hoja.createRow(1);
+                for (int i = 0; i < columnas.length; i++) {
+                    var celda = filaEncabezados.createCell(i);
+                    celda.setCellValue(columnas[i]);
+                    celda.setCellStyle(estiloEncabezado);
+                    hoja.setColumnWidth(i, (i == 0 ? 35 : 23) * 256);
+                }
+
+                int indice = 2;
+                for (var fila : bloque.tabla().filas()) {
+                    var renglon = hoja.createRow(indice++);
+                    for (int i = 0; i < fila.size(); i++) {
+                        var celda = renglon.createCell(i);
+                        if (fila.get(i) instanceof Number numero) {
+                            celda.setCellValue(numero.doubleValue());
+                        } else {
+                            celda.setCellValue(fila.get(i).toString());
+                        }
+                    }
+                }
+                hoja.createFreezePane(0, 2);
+                if (bloque.grafico() != null && indice > 2) {
+                    int categoria = bloque.grafico().equals("stock") || bloque.grafico().equals("rotacion") ? 1 : 0;
+                    int primerValor = bloque.grafico().equals("stock") ? 3 : categoria + 1;
+                    int finValores = bloque.grafico().equals("mensual") && columnas.length == 4 ? 3 : columnas.length;
+                    for (int i = primerValor; i < finValores; i++) {
+                        int filaInicio = 2 + (i - primerValor) * 17;
+                        crearGraficoExcel(hoja, columnas[i], columnas[categoria], columnas[i],
+                                categoria, i, indice - 1, columnas.length + 1, filaInicio,
+                                columnas.length + 10, filaInicio + 15);
+                    }
+                }
+            }
+            libro.write(salida);
+            return salida.toByteArray();
+        }
+    }
 
     private record FilaClientes(String etiqueta, long cantidad) {
     }

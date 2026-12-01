@@ -1,0 +1,353 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <meta name="_csrf" th:content="${_csrf.token}">
+    <meta name="_csrf_header" th:content="${_csrf.headerName}">
+
+    <title>Reporte de inscripciones | Sunkku Sinchi</title>
+
+    <link rel="stylesheet" th:href="@{/css/main.css}">
+
+    <script src="https://cdn.jsdelivr.net/npm/chart.js" defer></script>
+
+    <script th:src="@{/js/nav-acordeon.js}" defer></script>
+    <script th:src="@{/js/topbar.js}" defer></script>
+    <script th:src="@{/js/logout.js}" defer></script>
+
+    <script th:inline="javascript">
+        window.datosReporteOperativo = {
+            reporte: "inscripciones",
+            series: {
+                mensual: { filas: /*[[${reporte.inscripcionesPorMes}]]*/[], etiqueta: "periodo", campos: ["cantidadInscripciones"], series: ["Inscripciones"], tipo: "bar" },
+                servicios: { filas: /*[[${reporte.inscripcionesPorServicio}]]*/[], etiqueta: "nombreServicio", campos: ["cantidadInscripciones"], series: ["Inscripciones"], tipo: "bar" },
+                estado: { filas: /*[[${reporte.inscripcionesPorEstado}]]*/[], etiqueta: "estado", campos: ["cantidadInscripciones"], series: ["Inscripciones"], tipo: "doughnut" }
+            }
+        };
+    </script>
+
+    <script th:src="@{/js/reportes/reporte-operativo.js(v=1)}" defer></script>
+</head>
+
+<body>
+
+    <main class="app-layout">
+
+        <div th:replace="~{fragments/sidebar :: sidebar}"></div>
+
+        <div id="mobileMenuOverlay" class="mobile-menu-overlay" hidden></div>
+
+        <section class="main-content">
+
+            <div class="mobile-nav">
+                <button type="button" class="mobile-menu-button" id="mobileMenuButton" aria-label="Abrir menú"
+                    aria-expanded="false" aria-controls="mainSidebar">
+                    <span id="mobileMenuIcon">☰</span>
+                </button>
+
+                <strong class="mobile-nav__logo">SUNKKU SINCHI</strong>
+            </div>
+
+            <div th:replace="~{fragments/topbar :: topbar}"></div>
+
+            <div class="reportes-page content-wrapper">
+
+                <!-- ENCABEZADO -->
+
+                <nav class="reportes-breadcrumb" aria-label="Ruta de navegación">
+                    Inicio / Administración / Reportes / Inscripciones
+                </nav>
+
+                <header class="reportes-header">
+
+                    <div>
+                        <h1 class="reportes-title">
+                            Reporte de inscripciones
+                        </h1>
+
+                        <p class="reportes-description">
+                            Consulta los registros de inscripción, su estado y los servicios más solicitados.
+                        </p>
+                    </div>
+
+                </header>
+
+
+                <!-- FILTROS -->
+
+                <section class="reportes-filters" aria-label="Filtros del reporte">
+
+                    <div class="reportes-filters__header">
+                        <div>
+                            <h2 class="reportes-section-title">
+                                Período de consulta
+                            </h2>
+
+                            <p class="reportes-section-description">
+                                Selecciona el intervalo para consultar el reporte.
+                            </p>
+                        </div>
+                    </div>
+
+                    <form method="get" th:action="@{/admin/reportes/inscripciones}" class="reportes-filters__grid">
+
+                        <div class="reportes-field">
+                            <label for="fechaInicio">
+                                Fecha inicial
+                            </label>
+
+                            <input type="date" id="fechaInicio" name="fechaInicio" th:value="${fechaInicio}" required>
+                        </div>
+
+                        <div class="reportes-field">
+                            <label for="fechaFin">
+                                Fecha final
+                            </label>
+
+                            <input type="date" id="fechaFin" name="fechaFin" th:value="${fechaFin}" required>
+                        </div>
+
+                        <div class="reportes-field">
+                            <label for="btnConsultarReporte">
+                                Acciones
+                            </label>
+
+                            <button type="submit" id="btnConsultarReporte"
+                                class="reportes-button reportes-button--primary">
+                                Consultar reporte
+                            </button>
+                        </div>
+
+                    </form>
+
+                    <p class="ventas-counter">
+                        Período consultado:
+
+                        <strong th:text="${#temporals.format(reporte.fechaInicio, 'dd/MM/yyyy')}">
+                            01/01/2026
+                        </strong>
+
+                        -
+
+                        <strong th:text="${#temporals.format(reporte.fechaFin, 'dd/MM/yyyy')}">
+                            30/11/2026
+                        </strong>
+                    </p>
+
+                </section>
+
+
+                <section class="reportes-summary" aria-label="Indicadores del reporte">
+                    <article class="reportes-summary-card">
+                        <div class="reportes-summary-card__content">
+                            <span class="reportes-summary-card__label">Total de inscripciones</span>
+                            <strong class="reportes-summary-card__value" th:text="${reporte.indicadores.totalInscripciones}">0</strong>
+                        </div>
+                        <span class="reportes-summary-card__icon" aria-hidden="true">▤</span>
+                    </article>
+                    <article class="reportes-summary-card">
+                        <div class="reportes-summary-card__content">
+                            <span class="reportes-summary-card__label">Confirmadas</span>
+                            <strong class="reportes-summary-card__value" th:text="${reporte.indicadores.inscripcionesConfirmadas}">0</strong>
+                        </div>
+                        <span class="reportes-summary-card__icon" aria-hidden="true">✓</span>
+                    </article>
+                    <article class="reportes-summary-card">
+                        <div class="reportes-summary-card__content">
+                            <span class="reportes-summary-card__label">Pendientes</span>
+                            <strong class="reportes-summary-card__value" th:text="${reporte.indicadores.inscripcionesPendientes}">0</strong>
+                        </div>
+                        <span class="reportes-summary-card__icon" aria-hidden="true">◷</span>
+                    </article>
+                    <article class="reportes-summary-card">
+                        <div class="reportes-summary-card__content">
+                            <span class="reportes-summary-card__label">Canceladas</span>
+                            <strong class="reportes-summary-card__value" th:text="${reporte.indicadores.inscripcionesCanceladas}">0</strong>
+                        </div>
+                        <span class="reportes-summary-card__icon" aria-hidden="true">×</span>
+                    </article>
+                    <article class="reportes-summary-card">
+                        <div class="reportes-summary-card__content">
+                            <span class="reportes-summary-card__label">Vencidas</span>
+                            <strong class="reportes-summary-card__value" th:text="${reporte.indicadores.inscripcionesVencidas}">0</strong>
+                        </div>
+                        <span class="reportes-summary-card__icon" aria-hidden="true">◷</span>
+                    </article>
+                    <article class="reportes-summary-card">
+                        <div class="reportes-summary-card__content">
+                            <span class="reportes-summary-card__label">Otros estados</span>
+                            <strong class="reportes-summary-card__value" th:text="${reporte.indicadores.otrasInscripciones}">0</strong>
+                        </div>
+                        <span class="reportes-summary-card__icon" aria-hidden="true">•</span>
+                    </article>
+                    <article class="reportes-summary-card">
+                        <div class="reportes-summary-card__content">
+                            <span class="reportes-summary-card__label">Tasa de confirmación</span>
+                            <strong class="reportes-summary-card__value" th:text="${reporte.indicadores.porcentajeConfirmacion + '%'}">0</strong>
+                        </div>
+                        <span class="reportes-summary-card__icon" aria-hidden="true">%</span>
+                    </article>
+                </section>
+
+                <section class="reportes-highlights" aria-label="Meses destacados">
+                    <article class="reportes-highlight reportes-highlight--maximum" th:with="mes=${reporte.mesMayorRegistro}">
+                        <span class="reportes-highlight__label">Mes con más inscripciones</span>
+                        <strong class="reportes-highlight__value" th:text="${mes == null ? '—' : mes.cantidadInscripciones}">—</strong>
+                        <p th:text="${mes == null ? 'Sin registros en el período' : mes.periodo}"></p>
+                    </article>
+                    <article class="reportes-highlight reportes-highlight--minimum" th:with="mes=${reporte.mesMenorRegistro}">
+                        <span class="reportes-highlight__label">Mes con menos inscripciones</span>
+                        <strong class="reportes-highlight__value" th:text="${mes == null ? '—' : mes.cantidadInscripciones}">—</strong>
+                        <p th:text="${mes == null ? 'Sin registros en el período' : mes.periodo}"></p>
+                    </article>
+                </section>
+
+                <section class="reportes-chart-navigation" aria-label="Seleccionar gráfico">
+                    <div class="reportes-chart-navigation__header">
+                        <h2 class="reportes-section-title">Análisis visual de inscripciones</h2>
+                    </div>
+                    <div class="reportes-chart-navigation__buttons" role="group" aria-label="Gráficos disponibles">
+                        <button type="button" class="reportes-chart-tab is-active" data-chart-target="mensual"
+                            aria-controls="panel-mensual" aria-pressed="true">Evolución mensual</button>
+                        <button type="button" class="reportes-chart-tab" data-chart-target="servicios"
+                            aria-controls="panel-servicios" aria-pressed="false">Por servicio</button>
+                        <button type="button" class="reportes-chart-tab" data-chart-target="estado"
+                            aria-controls="panel-estado" aria-pressed="false">Por estado</button>
+                    </div>
+                </section>
+
+                <section class="reportes-charts reportes-charts--single" aria-label="Gráfico seleccionado">
+                    <article class="reportes-chart-card" id="panel-mensual" data-chart-panel="mensual">
+                        <header class="reportes-chart-card__header">
+                            <h2 class="reportes-chart-card__title">Inscripciones por mes</h2>
+                            <p class="reportes-chart-card__description">Registros durante el período consultado.</p>
+                        </header>
+                        <div class="reportes-chart-card__canvas">
+                            <canvas role="img" aria-label="Inscripciones por mes"></canvas>
+                        </div>
+                        <p class="reportes-table__empty" data-chart-empty hidden>Sin datos para este gráfico.</p>
+                    </article>
+                    <article class="reportes-chart-card" id="panel-servicios" data-chart-panel="servicios" hidden>
+                        <header class="reportes-chart-card__header">
+                            <h2 class="reportes-chart-card__title">Inscripciones por servicio</h2>
+                            <p class="reportes-chart-card__description">Servicios con más registros en el período.</p>
+                        </header>
+                        <div class="reportes-chart-card__canvas">
+                            <canvas role="img" aria-label="Inscripciones por servicio"></canvas>
+                        </div>
+                        <p class="reportes-table__empty" data-chart-empty hidden>Sin datos para este gráfico.</p>
+                    </article>
+                    <article class="reportes-chart-card" id="panel-estado" data-chart-panel="estado" hidden>
+                        <header class="reportes-chart-card__header">
+                            <h2 class="reportes-chart-card__title">Distribución por estado</h2>
+                            <p class="reportes-chart-card__description">Estado actual de las inscripciones del período.</p>
+                        </header>
+                        <div class="reportes-chart-card__canvas">
+                            <canvas role="img" aria-label="Distribución por estado"></canvas>
+                        </div>
+                        <p class="reportes-table__empty" data-chart-empty hidden>Sin datos para este gráfico.</p>
+                    </article>
+                </section>
+
+                <section class="reportes-ranking-section">
+                    <h2 class="reportes-section-title">Ranking de servicios</h2>
+                    <div class="reportes-table-container">
+                        <table class="reportes-table">
+                            <thead>
+                                <tr><th scope="col">Servicio</th><th scope="col">Inscripciones</th></tr>
+                            </thead>
+                            <tbody>
+                                <tr th:each="fila : ${reporte.rankingServicios}">
+                                    <td th:text="${fila.nombreServicio}"></td>
+                                    <td th:text="${fila.cantidadInscripciones}"></td>
+                                </tr>
+                                <tr th:if="${#lists.isEmpty(reporte.rankingServicios)}">
+                                    <td colspan="2" class="reportes-table__empty">Sin datos disponibles.</td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </section>
+
+                <section class="reportes-ranking-section">
+                    <h2 class="reportes-section-title">Inscripciones por mes</h2>
+                    <div class="reportes-table-container">
+                        <table class="reportes-table">
+                            <thead>
+                                <tr><th scope="col">Mes</th><th scope="col">Inscripciones</th></tr>
+                            </thead>
+                            <tbody>
+                                <tr th:each="fila : ${reporte.inscripcionesPorMes}">
+                                    <td th:text="${fila.periodo}"></td>
+                                    <td th:text="${fila.cantidadInscripciones}"></td>
+                                </tr>
+                                <tr th:if="${#lists.isEmpty(reporte.inscripcionesPorMes)}">
+                                    <td colspan="2" class="reportes-table__empty">Sin datos disponibles.</td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </section>
+
+                <section class="reportes-ranking-section">
+                    <h2 class="reportes-section-title">Inscripciones por estado</h2>
+                    <div class="reportes-table-container">
+                        <table class="reportes-table">
+                            <thead>
+                                <tr><th scope="col">Estado</th><th scope="col">Inscripciones</th></tr>
+                            </thead>
+                            <tbody>
+                                <tr th:each="fila : ${reporte.inscripcionesPorEstado}">
+                                    <td th:text="${fila.estado}"></td>
+                                    <td th:text="${fila.cantidadInscripciones}"></td>
+                                </tr>
+                                <tr th:if="${#lists.isEmpty(reporte.inscripcionesPorEstado)}">
+                                    <td colspan="2" class="reportes-table__empty">Sin datos disponibles.</td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </section>
+
+                <!-- EXPORTACIÓN -->
+
+                <section class="reportes-export" aria-label="Exportación del reporte">
+
+                    <span class="reportes-export__label">
+                        Exportar reporte
+                    </span>
+
+                    <select id="formatoExportacion" aria-label="Formato de exportación">
+
+                        <option value="pdf">PDF</option>
+                        <option value="word">Word</option>
+                        <option value="excel">Excel</option>
+
+                    </select>
+
+                    <button type="button" id="btnExportarReporte" th:data-export-url="@{/admin/reportes/inscripciones/exportar}" class="reportes-button reportes-button--primary">
+
+                        Exportar
+
+                    </button>
+
+                </section>
+
+
+                <!-- MENSAJES -->
+
+                <div id="mensajeReporte" class="reportes-message" role="status" aria-live="polite" hidden>
+                </div>
+
+            </div>
+
+        </section>
+
+    </main>
+
+</body>
+
+</html>

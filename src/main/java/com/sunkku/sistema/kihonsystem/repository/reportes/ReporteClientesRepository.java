@@ -58,6 +58,16 @@ public interface ReporteClientesRepository extends JpaRepository<Cliente, Long> 
             @Param("fechaInicio") LocalDateTime fechaInicio,
             @Param("fechaFin") LocalDateTime fechaFin);
 
+    @Query(value = """
+            SELECT COALESCE(NULLIF(TRIM(UPPER(p.genero)), ''), 'NO ESPECIFICADO'), COUNT(c.id)
+            FROM clientes c
+            INNER JOIN personas p ON p.id = c.persona_id
+            WHERE c.fecha_registro <= :fechaFin
+            GROUP BY 1
+            ORDER BY 2 DESC, 1
+            """, nativeQuery = true)
+    List<Object[]> obtenerClientesPorGenero(@Param("fechaFin") LocalDateTime fechaFin);
+
     // =========================================================
     // 3. DISTRIBUCIÓN DE CLIENTES POR ESTADO
     // =========================================================

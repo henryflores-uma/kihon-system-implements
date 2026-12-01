@@ -27,6 +27,11 @@ public record ReporteClientesDTO(
         // =====================================================
         List<ClientePorFrecuenciaCompra> clientesPorFrecuenciaCompra,
 
+       // =====================================================
+        // DISTRIBUCIÓN POR GÉNERO
+        // =====================================================
+        List<ClientePorGenero> clientesPorGenero,
+
         // =====================================================
         // DISTRIBUCIÓN POR ESTADO
         // =====================================================
@@ -75,6 +80,15 @@ public record ReporteClientesDTO(
     }
 
     // =========================================================
+    // DISTRIBUCIÓN POR GÉNERO
+    // =========================================================
+    public record ClientePorGenero(
+            String genero,
+            Long cantidadClientes
+    ) {
+    }
+
+    // =========================================================
     // DISTRIBUCIÓN POR ESTADO
     // =========================================================
     public record ClientePorEstado(
@@ -91,4 +105,6 @@ public record ReporteClientesDTO(
             Long cantidadClientes
     ) {
     }
+
+
 }

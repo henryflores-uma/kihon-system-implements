@@ -332,6 +332,19 @@ public class ReporteService {
                                                 numeroLong(fila, 1)))
                                 .toList();
 
+                // Distribución por género
+                List<ReporteClientesDTO.ClientePorGenero> generos = clientesRepository.obtenerClientesPorGenero(hasta)
+                                .stream()
+                                .map(fila -> new ReporteClientesDTO.ClientePorGenero(
+                                                texto(fila, 0),
+                                                numeroLong(fila, 1)))
+                                .sorted(
+                                                Comparator.comparing(
+                                                                (ReporteClientesDTO.ClientePorGenero genero) -> genero
+                                                                                .cantidadClientes())
+                                                                .reversed())
+                                .toList();
+
                 // Distribución por estado
                 List<ReporteClientesDTO.ClientePorEstado> estados = clientesRepository.obtenerClientesPorEstado(hasta)
                                 .stream()
@@ -392,6 +405,7 @@ public class ReporteService {
                                 indicadores,
                                 clientesPorMes,
                                 frecuencias,
+                                generos,
                                 estados,
                                 mesMayor,
                                 mesMenor,

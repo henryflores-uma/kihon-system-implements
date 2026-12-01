@@ -1,0 +1,512 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <meta name="_csrf" th:content="${_csrf.token}">
+    <meta name="_csrf_header" th:content="${_csrf.headerName}">
+
+    <title>Reporte de ventas | Sunkku Sinchi</title>
+
+    <link rel="stylesheet" th:href="@{/css/main.css}">
+
+    <script src="https://cdn.jsdelivr.net/npm/chart.js" defer></script>
+
+    <script th:src="@{/js/nav-acordeon.js}" defer></script>
+    <script th:src="@{/js/topbar.js}" defer></script>
+    <script th:src="@{/js/logout.js}" defer></script>
+    <script th:inline="javascript">
+        window.datosReporteVentas = {
+            ventasPorMes: /*[[${reporte.ventasPorMes}]]*/[],
+            productosMasVendidos: /*[[${reporte.productosMasVendidos}]]*/[],
+            serviciosMasVendidos: /*[[${reporte.serviciosMasVendidos}]]*/[]
+        };
+    </script>
+
+    <script th:src="@{/js/reportes/reporte-ventas.js}" defer></script>
+</head>
+
+<body>
+
+    <main class="app-layout">
+
+        <div th:replace="~{fragments/sidebar :: sidebar}"></div>
+
+        <div id="mobileMenuOverlay" class="mobile-menu-overlay" hidden></div>
+
+        <section class="main-content">
+
+            <div class="mobile-nav">
+                <button type="button" class="mobile-menu-button" id="mobileMenuButton" aria-label="Abrir menú"
+                    aria-expanded="false" aria-controls="mainSidebar">
+                    <span id="mobileMenuIcon">☰</span>
+                </button>
+
+                <strong class="mobile-nav__logo">SUNKKU SINCHI</strong>
+            </div>
+
+            <div th:replace="~{fragments/topbar :: topbar}"></div>
+
+            <div class="reportes-page content-wrapper">
+
+                <!-- ENCABEZADO -->
+
+                <nav class="reportes-breadcrumb" aria-label="Ruta de navegación">
+                    Inicio / Administración / Reportes / Ventas
+                </nav>
+
+                <header class="reportes-header">
+
+                    <div>
+                        <h1 class="reportes-title">
+                            Reporte de ventas
+                        </h1>
+
+                        <p class="reportes-description">
+                            Analiza el comportamiento de las ventas, los importes
+                            registrados y los productos y servicios más vendidos.
+                        </p>
+                    </div>
+
+                    <a th:href="@{/admin/reportes}" class="reportes-button reportes-button--secondary">
+                        Volver a reportes
+                    </a>
+
+                </header>
+
+
+                <!-- FILTROS -->
+
+                <section class="reportes-filters" aria-label="Filtros del reporte">
+
+                    <div class="reportes-filters__header">
+
+                        <div>
+                            <h2 class="reportes-section-title">
+                                Período de consulta
+                            </h2>
+
+                            <p class="reportes-section-description">
+                                Selecciona el intervalo para consultar las ventas.
+                            </p>
+                        </div>
+
+                    </div>
+
+                    <form method="get" th:action="@{/admin/reportes/ventas}" class="reportes-filters__grid">
+
+                        <div class="reportes-field">
+                            <label for="fechaInicio">
+                                Fecha inicial
+                            </label>
+
+                            <input type="date" id="fechaInicio" name="fechaInicio" th:value="${fechaInicio}" required>
+                        </div>
+
+                        <div class="reportes-field">
+                            <label for="fechaFin">
+                                Fecha final
+                            </label>
+
+                            <input type="date" id="fechaFin" name="fechaFin" th:value="${fechaFin}" required>
+                        </div>
+
+                        <div class="reportes-field">
+                            <label>
+                                Acciones
+                            </label>
+
+                            <button type="submit" class="reportes-button reportes-button--primary">
+                                Consultar reporte
+                            </button>
+                        </div>
+
+                    </form>
+
+                    <p class="ventas-counter">
+                        Período consultado:
+                        <strong th:text="${#temporals.format(reporte.fechaInicio, 'dd/MM/yyyy')}">
+                            01/01/2026
+                        </strong>
+                        -
+                        <strong th:text="${#temporals.format(reporte.fechaFin, 'dd/MM/yyyy')}">
+                            30/11/2026
+                        </strong>
+                    </p>
+
+                </section>
+
+
+                <!-- INDICADORES -->
+
+                <section class="reportes-summary" aria-label="Indicadores de ventas">
+
+                    <article class="reportes-summary-card">
+
+                        <div class="reportes-summary-card__content">
+                            <span class="reportes-summary-card__label">
+                                Cantidad de ventas
+                            </span>
+
+                            <strong class="reportes-summary-card__value"
+                                th:text="${#numbers.formatInteger(reporte.indicadores.cantidadVentas, 0, 'COMMA')}">
+                                0
+                            </strong>
+                        </div>
+
+                        <span class="reportes-summary-card__icon">▤</span>
+
+                    </article>
+
+
+                    <article class="reportes-summary-card">
+
+                        <div class="reportes-summary-card__content">
+                            <span class="reportes-summary-card__label">
+                                Importe total vendido
+                            </span>
+
+                            <strong class="reportes-summary-card__value"
+                                th:text="${'S/ ' + #numbers.formatDecimal(reporte.indicadores.importeTotal, 1, 2)}">
+                                S/ 0.00
+                            </strong>
+                        </div>
+
+                        <span class="reportes-summary-card__icon">S/</span>
+
+                    </article>
+
+
+                    <article class="reportes-summary-card">
+
+                        <div class="reportes-summary-card__content">
+                            <span class="reportes-summary-card__label">
+                                Venta promedio
+                            </span>
+
+                            <strong class="reportes-summary-card__value"
+                                th:text="${'S/ ' + #numbers.formatDecimal(reporte.indicadores.importePromedio, 1, 2)}">
+                                S/ 0.00
+                            </strong>
+                        </div>
+
+                        <span class="reportes-summary-card__icon">∑</span>
+
+                    </article>
+
+
+                    <article class="reportes-summary-card">
+
+                        <div class="reportes-summary-card__content">
+                            <span class="reportes-summary-card__label">
+                                Venta máxima
+                            </span>
+
+                            <strong class="reportes-summary-card__value"
+                                th:text="${'S/ ' + #numbers.formatDecimal(reporte.indicadores.ventaMaxima, 1, 2)}">
+                                S/ 0.00
+                            </strong>
+                        </div>
+
+                        <span class="reportes-summary-card__icon reportes-summary-card__icon--success">
+                            ↑
+                        </span>
+
+                    </article>
+
+                </section>
+
+
+                <!-- GRÁFICOS -->
+
+                <section class="reportes-charts" aria-label="Gráficos de ventas">
+
+                    <!-- VENTAS POR MES -->
+
+                    <article class="reportes-chart-card">
+
+                        <header class="reportes-chart-card__header">
+                            <h2 class="reportes-chart-card__title">
+                                Evolución mensual de ventas
+                            </h2>
+
+                            <p class="reportes-chart-card__description">
+                                Cantidad e importe de las ventas registradas
+                                durante el período seleccionado.
+                            </p>
+                        </header>
+
+                        <div class="reportes-chart-card__canvas">
+                            <canvas id="graficoVentasMensuales"></canvas>
+                        </div>
+
+                    </article>
+
+
+                    <!-- PRODUCTOS MÁS VENDIDOS -->
+
+                    <article class="reportes-chart-card">
+
+                        <header class="reportes-chart-card__header">
+                            <h2 class="reportes-chart-card__title">
+                                Productos más vendidos
+                            </h2>
+
+                            <p class="reportes-chart-card__description">
+                                Comparación de los productos según sus unidades vendidas.
+                            </p>
+                        </header>
+
+                        <div class="reportes-chart-card__canvas">
+                            <canvas id="graficoProductosVendidos"></canvas>
+                        </div>
+
+                    </article>
+
+
+                    <!-- SERVICIOS MÁS VENDIDOS -->
+
+                    <article class="reportes-chart-card">
+
+                        <header class="reportes-chart-card__header">
+                            <h2 class="reportes-chart-card__title">
+                                Servicios más vendidos
+                            </h2>
+
+                            <p class="reportes-chart-card__description">
+                                Comparación de los servicios según sus unidades vendidas.
+                            </p>
+                        </header>
+
+                        <div class="reportes-chart-card__canvas">
+                            <canvas id="graficoServiciosVendidos"></canvas>
+                        </div>
+
+                    </article>
+
+                </section>
+
+
+                <!-- VENTA MÁXIMA Y MÍNIMA -->
+
+                <section class="reportes-highlights" aria-label="Ventas destacadas">
+
+                    <article class="reportes-highlight reportes-highlight--maximum">
+
+                        <span class="reportes-highlight__label">
+                            Venta de mayor importe
+                        </span>
+
+                        <strong class="reportes-highlight__value" th:text="${reporte.ventaMayor != null
+                                ? 'S/ ' + #numbers.formatDecimal(reporte.ventaMayor.importe, 1, 2)
+                                : 'Sin registros'}">
+                            S/ 0.00
+                        </strong>
+
+                        <p th:if="${reporte.ventaMayor != null}">
+                            Venta n.º
+                            <strong th:text="${reporte.ventaMayor.ventaId}">1</strong>
+                            -
+                            <span th:text="${#temporals.format(reporte.ventaMayor.fechaVenta, 'dd/MM/yyyy HH:mm')}">
+                                01/01/2026
+                            </span>
+                        </p>
+
+                    </article>
+
+
+                    <article class="reportes-highlight reportes-highlight--minimum">
+
+                        <span class="reportes-highlight__label">
+                            Venta de menor importe
+                        </span>
+
+                        <strong class="reportes-highlight__value" th:text="${reporte.ventaMenor != null
+                                ? 'S/ ' + #numbers.formatDecimal(reporte.ventaMenor.importe, 1, 2)
+                                : 'Sin registros'}">
+                            S/ 0.00
+                        </strong>
+
+                        <p th:if="${reporte.ventaMenor != null}">
+                            Venta n.º
+                            <strong th:text="${reporte.ventaMenor.ventaId}">1</strong>
+                            -
+                            <span th:text="${#temporals.format(reporte.ventaMenor.fechaVenta, 'dd/MM/yyyy HH:mm')}">
+                                01/01/2026
+                            </span>
+                        </p>
+
+                    </article>
+
+                </section>
+
+
+                <!-- RANKING DE PRODUCTOS -->
+
+                <section>
+
+                    <header class="reportes-chart-card__header">
+                        <h2 class="reportes-section-title">
+                            Ranking de productos
+                        </h2>
+
+                        <p class="reportes-section-description">
+                            Productos ordenados de mayor a menor según sus unidades vendidas.
+                        </p>
+                    </header>
+
+                    <div class="reportes-table-container">
+
+                        <table class="reportes-table">
+
+                            <thead>
+                                <tr>
+                                    <th>Posición</th>
+                                    <th>Producto</th>
+                                    <th>Unidades vendidas</th>
+                                    <th>Importe vendido</th>
+                                </tr>
+                            </thead>
+
+                            <tbody>
+
+                                <tr th:each="producto, iter : ${reporte.productosMasVendidos}">
+
+                                    <td class="reportes-table__rank" th:text="${iter.index + 1}">
+                                        1
+                                    </td>
+
+                                    <td th:text="${producto.nombre}">
+                                        Producto
+                                    </td>
+
+                                    <td class="reportes-table__number" th:text="${producto.cantidadVendida}">
+                                        0
+                                    </td>
+
+                                    <td class="reportes-table__number"
+                                        th:text="${'S/ ' + #numbers.formatDecimal(producto.importeVendido, 1, 2)}">
+                                        S/ 0.00
+                                    </td>
+
+                                </tr>
+
+                                <tr th:if="${#lists.isEmpty(reporte.productosMasVendidos)}">
+                                    <td colspan="4" class="reportes-table__empty">
+                                        No existen productos vendidos en este período.
+                                    </td>
+                                </tr>
+
+                            </tbody>
+
+                        </table>
+
+                    </div>
+
+                </section>
+
+
+                <!-- RANKING DE SERVICIOS -->
+
+                <section>
+
+                    <header class="reportes-chart-card__header">
+                        <h2 class="reportes-section-title">
+                            Ranking de servicios
+                        </h2>
+
+                        <p class="reportes-section-description">
+                            Servicios ordenados de mayor a menor según sus unidades vendidas.
+                        </p>
+                    </header>
+
+                    <div class="reportes-table-container">
+
+                        <table class="reportes-table">
+
+                            <thead>
+                                <tr>
+                                    <th>Posición</th>
+                                    <th>Servicio</th>
+                                    <th>Unidades vendidas</th>
+                                    <th>Importe vendido</th>
+                                </tr>
+                            </thead>
+
+                            <tbody>
+
+                                <tr th:each="servicio, iter : ${reporte.serviciosMasVendidos}">
+
+                                    <td class="reportes-table__rank" th:text="${iter.index + 1}">
+                                        1
+                                    </td>
+
+                                    <td th:text="${servicio.nombre}">
+                                        Servicio
+                                    </td>
+
+                                    <td class="reportes-table__number" th:text="${servicio.cantidadVendida}">
+                                        0
+                                    </td>
+
+                                    <td class="reportes-table__number"
+                                        th:text="${'S/ ' + #numbers.formatDecimal(servicio.importeVendido, 1, 2)}">
+                                        S/ 0.00
+                                    </td>
+
+                                </tr>
+
+                                <tr th:if="${#lists.isEmpty(reporte.serviciosMasVendidos)}">
+                                    <td colspan="4" class="reportes-table__empty">
+                                        No existen servicios vendidos en este período.
+                                    </td>
+                                </tr>
+
+                            </tbody>
+
+                        </table>
+
+                    </div>
+
+                </section>
+
+
+                <!-- EXPORTACIÓN -->
+
+                <section class="reportes-export" aria-label="Exportación del reporte">
+
+                    <span class="reportes-export__label">
+                        Exportar reporte
+                    </span>
+
+                    <select id="formatoExportacion" aria-label="Formato de exportación">
+
+                        <option value="pdf">PDF</option>
+                        <option value="word">Word</option>
+                        <option value="excel">Excel</option>
+
+                    </select>
+
+                    <button type="button" id="btnExportarReporte" class="reportes-button reportes-button--primary">
+                        Exportar
+                    </button>
+
+                </section>
+
+
+                <!-- MENSAJES -->
+
+                <div id="mensajeReporte" class="reportes-message" role="status" aria-live="polite" hidden>
+                </div>
+
+            </div>
+
+        </section>
+
+    </main>
+
+</body>
+
+</html>

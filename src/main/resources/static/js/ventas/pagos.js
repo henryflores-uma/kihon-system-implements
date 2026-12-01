@@ -10,6 +10,9 @@ document.addEventListener("DOMContentLoaded", () => {
 
     if (!pagina) return;
 
+    const navegacionTabla = document.getElementById("paginacionTabla");
+    const paginarTabla = crearPaginacionTabla(navegacionTabla, renderizarPagos);
+
     const API_PAGOS = pagina.dataset.apiPagos;
     const API_VENTAS = pagina.dataset.apiVentas;
     const API_FORMAS_PAGO = pagina.dataset.apiFormasPago;
@@ -326,6 +329,7 @@ document.addEventListener("DOMContentLoaded", () => {
 
     async function cargarDatosIniciales() {
         try {
+            navegacionTabla.hidden = true;
             contadorPagos.textContent = "Cargando información...";
 
             const [respuestaPagos, respuestaVentas, respuestaFormas] =
@@ -555,7 +559,7 @@ document.addEventListener("DOMContentLoaded", () => {
     function aplicarFiltros() {
         const resultado = obtenerPagosFiltrados();
 
-        renderizarPagos(resultado);
+        paginarTabla(resultado);
 
         contadorPagos.textContent =
             resultado.length === 1

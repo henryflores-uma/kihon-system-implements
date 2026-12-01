@@ -1,4 +1,4 @@
-﻿<!doctype html>
+<!doctype html>
 <html lang="es" xmlns:th="http://www.thymeleaf.org">
   <head>
     <meta charset="UTF-8" />
@@ -8,12 +8,14 @@
 
     <title>Servicios | Sunkku Sinchi</title>
     <link rel="stylesheet" th:href="@{/css/main.css}" />
+    <link rel="stylesheet" th:href="@{/css/paginacion-tabla.css(v=3)}" />
 
     <script th:src="@{/js/acordeon.js}" defer></script>
     <script th:src="@{/js/nav-acordeon.js}" defer></script>
     <script th:src="@{/js/topbar.js}" defer></script>
     <script th:src="@{/js/logout.js}" defer></script>
-    <script th:src="@{/js/servicios/servicios.js}" defer></script>
+    <script th:src="@{/js/paginacion-tabla.js(v=1)}" defer></script>
+    <script th:src="@{/js/servicios/servicios.js(v=2)}" defer></script>
   </head>
 
   <body>
@@ -123,6 +125,7 @@
                 </tr>
               </tbody>
             </table>
+              <nav id="paginacionTabla" class="paginacion-tabla" aria-label="Páginas de servicios" hidden></nav>
           </section>
         </div>
       </section>

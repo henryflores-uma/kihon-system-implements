@@ -2,6 +2,9 @@ document.addEventListener("DOMContentLoaded", () => {
   const pagina = document.querySelector(".servicios-page");
   if (!pagina) return;
 
+  const navegacionTabla = document.getElementById("paginacionTabla");
+  const paginarTabla = crearPaginacionTabla(navegacionTabla, renderizarTabla);
+
   const API = pagina.dataset.apiServicios;
   const API_CATEGORIAS = pagina.dataset.apiCategorias;
   const URL_NUEVO = pagina.dataset.nuevoUrl;
@@ -201,6 +204,7 @@ document.addEventListener("DOMContentLoaded", () => {
 
   async function cargarServicios() {
     elementos.contador.textContent = "Cargando servicios...";
+    navegacionTabla.hidden = true;
     mostrarMensaje("Cargando servicios...");
 
     try {
@@ -246,7 +250,7 @@ document.addEventListener("DOMContentLoaded", () => {
       return coincideTexto && coincideCategoria;
     });
 
-    renderizarTabla(filtrados);
+    paginarTabla(filtrados);
   }
 
   // --------------------------------------------------

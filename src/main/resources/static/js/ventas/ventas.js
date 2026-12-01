@@ -10,6 +10,9 @@ document.addEventListener("DOMContentLoaded", () => {
 
     if (!pagina) return;
 
+    const navegacionTabla = document.getElementById("paginacionTabla");
+    const paginarTabla = crearPaginacionTabla(navegacionTabla, renderizarVentas);
+
     const API_VENTAS = pagina.dataset.apiVentas;
     const API_VENTA_BASE = pagina.dataset.apiVentaBase;
     const ADMIN_PAGOS_URL = pagina.dataset.adminPagosUrl;
@@ -289,6 +292,7 @@ document.addEventListener("DOMContentLoaded", () => {
         cargando = true;
         btnActualizar.disabled = true;
 
+        navegacionTabla.hidden = true;
         tablaBody.replaceChildren();
 
         const filaCarga = crearElemento(
@@ -434,7 +438,7 @@ document.addEventListener("DOMContentLoaded", () => {
     function aplicarFiltros() {
         const resultado = obtenerVentasFiltradas().sort((a, b) => a.id - b.id);
 
-        renderizarVentas(resultado);
+        paginarTabla(resultado);
 
         contadorVentas.textContent =
             resultado.length === 1

@@ -1,0 +1,55 @@
+.main-content:has(> :is(.productos-page, .servicios-page, .ventas-page, .pagos-page, .descuentos-page)) {
+    padding-bottom: 0;
+}
+
+.main-content > :is(.productos-page, .servicios-page, .ventas-page, .pagos-page, .descuentos-page) {
+    min-height: 0;
+    padding-bottom: 0;
+    margin-bottom: 0;
+}
+
+.paginacion-tabla:not([hidden]) {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: .75rem;
+    padding: .75rem 1rem;
+    border-top: 1px solid #e5e7eb;
+    background: #fff;
+    color: #404040;
+    font-size: .9rem;
+}
+
+.paginacion-tabla-botones {
+    display: flex;
+    flex-wrap: wrap;
+    gap: .375rem;
+}
+
+.paginacion-tabla button {
+    min-width: 2.5rem;
+    min-height: 2.5rem;
+    padding: .25rem .625rem;
+    border: 1px solid #d1d5db;
+    border-radius: .375rem;
+    color: #181818;
+    background: #fff;
+    font: inherit;
+    cursor: pointer;
+}
+
+.paginacion-tabla button:hover {
+    background: #e5e7eb;
+}
+
+.paginacion-tabla button[aria-current="page"] {
+    border-color: #181818;
+    color: #fff;
+    background: #181818;
+}
+
+.paginacion-tabla button:focus-visible {
+    outline: 2px solid #181818;
+    outline-offset: 2px;
+}

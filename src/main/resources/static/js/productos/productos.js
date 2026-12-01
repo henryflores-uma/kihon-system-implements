@@ -3,6 +3,9 @@ document.addEventListener("DOMContentLoaded", () => {
 
   if (!pagina) return;
 
+  const navegacionTabla = document.getElementById("paginacionTabla");
+  const paginarTabla = crearPaginacionTabla(navegacionTabla, renderizarTabla);
+
   const API_PRODUCTOS = pagina.dataset.apiProductos;
   const API_CATEGORIAS = pagina.dataset.apiCategorias;
   const URL_NUEVO = pagina.dataset.nuevoUrl;
@@ -141,6 +144,7 @@ document.addEventListener("DOMContentLoaded", () => {
 
   async function cargarProductos() {
     contadorProductos.textContent = "Cargando productos...";
+    navegacionTabla.hidden = true;
     mostrarMensaje("Cargando productos...");
 
     try {
@@ -192,7 +196,7 @@ document.addEventListener("DOMContentLoaded", () => {
       return coincideTexto && coincideCategoria;
     });
 
-    renderizarTabla(productosFiltrados);
+    paginarTabla(productosFiltrados);
   }
 
   // ==========================================

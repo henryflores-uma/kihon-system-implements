@@ -11,12 +11,14 @@
     <title>Pagos y abonos | Sunkku Sinchi</title>
 
     <link rel="stylesheet" th:href="@{/css/main.css}" />
+    <link rel="stylesheet" th:href="@{/css/paginacion-tabla.css(v=3)}" />
 
     <script th:src="@{/js/nav-acordeon.js}" defer></script>
     <script th:src="@{/js/topbar.js}" defer></script>
     <script th:src="@{/js/logout.js}" defer></script>
     <script th:src="@{/js/codigo-venta.js(v=1)}" defer></script>
-    <script th:src="@{/js/ventas/pagos.js(v=3)}" defer></script>
+    <script th:src="@{/js/paginacion-tabla.js(v=1)}" defer></script>
+    <script th:src="@{/js/ventas/pagos.js(v=4)}" defer></script>
 </head>
 
 <body>
@@ -237,6 +239,7 @@
                             </tr>
                         </tbody>
                     </table>
+                    <nav id="paginacionTabla" class="paginacion-tabla" aria-label="Páginas de pagos" hidden></nav>
                 </section>
 
                 <!-- MODAL: REGISTRAR PAGO -->

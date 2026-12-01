@@ -82,7 +82,7 @@ public interface ReporteIngresosRepository extends JpaRepository<Pago, Long> {
             WHERE p.estado = 'CONFIRMADO'
               AND p.fecha_confirmacion BETWEEN :fechaInicio AND :fechaFin
             """, nativeQuery = true)
-    Object[] obtenerIndicadoresIngresos(
+    List<Object[]> obtenerIndicadoresIngresos(
             @Param("fechaInicio") LocalDateTime fechaInicio,
             @Param("fechaFin") LocalDateTime fechaFin);
 

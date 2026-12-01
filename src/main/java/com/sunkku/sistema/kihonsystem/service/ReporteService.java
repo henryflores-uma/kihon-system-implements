@@ -201,7 +201,11 @@ public class ReporteService {
                 LocalDateTime hasta = fin(fechaFin);
 
                 // Indicadores
-                Object[] datosIndicadores = ingresosRepository.obtenerIndicadoresIngresos(desde, hasta);
+                List<Object[]> filasIndicadores = ingresosRepository.obtenerIndicadoresIngresos(desde, hasta);
+
+                Object[] datosIndicadores = filasIndicadores.isEmpty()
+                                ? new Object[0]
+                                : filasIndicadores.get(0);
 
                 ReporteIngresosDTO.Indicadores indicadores = new ReporteIngresosDTO.Indicadores(
                                 numeroLong(datosIndicadores, 0),
@@ -408,7 +412,11 @@ public class ReporteService {
                 LocalDateTime hasta = fin(fechaFin);
 
                 // Indicadores generales
-                Object[] datosIndicadores = inscripcionesRepository.obtenerIndicadoresInscripciones(desde, hasta);
+                List<Object[]> filasIndicadoresInscripciones = inscripcionesRepository.obtenerIndicadoresInscripciones(desde, hasta);
+
+                Object[] datosIndicadores = filasIndicadoresInscripciones.isEmpty()
+                                ? new Object[0]
+                                : filasIndicadoresInscripciones.get(0);
 
                 ReporteInscripcionesDTO.Indicadores indicadores = new ReporteInscripcionesDTO.Indicadores(
                                 numeroLong(datosIndicadores, 0),
@@ -537,7 +545,11 @@ public class ReporteService {
                 LocalDateTime hasta = fin(fechaFin);
 
                 // Indicadores generales
-                Object[] datosIndicadores = inventarioRepository.obtenerIndicadoresInventario();
+                List<Object[]> filasIndicadoresInventario = inventarioRepository.obtenerIndicadoresInventario();
+
+                Object[] datosIndicadores = filasIndicadoresInventario.isEmpty()
+                                ? new Object[0]
+                                : filasIndicadoresInventario.get(0);
 
                 ReporteInventarioDTO.Indicadores indicadores = new ReporteInventarioDTO.Indicadores(
                                 numeroLong(datosIndicadores, 0),

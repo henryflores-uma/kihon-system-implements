@@ -65,16 +65,29 @@ const sprints = [
         nombre: "Descuentos y promociones - Carrito de compras - Pruebas finales",
         periodo: "Semanas 15 – 16",
         actividades: [
-            { nombre: "Elaborar mapa del sitio web", responsable: "Jean Piere", estado: "pendiente" },
-            { nombre: "Diseñar wireframes - Descuentos y promociones", responsable: "Jean Piere", estado: "pendiente" },
-            { nombre: "Diseñar wireframes - Carrito de compras", responsable: "Gino", estado: "pendiente" },
-            { nombre: "Diseñar interfaces del sistema - Descuentos y promociones", responsable: "Henry", estado: "pendiente" },
-            { nombre: "Diseñar interfaces del sistema - Carrito de compras", responsable: "Michael", estado: "pendiente" },
-            { nombre: "Realizar pruebas funcionales", responsable: "Gino", estado: "pendiente" },
-            { nombre: "Validar formularios y módulos", responsable: "Michael", estado: "pendiente" },
-            { nombre: "Corregir errores encontrados", responsable: "Equipo", estado: "pendiente" },
-            { nombre: "Preparar documentación final", responsable: "Henry", estado: "pendiente" },
-            { nombre: "Presentación del cuarto sprint", responsable: "Todos", estado: "pendiente" }
+            { nombre: "Elaborar mapa del sitio web", responsable: "Jean Piere", estado: "completado" },
+            { nombre: "Diseñar wireframes - Descuentos y promociones", responsable: "Jean Piere", estado: "completado" },
+            { nombre: "Diseñar wireframes - Carrito de compras", responsable: "Jean Piere", estado: "completado" },
+            { nombre: "Diseñar interfaces del sistema - Descuentos y promociones", responsable: "Henry", estado: "completado" },
+            { nombre: "Diseñar interfaces del sistema - Carrito de compras", responsable: "Michael", estado: "completado" },
+
+            { nombre: "Actualizar el modelo lógico de la base de datos", responsable: "Gino, Jean Piere y Michael", estado: "completado" },
+            { nombre: "Actualizar el modelo físico de la base de datos", responsable: "Gino, Jean Piere y Michael", estado: "completado" },
+
+            { nombre: "Implementar módulo de descuentos y promociones", responsable: "Henry", estado: "completado" },
+            { nombre: "Implementar carrito de compras y gestión de pedidos", responsable: "Equipo", estado: "completado" },
+            { nombre: "Implementar proceso de ventas y registro de pedidos", responsable: "Henry", estado: "completado" },
+            { nombre: "Implementar gestión y confirmación de pagos", responsable: "Henry", estado: "completado" },
+            { nombre: "Implementar generación y visualización de boletas de pedido", responsable: "Henry", estado: "completado" },
+            { nombre: "Desarrollar reportes de ventas y gráficos estadísticos", responsable: "Henry", estado: "completado" },
+
+            { nombre: "Realizar pruebas funcionales de los módulos implementados", responsable: "Gino", estado: "completado" },
+            { nombre: "Validar formularios, procesos de compra y módulos del sistema", responsable: "Michael", estado: "completado" },
+            { nombre: "Corregir errores y optimizar funcionalidades del sistema", responsable: "Equipo", estado: "completado" },
+            { nombre: "Validar integridad de datos y operaciones en la base de datos", responsable: "Henry", estado: "completado" },
+
+            { nombre: "Actualizar diapositivas para la presentación final del proyecto", responsable: "Equipo", estado: "completado" },
+            { nombre: "Presentación del cuarto sprint", responsable: "Todos", estado: "completado" }
         ]
     }
 ];

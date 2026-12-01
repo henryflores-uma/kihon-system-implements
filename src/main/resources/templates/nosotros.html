@@ -34,6 +34,11 @@
                 <a th:href="@{/}">INICIO</a>
                 <a th:href="@{/catalogo#productos}">PRODUCTOS</a>
                 <a th:href="@{/catalogo#servicios}">SERVICIOS</a>
+                <a href="#productos" class="carrito-nav" id="abrirCompraProductos" aria-haspopup="dialog">
+                    CARRITO <span class="carrito-contador">0</span>
+                </a>
+
+                <a th:href="@{/seguimiento}">SEGUIMIENTO DE PEDIDO</a>
                 <a th:href="@{/nosotros}" class="activo">NOSOTROS</a>
                 <a th:href="@{/contacto}">CONTACTO</a>
                 <a th:href="@{/login}">INICIAR SESIÓN</a>

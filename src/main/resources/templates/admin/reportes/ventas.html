@@ -17,6 +17,7 @@
     <script th:src="@{/js/nav-acordeon.js}" defer></script>
     <script th:src="@{/js/topbar.js}" defer></script>
     <script th:src="@{/js/logout.js}" defer></script>
+
     <script th:inline="javascript">
         window.datosReporteVentas = {
             ventasPorMes: /*[[${reporte.ventasPorMes}]]*/[],
@@ -82,7 +83,6 @@
                 <section class="reportes-filters" aria-label="Filtros del reporte">
 
                     <div class="reportes-filters__header">
-
                         <div>
                             <h2 class="reportes-section-title">
                                 Período de consulta
@@ -92,7 +92,6 @@
                                 Selecciona el intervalo para consultar las ventas.
                             </p>
                         </div>
-
                     </div>
 
                     <form method="get" th:action="@{/admin/reportes/ventas}" class="reportes-filters__grid">
@@ -114,11 +113,12 @@
                         </div>
 
                         <div class="reportes-field">
-                            <label>
+                            <label for="btnConsultarReporte">
                                 Acciones
                             </label>
 
-                            <button type="submit" class="reportes-button reportes-button--primary">
+                            <button type="submit" id="btnConsultarReporte"
+                                class="reportes-button reportes-button--primary">
                                 Consultar reporte
                             </button>
                         </div>
@@ -127,10 +127,13 @@
 
                     <p class="ventas-counter">
                         Período consultado:
+
                         <strong th:text="${#temporals.format(reporte.fechaInicio, 'dd/MM/yyyy')}">
                             01/01/2026
                         </strong>
+
                         -
+
                         <strong th:text="${#temporals.format(reporte.fechaFin, 'dd/MM/yyyy')}">
                             30/11/2026
                         </strong>
@@ -139,7 +142,7 @@
                 </section>
 
 
-                <!-- INDICADORES -->
+                <!-- INDICADORES GENERALES -->
 
                 <section class="reportes-summary" aria-label="Indicadores de ventas">
 
@@ -219,76 +222,6 @@
                 </section>
 
 
-                <!-- GRÁFICOS -->
-
-                <section class="reportes-charts" aria-label="Gráficos de ventas">
-
-                    <!-- VENTAS POR MES -->
-
-                    <article class="reportes-chart-card">
-
-                        <header class="reportes-chart-card__header">
-                            <h2 class="reportes-chart-card__title">
-                                Evolución mensual de ventas
-                            </h2>
-
-                            <p class="reportes-chart-card__description">
-                                Cantidad e importe de las ventas registradas
-                                durante el período seleccionado.
-                            </p>
-                        </header>
-
-                        <div class="reportes-chart-card__canvas">
-                            <canvas id="graficoVentasMensuales"></canvas>
-                        </div>
-
-                    </article>
-
-
-                    <!-- PRODUCTOS MÁS VENDIDOS -->
-
-                    <article class="reportes-chart-card">
-
-                        <header class="reportes-chart-card__header">
-                            <h2 class="reportes-chart-card__title">
-                                Productos más vendidos
-                            </h2>
-
-                            <p class="reportes-chart-card__description">
-                                Comparación de los productos según sus unidades vendidas.
-                            </p>
-                        </header>
-
-                        <div class="reportes-chart-card__canvas">
-                            <canvas id="graficoProductosVendidos"></canvas>
-                        </div>
-
-                    </article>
-
-
-                    <!-- SERVICIOS MÁS VENDIDOS -->
-
-                    <article class="reportes-chart-card">
-
-                        <header class="reportes-chart-card__header">
-                            <h2 class="reportes-chart-card__title">
-                                Servicios más vendidos
-                            </h2>
-
-                            <p class="reportes-chart-card__description">
-                                Comparación de los servicios según sus unidades vendidas.
-                            </p>
-                        </header>
-
-                        <div class="reportes-chart-card__canvas">
-                            <canvas id="graficoServiciosVendidos"></canvas>
-                        </div>
-
-                    </article>
-
-                </section>
-
-
                 <!-- VENTA MÁXIMA Y MÍNIMA -->
 
                 <section class="reportes-highlights" aria-label="Ventas destacadas">
@@ -307,8 +240,13 @@
 
                         <p th:if="${reporte.ventaMayor != null}">
                             Venta n.º
-                            <strong th:text="${reporte.ventaMayor.ventaId}">1</strong>
+
+                            <strong th:text="${reporte.ventaMayor.ventaId}">
+                                1
+                            </strong>
+
                             -
+
                             <span th:text="${#temporals.format(reporte.ventaMayor.fechaVenta, 'dd/MM/yyyy HH:mm')}">
                                 01/01/2026
                             </span>
@@ -331,8 +269,13 @@
 
                         <p th:if="${reporte.ventaMenor != null}">
                             Venta n.º
-                            <strong th:text="${reporte.ventaMenor.ventaId}">1</strong>
+
+                            <strong th:text="${reporte.ventaMenor.ventaId}">
+                                1
+                            </strong>
+
                             -
+
                             <span th:text="${#temporals.format(reporte.ventaMenor.fechaVenta, 'dd/MM/yyyy HH:mm')}">
                                 01/01/2026
                             </span>
@@ -343,11 +286,136 @@
                 </section>
 
 
+                <!-- NAVEGACIÓN DE GRÁFICOS -->
+
+                <section class="reportes-chart-navigation" aria-label="Seleccionar gráfico">
+
+                    <div class="reportes-chart-navigation__header">
+
+                        <h2 class="reportes-section-title">
+                            Análisis visual de ventas
+                        </h2>
+
+                        <p class="reportes-section-description">
+                            Selecciona el gráfico que deseas consultar.
+                        </p>
+
+                    </div>
+
+
+                    <div class="reportes-chart-navigation__buttons" role="group" aria-label="Gráficos disponibles">
+
+                        <button type="button" class="reportes-chart-tab is-active" data-chart-target="mensual"
+                            aria-pressed="true">
+
+                            Evolución mensual
+
+                        </button>
+
+
+                        <button type="button" class="reportes-chart-tab" data-chart-target="productos"
+                            aria-pressed="false">
+
+                            Productos más vendidos
+
+                        </button>
+
+
+                        <button type="button" class="reportes-chart-tab" data-chart-target="servicios"
+                            aria-pressed="false">
+
+                            Servicios más vendidos
+
+                        </button>
+
+                    </div>
+
+                </section>
+
+
+                <!-- GRÁFICO SELECCIONADO -->
+
+                <section class="reportes-charts reportes-charts--single" aria-label="Gráfico seleccionado">
+
+
+                    <!-- EVOLUCIÓN MENSUAL -->
+
+                    <article class="reportes-chart-card" data-chart-panel="mensual">
+
+                        <header class="reportes-chart-card__header">
+
+                            <h2 class="reportes-chart-card__title">
+                                Evolución mensual de ventas
+                            </h2>
+
+                            <p class="reportes-chart-card__description">
+                                Cantidad e importe de las ventas registradas
+                                durante el período seleccionado.
+                            </p>
+
+                        </header>
+
+                        <div class="reportes-chart-card__canvas">
+                            <canvas id="graficoVentasMensuales"></canvas>
+                        </div>
+
+                    </article>
+
+
+                    <!-- PRODUCTOS MÁS VENDIDOS -->
+
+                    <article class="reportes-chart-card" data-chart-panel="productos" hidden>
+
+                        <header class="reportes-chart-card__header">
+
+                            <h2 class="reportes-chart-card__title">
+                                Productos más vendidos
+                            </h2>
+
+                            <p class="reportes-chart-card__description">
+                                Comparación de los productos según sus unidades vendidas.
+                            </p>
+
+                        </header>
+
+                        <div class="reportes-chart-card__canvas">
+                            <canvas id="graficoProductosVendidos"></canvas>
+                        </div>
+
+                    </article>
+
+
+                    <!-- SERVICIOS MÁS VENDIDOS -->
+
+                    <article class="reportes-chart-card" data-chart-panel="servicios" hidden>
+
+                        <header class="reportes-chart-card__header">
+
+                            <h2 class="reportes-chart-card__title">
+                                Servicios más vendidos
+                            </h2>
+
+                            <p class="reportes-chart-card__description">
+                                Comparación de los servicios según sus unidades vendidas.
+                            </p>
+
+                        </header>
+
+                        <div class="reportes-chart-card__canvas">
+                            <canvas id="graficoServiciosVendidos"></canvas>
+                        </div>
+
+                    </article>
+
+                </section>
+
+
                 <!-- RANKING DE PRODUCTOS -->
 
-                <section>
+                <section class="reportes-ranking-section">
 
                     <header class="reportes-chart-card__header">
+
                         <h2 class="reportes-section-title">
                             Ranking de productos
                         </h2>
@@ -355,7 +423,9 @@
                         <p class="reportes-section-description">
                             Productos ordenados de mayor a menor según sus unidades vendidas.
                         </p>
+
                     </header>
+
 
                     <div class="reportes-table-container">
 
@@ -370,7 +440,7 @@
                                 </tr>
                             </thead>
 
-                            <tbody>
+                            <tbody id="tablaProductosBody">
 
                                 <tr th:each="producto, iter : ${reporte.productosMasVendidos}">
 
@@ -393,10 +463,13 @@
 
                                 </tr>
 
+
                                 <tr th:if="${#lists.isEmpty(reporte.productosMasVendidos)}">
+
                                     <td colspan="4" class="reportes-table__empty">
                                         No existen productos vendidos en este período.
                                     </td>
+
                                 </tr>
 
                             </tbody>
@@ -410,9 +483,10 @@
 
                 <!-- RANKING DE SERVICIOS -->
 
-                <section>
+                <section class="reportes-ranking-section">
 
                     <header class="reportes-chart-card__header">
+
                         <h2 class="reportes-section-title">
                             Ranking de servicios
                         </h2>
@@ -420,7 +494,9 @@
                         <p class="reportes-section-description">
                             Servicios ordenados de mayor a menor según sus unidades vendidas.
                         </p>
+
                     </header>
+
 
                     <div class="reportes-table-container">
 
@@ -435,7 +511,7 @@
                                 </tr>
                             </thead>
 
-                            <tbody>
+                            <tbody id="tablaServiciosBody">
 
                                 <tr th:each="servicio, iter : ${reporte.serviciosMasVendidos}">
 
@@ -458,10 +534,13 @@
 
                                 </tr>
 
+
                                 <tr th:if="${#lists.isEmpty(reporte.serviciosMasVendidos)}">
+
                                     <td colspan="4" class="reportes-table__empty">
                                         No existen servicios vendidos en este período.
                                     </td>
+
                                 </tr>
 
                             </tbody>
@@ -490,7 +569,9 @@
                     </select>
 
                     <button type="button" id="btnExportarReporte" class="reportes-button reportes-button--primary">
+
                         Exportar
+
                     </button>
 
                 </section>

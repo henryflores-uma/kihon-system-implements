@@ -18,6 +18,12 @@ document.addEventListener("DOMContentLoaded", () => {
     const botonExportar = document.getElementById("btnExportarReporte");
     const mensajeReporte = document.getElementById("mensajeReporte");
 
+    const botonesGraficos = document.querySelectorAll("[data-chart-target]");
+    const panelesGraficos = document.querySelectorAll("[data-chart-panel]");
+
+    const tablaProductosBody = document.getElementById("tablaProductosBody");
+    const tablaServiciosBody = document.getElementById("tablaServiciosBody");
+
     // =========================================================
     // DATOS DEL SERVIDOR
     // =========================================================
@@ -52,6 +58,29 @@ document.addEventListener("DOMContentLoaded", () => {
     const obtenerValor = (valor) => {
         const numero = Number(valor);
         return Number.isFinite(numero) ? numero : 0;
+    };
+
+    // =========================================================
+    // PALETA DE COLORES
+    // =========================================================
+
+    const coloresGraficos = [
+        "#3B82F6",
+        "#8B5CF6",
+        "#06B6D4",
+        "#10B981",
+        "#F59E0B",
+        "#EF4444",
+        "#EC4899",
+        "#6366F1",
+        "#14B8A6",
+        "#F97316",
+        "#A855F7",
+        "#84CC16"
+    ];
+
+    const obtenerColor = (indice) => {
+        return coloresGraficos[indice % coloresGraficos.length];
     };
 
     // =========================================================
@@ -149,7 +178,6 @@ document.addEventListener("DOMContentLoaded", () => {
 
     // =========================================================
     // INSTANCIAS DE GRÁFICOS
-    // Se conservan para exportar sus imágenes.
     // =========================================================
 
     let instanciaGraficoMensual = null;
@@ -157,10 +185,39 @@ document.addEventListener("DOMContentLoaded", () => {
     let instanciaGraficoServicios = null;
 
     // =========================================================
-    // 1. EVOLUCIÓN MENSUAL DE VENTAS
+    // DATOS DE LOS RANKINGS
     // =========================================================
 
-    if (graficoMensual) {
+    const ordenarRanking = (lista, propiedad) => {
+
+        return [...(lista ?? [])].sort((a, b) => {
+
+            const diferencia =
+                obtenerValor(b[propiedad]) - obtenerValor(a[propiedad]);
+
+            return diferencia !== 0
+                ? diferencia
+                : String(a.nombre).localeCompare(String(b.nombre), "es");
+        });
+    };
+
+    const productos = ordenarRanking(
+        datosReporte.productosMasVendidos,
+        "cantidadVendida"
+    );
+
+    const servicios = ordenarRanking(
+        datosReporte.serviciosMasVendidos,
+        "cantidadVendida"
+    );
+
+    // =========================================================
+    // 1. CREAR GRÁFICO DE EVOLUCIÓN MENSUAL
+    // =========================================================
+
+    const crearGraficoMensual = () => {
+
+        if (!graficoMensual || instanciaGraficoMensual) return;
 
         const ventasMensuales = datosReporte.ventasPorMes ?? [];
 
@@ -180,8 +237,12 @@ document.addEventListener("DOMContentLoaded", () => {
                             item => obtenerValor(item.cantidadVentas)
                         ),
 
-                        yAxisID: "y",
-                        borderRadius: 5
+                        backgroundColor: "rgba(59, 130, 246, 0.75)",
+                        borderColor: "#3B82F6",
+                        borderWidth: 1,
+                        borderRadius: 6,
+
+                        yAxisID: "y"
                     },
                     {
                         type: "line",
@@ -191,10 +252,20 @@ document.addEventListener("DOMContentLoaded", () => {
                             item => obtenerValor(item.importeTotal)
                         ),
 
-                        yAxisID: "y1",
-                        tension: 0.3,
-                        borderWidth: 2,
-                        pointRadius: 4
+                        borderColor: "#F59E0B",
+                        backgroundColor: "rgba(245, 158, 11, 0.15)",
+
+                        pointBackgroundColor: "#F59E0B",
+                        pointBorderColor: "#FFFFFF",
+                        pointBorderWidth: 2,
+                        pointRadius: 5,
+                        pointHoverRadius: 7,
+
+                        tension: 0.35,
+                        borderWidth: 3,
+                        fill: false,
+
+                        yAxisID: "y1"
                     }
                 ]
             },
@@ -258,35 +329,15 @@ document.addEventListener("DOMContentLoaded", () => {
                 }
             }
         });
-    }
-
-    // =========================================================
-    // ORDENAR RANKINGS DE MAYOR A MENOR
-    // =========================================================
-
-    const ordenarRanking = (lista, propiedad) => {
-
-        return [...(lista ?? [])].sort((a, b) => {
-
-            const diferencia =
-                obtenerValor(b[propiedad]) - obtenerValor(a[propiedad]);
-
-            return diferencia !== 0
-                ? diferencia
-                : String(a.nombre).localeCompare(String(b.nombre), "es");
-        });
     };
 
     // =========================================================
-    // 2. PRODUCTOS MÁS VENDIDOS
+    // 2. CREAR GRÁFICO DE PRODUCTOS
     // =========================================================
 
-    if (graficoProductos) {
+    const crearGraficoProductos = () => {
 
-        const productos = ordenarRanking(
-            datosReporte.productosMasVendidos,
-            "cantidadVendida"
-        );
+        if (!graficoProductos || instanciaGraficoProductos) return;
 
         instanciaGraficoProductos = new Chart(graficoProductos, {
 
@@ -302,7 +353,17 @@ document.addEventListener("DOMContentLoaded", () => {
                         item => obtenerValor(item.cantidadVendida)
                     ),
 
-                    borderRadius: 5
+                    backgroundColor: productos.map(
+                        (_, indice) => obtenerColor(indice)
+                    ),
+
+                    borderColor: productos.map(
+                        (_, indice) => obtenerColor(indice)
+                    ),
+
+                    borderWidth: 1,
+                    borderRadius: 6,
+                    borderSkipped: false
                 }]
             },
 
@@ -339,18 +400,15 @@ document.addEventListener("DOMContentLoaded", () => {
                 }
             }
         });
-    }
+    };
 
     // =========================================================
-    // 3. SERVICIOS MÁS VENDIDOS
+    // 3. CREAR GRÁFICO DE SERVICIOS
     // =========================================================
 
-    if (graficoServicios) {
+    const crearGraficoServicios = () => {
 
-        const servicios = ordenarRanking(
-            datosReporte.serviciosMasVendidos,
-            "cantidadVendida"
-        );
+        if (!graficoServicios || instanciaGraficoServicios) return;
 
         instanciaGraficoServicios = new Chart(graficoServicios, {
 
@@ -366,7 +424,17 @@ document.addEventListener("DOMContentLoaded", () => {
                         item => obtenerValor(item.cantidadVendida)
                     ),
 
-                    borderRadius: 5
+                    backgroundColor: servicios.map(
+                        (_, indice) => obtenerColor(indice + 3)
+                    ),
+
+                    borderColor: servicios.map(
+                        (_, indice) => obtenerColor(indice + 3)
+                    ),
+
+                    borderWidth: 1,
+                    borderRadius: 6,
+                    borderSkipped: false
                 }]
             },
 
@@ -403,7 +471,394 @@ document.addEventListener("DOMContentLoaded", () => {
                 }
             }
         });
+    };
+
+    // =========================================================
+    // NAVEGACIÓN ENTRE GRÁFICOS
+    // =========================================================
+
+    let graficoActivo = "mensual";
+
+    const esperarRenderizado = () => {
+        return new Promise(resolve => {
+            requestAnimationFrame(() => {
+                requestAnimationFrame(resolve);
+            });
+        });
+    };
+
+    const crearGraficoPorTipo = (tipo) => {
+
+        switch (tipo) {
+
+            case "mensual":
+                crearGraficoMensual();
+                break;
+
+            case "productos":
+                crearGraficoProductos();
+                break;
+
+            case "servicios":
+                crearGraficoServicios();
+                break;
+
+            default:
+                break;
+        }
+    };
+
+    const redimensionarGrafico = (tipo) => {
+
+        const instancias = {
+            mensual: instanciaGraficoMensual,
+            productos: instanciaGraficoProductos,
+            servicios: instanciaGraficoServicios
+        };
+
+        instancias[tipo]?.resize();
+    };
+
+    const mostrarGrafico = async (tipo) => {
+
+        const panelSeleccionado = document.querySelector(
+            `[data-chart-panel="${tipo}"]`
+        );
+
+        if (!panelSeleccionado) return;
+
+        graficoActivo = tipo;
+
+        panelesGraficos.forEach(panel => {
+            panel.hidden = panel.dataset.chartPanel !== tipo;
+        });
+
+        botonesGraficos.forEach(boton => {
+
+            const seleccionado = boton.dataset.chartTarget === tipo;
+
+            boton.classList.toggle("is-active", seleccionado);
+            boton.setAttribute("aria-pressed", String(seleccionado));
+        });
+
+        crearGraficoPorTipo(tipo);
+
+        await esperarRenderizado();
+
+        redimensionarGrafico(tipo);
+    };
+
+    botonesGraficos.forEach(boton => {
+
+        boton.addEventListener("click", () => {
+
+            const tipo = boton.dataset.chartTarget;
+
+            mostrarGrafico(tipo);
+        });
+    });
+
+    // =========================================================
+    // INICIALIZAR GRÁFICO PREDETERMINADO
+    // =========================================================
+
+    const panelMensual = document.querySelector(
+        '[data-chart-panel="mensual"]'
+    );
+
+    if (panelMensual) {
+
+        panelesGraficos.forEach(panel => {
+            panel.hidden = panel.dataset.chartPanel !== "mensual";
+        });
+
+        botonesGraficos.forEach(boton => {
+
+            const seleccionado = boton.dataset.chartTarget === "mensual";
+
+            boton.classList.toggle("is-active", seleccionado);
+            boton.setAttribute("aria-pressed", String(seleccionado));
+        });
+
+        crearGraficoMensual();
     }
+
+    // =========================================================
+    // PAGINACIÓN DE TABLAS
+    // =========================================================
+
+    const inicializarPaginacion = (tbody) => {
+
+        if (!tbody) return;
+
+        const contenedorTabla = tbody.closest(".reportes-table-container");
+
+        if (!contenedorTabla) return;
+
+        const filas = Array.from(tbody.querySelectorAll("tr")).filter(
+            fila => !fila.querySelector(".reportes-table__empty")
+        );
+
+        const filaVacia = tbody.querySelector(".reportes-table__empty");
+
+        if (filas.length === 0) {
+
+            if (filaVacia) {
+                filaVacia.hidden = false;
+            }
+
+            return;
+        }
+
+        let paginaActual = 1;
+        let registrosPorPagina = 10;
+
+        const contenedorPaginacion = document.createElement("div");
+
+        contenedorPaginacion.className = "reportes-pagination";
+
+        contenedorPaginacion.setAttribute(
+            "aria-label",
+            "Paginación de resultados"
+        );
+
+        const informacion = document.createElement("span");
+
+        informacion.className = "reportes-pagination__info";
+
+        const controles = document.createElement("div");
+
+        controles.className = "reportes-pagination__controls";
+
+        const selector = document.createElement("select");
+
+        selector.className = "reportes-pagination__size";
+        selector.setAttribute("aria-label", "Registros por página");
+
+        [5, 10, 20, 50].forEach(cantidad => {
+
+            const opcion = document.createElement("option");
+
+            opcion.value = String(cantidad);
+            opcion.textContent = `${cantidad} por página`;
+
+            if (cantidad === registrosPorPagina) {
+                opcion.selected = true;
+            }
+
+            selector.appendChild(opcion);
+        });
+
+        const botonAnterior = document.createElement("button");
+
+        botonAnterior.type = "button";
+        botonAnterior.className = "reportes-pagination__button";
+        botonAnterior.textContent = "Anterior";
+        botonAnterior.setAttribute("aria-label", "Página anterior");
+
+        const botonesNumericos = document.createElement("div");
+
+        botonesNumericos.className = "reportes-pagination__numbers";
+
+        const botonSiguiente = document.createElement("button");
+
+        botonSiguiente.type = "button";
+        botonSiguiente.className = "reportes-pagination__button";
+        botonSiguiente.textContent = "Siguiente";
+        botonSiguiente.setAttribute("aria-label", "Página siguiente");
+
+        controles.append(
+            botonAnterior,
+            botonesNumericos,
+            botonSiguiente
+        );
+
+        contenedorPaginacion.append(
+            informacion,
+            selector,
+            controles
+        );
+
+        contenedorTabla.insertAdjacentElement(
+            "afterend",
+            contenedorPaginacion
+        );
+
+        const obtenerTotalPaginas = () => {
+            return Math.max(1, Math.ceil(filas.length / registrosPorPagina));
+        };
+
+        const crearBotonPagina = (numero) => {
+
+            const boton = document.createElement("button");
+
+            boton.type = "button";
+            boton.className = "reportes-pagination__button";
+            boton.textContent = String(numero);
+
+            const activo = numero === paginaActual;
+
+            if (activo) {
+                boton.classList.add("is-active");
+            }
+
+            boton.setAttribute("aria-label", `Página ${numero}`);
+            boton.setAttribute("aria-current", activo ? "page" : "false");
+
+            boton.addEventListener("click", () => {
+
+                paginaActual = numero;
+
+                actualizarPaginacion();
+            });
+
+            return boton;
+        };
+
+        const actualizarPaginacion = () => {
+
+            const totalPaginas = obtenerTotalPaginas();
+
+            paginaActual = Math.min(
+                Math.max(1, paginaActual),
+                totalPaginas
+            );
+
+            const inicio = (paginaActual - 1) * registrosPorPagina;
+            const fin = inicio + registrosPorPagina;
+
+            filas.forEach((fila, indice) => {
+                fila.hidden = indice < inicio || indice >= fin;
+            });
+
+            if (filaVacia) {
+                filaVacia.hidden = true;
+            }
+
+            const primerRegistro = inicio + 1;
+            const ultimoRegistro = Math.min(fin, filas.length);
+
+            informacion.textContent =
+                `Mostrando ${primerRegistro}-${ultimoRegistro} de ${filas.length} registros`;
+
+            botonAnterior.disabled = paginaActual === 1;
+            botonSiguiente.disabled = paginaActual === totalPaginas;
+
+            botonesNumericos.replaceChildren();
+
+            const maximoBotones = 5;
+
+            let paginaInicial = Math.max(
+                1,
+                paginaActual - Math.floor(maximoBotones / 2)
+            );
+
+            let paginaFinal = Math.min(
+                totalPaginas,
+                paginaInicial + maximoBotones - 1
+            );
+
+            if (paginaFinal - paginaInicial + 1 < maximoBotones) {
+
+                paginaInicial = Math.max(
+                    1,
+                    paginaFinal - maximoBotones + 1
+                );
+            }
+
+            for (
+                let numero = paginaInicial;
+                numero <= paginaFinal;
+                numero++
+            ) {
+                botonesNumericos.appendChild(
+                    crearBotonPagina(numero)
+                );
+            }
+        };
+
+        selector.addEventListener("change", () => {
+
+            registrosPorPagina = Number(selector.value);
+
+            paginaActual = 1;
+
+            actualizarPaginacion();
+        });
+
+        botonAnterior.addEventListener("click", () => {
+
+            if (paginaActual > 1) {
+
+                paginaActual--;
+
+                actualizarPaginacion();
+            }
+        });
+
+        botonSiguiente.addEventListener("click", () => {
+
+            if (paginaActual < obtenerTotalPaginas()) {
+
+                paginaActual++;
+
+                actualizarPaginacion();
+            }
+        });
+
+        actualizarPaginacion();
+    };
+
+    inicializarPaginacion(tablaProductosBody);
+    inicializarPaginacion(tablaServiciosBody);
+
+    // =========================================================
+    // PREPARAR TODOS LOS GRÁFICOS PARA EXPORTACIÓN
+    // =========================================================
+
+    const prepararGraficosParaExportar = async () => {
+
+        const tipos = [
+            "mensual",
+            "productos",
+            "servicios"
+        ];
+
+        const tipoOriginal = graficoActivo;
+
+        for (const tipo of tipos) {
+
+            const panel = document.querySelector(
+                `[data-chart-panel="${tipo}"]`
+            );
+
+            if (!panel) continue;
+
+            panelesGraficos.forEach(elemento => {
+                elemento.hidden = elemento.dataset.chartPanel !== tipo;
+            });
+
+            crearGraficoPorTipo(tipo);
+
+            await esperarRenderizado();
+
+            redimensionarGrafico(tipo);
+        }
+
+        await mostrarGrafico(tipoOriginal);
+
+        await esperarRenderizado();
+
+        [
+            instanciaGraficoMensual,
+            instanciaGraficoProductos,
+            instanciaGraficoServicios
+        ].forEach(instancia => {
+            instancia?.resize();
+        });
+
+        await esperarRenderizado();
+    };
 
     // =========================================================
     // OBTENER IMÁGENES DE LOS GRÁFICOS
@@ -599,9 +1054,15 @@ document.addEventListener("DOMContentLoaded", () => {
             // Excel genera sus gráficos nativos en el servidor.
             // PDF y Word reciben imágenes de los gráficos Chart.js.
 
-            const graficos = formato === "excel"
-                ? {}
-                : obtenerImagenesGraficos();
+            let graficos = {};
+
+            if (formato !== "excel") {
+
+                await prepararGraficosParaExportar();
+
+                graficos = obtenerImagenesGraficos();
+
+            }
 
             const solicitud = {
                 fechaInicio: inicio,
@@ -684,7 +1145,6 @@ document.addEventListener("DOMContentLoaded", () => {
     // =========================================================
 
     if (botonExportar) {
-
         botonExportar.addEventListener("click", exportarReporte);
     }
 

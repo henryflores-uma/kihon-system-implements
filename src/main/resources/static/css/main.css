@@ -5814,59 +5814,6 @@ img {
   font-weight: 700;
 }
 
-.resumen-pedido-paso {
-  margin-bottom: 1rem;
-}
-
-.resumen-tabla {
-  width: 100%;
-  border-collapse: collapse;
-  margin: 0 0 0.5rem;
-  font-size: 0.9rem;
-}
-
-.resumen-tabla th,
-.resumen-tabla td {
-  padding: 0.5rem 0.4rem;
-  border-bottom: 1px solid #333333;
-  text-align: left;
-}
-
-.resumen-tabla th {
-  color: #9ca3af;
-  font-weight: 600;
-  font-size: 0.78rem;
-}
-
-.resumen-tabla th:nth-child(2),
-.resumen-tabla td:nth-child(2) {
-  text-align: center;
-  width: 3.5rem;
-}
-
-.resumen-tabla th:nth-child(3),
-.resumen-tabla td:nth-child(3),
-.resumen-tabla th:nth-child(4),
-.resumen-tabla td:nth-child(4),
-.resumen-tabla th:nth-child(5),
-.resumen-tabla td:nth-child(5) {
-  text-align: right;
-  white-space: nowrap;
-}
-
-.resumen-tabla td:nth-child(4) {
-  color: #4ade80;
-}
-
-.resumen-tabla td:nth-child(5) {
-  font-weight: 700;
-}
-
-.compra-descuento dd {
-  color: #4ade80;
-  font-weight: 700;
-}
-
 /* ==========================================
    FORMAS DE PAGO
    ========================================== */
@@ -6360,7 +6307,6 @@ img {
   .pagina-catalogo:has(> #compraProductos[open] #boletaCompraProductos:not([hidden])) > :not(#compraProductos) {
     display: none !important;
   }
-
   /* Ocultar todo el contenido de la página */
   body * {
     visibility: hidden !important;
@@ -6955,6 +6901,9 @@ input:focus-visible {
     transition-duration: 0.01ms !important;
   }
 }
+/* ==========================================
+   MÓDULOS ADMINISTRATIVOS
+   ========================================== */
 /* =====================================================
    MÓDULO DE VENTAS Y PAGOS
    Academia de Karate Sunkku Sinchi
@@ -8628,6 +8577,493 @@ input:focus-visible {
     bottom: 12px;
     left: 12px;
     max-width: none;
+  }
+}
+/* ==========================================
+   REPORTES
+   ========================================== */
+/* =====================================================
+   MÓDULO DE REPORTES
+   Academia de Karate Sunkku Sinchi
+   ===================================================== */
+/* =====================================================
+   VARIABLES DEL MÓDULO
+   ===================================================== */
+/* =====================================================
+   CONTENEDOR GENERAL
+   ===================================================== */
+.reportes-page {
+  width: 100%;
+  min-height: 100%;
+  color: #1A1A1A;
+  font-family: "Segoe UI", Arial, sans-serif;
+}
+
+/* =====================================================
+   NAVEGACIÓN Y ENCABEZADO
+   ===================================================== */
+.reportes-breadcrumb {
+  margin-bottom: 22px;
+  color: #666666;
+  font-size: 0.85rem;
+}
+
+.reportes-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 20px;
+  margin-bottom: 28px;
+}
+
+.reportes-title {
+  margin: 0;
+  color: #1A1A1A;
+  font-size: clamp(1.6rem, 3vw, 2rem);
+  font-weight: 700;
+}
+
+.reportes-description {
+  margin: 8px 0 0;
+  color: #666666;
+  font-size: 0.95rem;
+  line-height: 1.5;
+}
+
+/* =====================================================
+   BOTONES
+   ===================================================== */
+.reportes-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 9px;
+  min-height: 42px;
+  padding: 10px 17px;
+  border: 1px solid transparent;
+  border-radius: 7px;
+  font-family: inherit;
+  font-size: 0.9rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+.reportes-button:hover:not(:disabled) {
+  transform: translateY(-1px);
+}
+.reportes-button:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+.reportes-button:focus-visible {
+  outline: 2px solid #FFD700;
+  outline-offset: 3px;
+}
+.reportes-button--primary {
+  color: #FFFFFF;
+  background: #FF2400;
+  border-color: #FF2400;
+}
+.reportes-button--primary:hover:not(:disabled) {
+  background: #D91F00;
+  border-color: #D91F00;
+}
+.reportes-button--secondary {
+  color: #1A1A1A;
+  background: #FFFFFF;
+  border-color: #E5E5E5;
+}
+.reportes-button--secondary:hover:not(:disabled) {
+  background: #FAFAFA;
+  border-color: #C5C5C5;
+}
+
+/* =====================================================
+   INDICADORES
+   ===================================================== */
+.reportes-summary {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 16px;
+  margin-bottom: 26px;
+}
+
+.reportes-summary-card {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-width: 0;
+  padding: 21px;
+  background: #FFFFFF;
+  border: 1px solid #E5E5E5;
+  border-radius: 10px;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.035);
+}
+.reportes-summary-card__content {
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+  min-width: 0;
+}
+.reportes-summary-card__label {
+  color: #666666;
+  font-size: 0.82rem;
+}
+.reportes-summary-card__value {
+  overflow-wrap: anywhere;
+  color: #1A1A1A;
+  font-size: clamp(1.2rem, 2vw, 1.65rem);
+  font-weight: 700;
+}
+.reportes-summary-card__icon {
+  display: grid;
+  flex: 0 0 43px;
+  width: 43px;
+  height: 43px;
+  place-items: center;
+  color: #FF2400;
+  background: rgba(255, 36, 0, 0.08);
+  border-radius: 9px;
+  font-size: 1.2rem;
+  font-weight: 700;
+}
+.reportes-summary-card__icon--success {
+  color: #218653;
+  background: #E8F5ED;
+}
+.reportes-summary-card__icon--warning {
+  color: #A66A00;
+  background: #FFF4D6;
+}
+.reportes-summary-card__icon--danger {
+  color: #C62828;
+  background: #FCEAEA;
+}
+
+/* =====================================================
+   FILTROS
+   ===================================================== */
+.reportes-filters {
+  margin-bottom: 22px;
+  padding: 22px;
+  background: #FFFFFF;
+  border: 1px solid #E5E5E5;
+  border-radius: 10px;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.025);
+}
+.reportes-filters__header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 15px;
+  margin-bottom: 22px;
+}
+.reportes-filters__grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 16px;
+}
+
+.reportes-section-title {
+  margin: 0;
+  color: #1A1A1A;
+  font-size: 1.15rem;
+  font-weight: 700;
+}
+
+.reportes-section-description {
+  margin: 6px 0 0;
+  color: #666666;
+  font-size: 0.85rem;
+}
+
+/* =====================================================
+   CAMPOS
+   ===================================================== */
+.reportes-field {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+}
+.reportes-field label {
+  color: #1A1A1A;
+  font-size: 0.85rem;
+  font-weight: 600;
+}
+.reportes-field input,
+.reportes-field select {
+  width: 100%;
+  min-height: 43px;
+  padding: 10px 12px;
+  color: #1A1A1A;
+  background: #FFFFFF;
+  border: 1px solid #CCCCCC;
+  border-radius: 6px;
+  font-family: inherit;
+  font-size: 0.9rem;
+  outline: none;
+  transition: all 0.2s ease;
+}
+.reportes-field input:focus,
+.reportes-field select:focus {
+  border-color: #FF2400;
+  box-shadow: 0 0 0 3px rgba(255, 36, 0, 0.09);
+}
+
+/* =====================================================
+   EXPORTACIÓN
+   ===================================================== */
+.reportes-export {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-bottom: 22px;
+  padding: 18px 22px;
+  background: #FFFFFF;
+  border: 1px solid #E5E5E5;
+  border-radius: 10px;
+}
+.reportes-export__label {
+  margin-right: auto;
+  color: #1A1A1A;
+  font-size: 0.9rem;
+  font-weight: 600;
+}
+.reportes-export select {
+  min-height: 42px;
+  padding: 9px 12px;
+  color: #1A1A1A;
+  background: #FFFFFF;
+  border: 1px solid #CCCCCC;
+  border-radius: 6px;
+  font-family: inherit;
+  font-size: 0.9rem;
+}
+
+/* =====================================================
+   GRÁFICOS
+   ===================================================== */
+.reportes-charts {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 20px;
+  margin-bottom: 26px;
+}
+
+.reportes-chart-card {
+  min-width: 0;
+  padding: 22px;
+  background: #FFFFFF;
+  border: 1px solid #E5E5E5;
+  border-radius: 10px;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.025);
+}
+.reportes-chart-card__header {
+  margin-bottom: 18px;
+}
+.reportes-chart-card__title {
+  margin: 0;
+  color: #1A1A1A;
+  font-size: 1rem;
+  font-weight: 700;
+}
+.reportes-chart-card__description {
+  margin: 6px 0 0;
+  color: #666666;
+  font-size: 0.82rem;
+  line-height: 1.5;
+}
+.reportes-chart-card__canvas {
+  position: relative;
+  width: 100%;
+  height: 300px;
+}
+
+/* =====================================================
+   VALORES MÁXIMOS Y MÍNIMOS
+   ===================================================== */
+.reportes-highlights {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+  margin-bottom: 26px;
+}
+
+.reportes-highlight {
+  padding: 19px;
+  background: #FFFFFF;
+  border: 1px solid #E5E5E5;
+  border-radius: 9px;
+}
+.reportes-highlight__label {
+  display: block;
+  margin-bottom: 8px;
+  color: #666666;
+  font-size: 0.82rem;
+}
+.reportes-highlight__value {
+  display: block;
+  color: #1A1A1A;
+  font-size: 1.15rem;
+  font-weight: 700;
+  overflow-wrap: anywhere;
+}
+.reportes-highlight--maximum {
+  border-left: 4px solid #218653;
+}
+.reportes-highlight--minimum {
+  border-left: 4px solid #FF2400;
+}
+
+/* =====================================================
+   TABLAS
+   ===================================================== */
+.reportes-table-container {
+  width: 100%;
+  margin-bottom: 26px;
+  overflow-x: auto;
+  background: #FFFFFF;
+  border: 1px solid #E5E5E5;
+  border-radius: 10px;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.025);
+}
+
+.reportes-table {
+  width: 100%;
+  min-width: 600px;
+  border-collapse: collapse;
+  text-align: left;
+}
+.reportes-table thead {
+  background: #F0F0F0;
+}
+.reportes-table thead th {
+  padding: 15px 14px;
+  color: #1A1A1A;
+  font-size: 0.78rem;
+  font-weight: 700;
+  white-space: nowrap;
+  border-bottom: 1px solid #E5E5E5;
+}
+.reportes-table tbody tr {
+  background: #FFFFFF;
+  transition: background 0.15s ease;
+}
+.reportes-table tbody tr:hover {
+  background: #FAFAFA;
+}
+.reportes-table tbody tr:not(:last-child) {
+  border-bottom: 1px solid #E5E5E5;
+}
+.reportes-table tbody td {
+  padding: 14px;
+  color: #1A1A1A;
+  font-size: 0.84rem;
+  vertical-align: middle;
+}
+.reportes-table__rank {
+  color: #FF2400 !important;
+  font-weight: 700;
+}
+.reportes-table__number {
+  font-weight: 700;
+  white-space: nowrap;
+}
+.reportes-table__empty {
+  padding: 30px 15px !important;
+  color: #666666 !important;
+  text-align: center;
+}
+
+/* =====================================================
+   MENSAJES
+   ===================================================== */
+.reportes-message {
+  margin-bottom: 20px;
+  padding: 14px 16px;
+  color: #1A1A1A;
+  background: #FFF9E5;
+  border-left: 4px solid #FFD700;
+  border-radius: 5px;
+  font-size: 0.85rem;
+  line-height: 1.5;
+}
+.reportes-message[hidden] {
+  display: none !important;
+}
+.reportes-message--error {
+  background: #FCEAEA;
+  border-left-color: #C62828;
+}
+.reportes-message--success {
+  background: #E8F5ED;
+  border-left-color: #218653;
+}
+
+/* =====================================================
+   RESPONSIVE
+   ===================================================== */
+@media (max-width: 1100px) {
+  .reportes-summary {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .reportes-filters__grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+@media (max-width: 800px) {
+  .reportes-charts {
+    grid-template-columns: 1fr;
+  }
+  .reportes-chart-card__canvas {
+    height: 280px;
+  }
+}
+@media (max-width: 650px) {
+  .reportes-header {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+  .reportes-header > .reportes-button {
+    width: 100%;
+  }
+  .reportes-summary {
+    grid-template-columns: 1fr;
+    gap: 11px;
+  }
+  .reportes-summary-card {
+    padding: 17px;
+  }
+  .reportes-filters {
+    padding: 16px;
+  }
+  .reportes-filters__header {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+  .reportes-filters__header > button {
+    width: 100%;
+  }
+  .reportes-filters__grid {
+    grid-template-columns: 1fr;
+  }
+  .reportes-export {
+    align-items: stretch;
+    flex-direction: column;
+  }
+  .reportes-export__label {
+    margin-right: 0;
+  }
+  .reportes-export select,
+  .reportes-export button {
+    width: 100%;
+  }
+  .reportes-highlights {
+    grid-template-columns: 1fr;
   }
 }
 

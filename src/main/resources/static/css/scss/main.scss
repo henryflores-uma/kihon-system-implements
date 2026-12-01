@@ -32,6 +32,7 @@
 @import "servicios/servicios";
 @import "servicios/servicio-form";
 @import "servicios/servicio-vista";
+
 /* ==========================================
    PÁGINA PRINCIPAL
    ========================================== */
@@ -42,6 +43,15 @@
 @import "vista-nueva";
 @import "loginIMP";
 
-@import "ventas/ventas";
+/* ==========================================
+   MÓDULOS ADMINISTRATIVOS
+   ========================================== */
 
+@import "ventas/ventas";
 @import "descuentos/descuentos";
+
+/* ==========================================
+   REPORTES
+   ========================================== */
+
+@import "reportes/reportes";

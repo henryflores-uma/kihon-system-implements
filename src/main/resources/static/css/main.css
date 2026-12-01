@@ -6259,28 +6259,84 @@ img {
    TABLA DE DETALLES
    ========================================== */
 .boleta-tabla {
+  width: 100%;
   overflow-x: auto;
 }
 .boleta-tabla table {
   width: 100%;
   border-collapse: collapse;
+  table-layout: fixed;
 }
 .boleta-tabla th,
 .boleta-tabla td {
   padding: 0.65rem 0.45rem;
   border-bottom: 1px solid #ddd9d0;
   text-align: right;
-}
-.boleta-tabla :is(th, td):first-child {
-  text-align: left;
+  vertical-align: top;
   overflow-wrap: anywhere;
 }
-.boleta-tabla :is(th, td):not(:first-child) {
-  white-space: nowrap;
-}
-.boleta-tabla th {
+.boleta-tabla thead th {
   background: #ece9e2;
+  font-size: 0.78rem;
+  line-height: 1.35;
+  text-align: center;
+}
+.boleta-tabla tbody td {
   font-size: 0.82rem;
+  line-height: 1.4;
+}
+.boleta-tabla {
+  /* Concepto */
+}
+.boleta-tabla :is(th, td):nth-child(1) {
+  width: 19%;
+  text-align: left;
+}
+.boleta-tabla {
+  /* Cantidad y precio */
+}
+.boleta-tabla :is(th, td):nth-child(2) {
+  width: 19%;
+  text-align: center;
+}
+.boleta-tabla {
+  /* Promoción aplicada */
+}
+.boleta-tabla :is(th, td):nth-child(3) {
+  width: 25%;
+  text-align: left;
+  white-space: normal;
+}
+.boleta-tabla {
+  /* Descuento */
+}
+.boleta-tabla :is(th, td):nth-child(4) {
+  width: 17%;
+  text-align: right;
+}
+.boleta-tabla {
+  /* Importe neto */
+}
+.boleta-tabla :is(th, td):nth-child(5) {
+  width: 20%;
+  text-align: right;
+}
+.boleta-tabla tfoot th,
+.boleta-tabla tfoot td {
+  padding: 0.7rem 0.45rem;
+  font-size: 0.85rem;
+}
+.boleta-tabla tfoot th {
+  background: transparent;
+}
+.boleta-tabla tfoot tr:last-child {
+  font-weight: 800;
+}
+.boleta-tabla tfoot tr:last-child th,
+.boleta-tabla tfoot tr:last-child td {
+  border-top: 2px solid #181818;
+  border-bottom: 0;
+  font-size: 0.95rem;
 }
 
 /* ==========================================
@@ -6392,12 +6448,26 @@ img {
   }
   /* Tabla sin desplazamiento horizontal */
   #compraProductos .boleta-tabla {
+    width: 100% !important;
     overflow: visible !important;
   }
   #compraProductos .boleta-tabla table {
     width: 100% !important;
+    table-layout: fixed !important;
     border-collapse: collapse !important;
     page-break-inside: auto;
+  }
+  #compraProductos .boleta-tabla th,
+  #compraProductos .boleta-tabla td {
+    padding: 6px 4px !important;
+    font-size: 9px !important;
+    overflow-wrap: anywhere !important;
+    white-space: normal !important;
+  }
+  #compraProductos .boleta-tabla thead th {
+    background: #ece9e2 !important;
+    print-color-adjust: exact;
+    -webkit-print-color-adjust: exact;
   }
   #compraProductos .boleta-tabla tr {
     break-inside: avoid;

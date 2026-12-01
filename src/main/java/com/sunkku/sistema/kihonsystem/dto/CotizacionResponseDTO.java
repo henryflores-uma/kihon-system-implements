@@ -19,6 +19,12 @@ public record CotizacionResponseDTO(
                         String nombre,
                         Integer cantidad,
                         BigDecimal precioUnitario,
+
+                        Long promocionId,
+                        String promocionNombre,
+                        String promocionTipo,
+                        BigDecimal promocionValor,
+
                         BigDecimal descuento,
                         BigDecimal subtotal) {
         }

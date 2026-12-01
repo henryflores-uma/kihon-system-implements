@@ -95,11 +95,13 @@
    ========================================== */
 
 .boleta-tabla {
+    width: 100%;
     overflow-x: auto;
 
     table {
         width: 100%;
         border-collapse: collapse;
+        table-layout: fixed;
     }
 
     th,
@@ -107,20 +109,75 @@
         padding: .65rem .45rem;
         border-bottom: 1px solid #ddd9d0;
         text-align: right;
-    }
-
-    :is(th, td):first-child {
-        text-align: left;
+        vertical-align: top;
         overflow-wrap: anywhere;
     }
 
-    :is(th, td):not(:first-child) {
-        white-space: nowrap;
+    thead th {
+        background: #ece9e2;
+        font-size: .78rem;
+        line-height: 1.35;
+        text-align: center;
     }
 
-    th {
-        background: #ece9e2;
+    tbody td {
         font-size: .82rem;
+        line-height: 1.4;
+    }
+
+    /* Concepto */
+    :is(th, td):nth-child(1) {
+        width: 19%;
+        text-align: left;
+    }
+
+    /* Cantidad y precio */
+    :is(th, td):nth-child(2) {
+        width: 19%;
+        text-align: center;
+    }
+
+    /* Promoción aplicada */
+    :is(th, td):nth-child(3) {
+        width: 25%;
+        text-align: left;
+        white-space: normal;
+    }
+
+    /* Descuento */
+    :is(th, td):nth-child(4) {
+        width: 17%;
+        text-align: right;
+    }
+
+    /* Importe neto */
+    :is(th, td):nth-child(5) {
+        width: 20%;
+        text-align: right;
+    }
+
+    tfoot {
+
+        th,
+        td {
+            padding: .7rem .45rem;
+            font-size: .85rem;
+        }
+
+        th {
+            background: transparent;
+        }
+
+        tr:last-child {
+            font-weight: 800;
+
+            th,
+            td {
+                border-top: 2px solid #181818;
+                border-bottom: 0;
+                font-size: .95rem;
+            }
+        }
     }
 }
 
@@ -172,16 +229,18 @@
         background: #fff !important;
     }
 
-    .pagina-catalogo:has(> #compraProductos[open] #boletaCompraProductos:not([hidden])) > :not(#compraProductos) {
+    .pagina-catalogo:has(> #compraProductos[open] #boletaCompraProductos:not([hidden]))> :not(#compraProductos) {
         display: none !important;
     }
 
     /* Ocultar todo el contenido de la página */
+
     body * {
         visibility: hidden !important;
     }
 
     /* Mostrar únicamente el diálogo y el comprobante */
+
     #compraProductos,
     #compraProductos #boletaCompraProductos,
     #compraProductos #boletaCompraProductos * {
@@ -189,23 +248,19 @@
     }
 
     /* Convertir el diálogo en una página imprimible */
+
     #compraProductos {
         position: static !important;
         inset: auto !important;
-
         display: block !important;
-
         width: 100% !important;
         max-width: none !important;
         max-height: none !important;
-
         margin: 0 !important;
         padding: 0 !important;
-
         border: 0 !important;
         border-radius: 0 !important;
         box-shadow: none !important;
-
         background: #fff !important;
         color: #181818 !important;
         overflow: visible !important;
@@ -217,6 +272,7 @@
     }
 
     /* Ocultar encabezado y contenido del carrito */
+
     #compraProductos .compra-cerrar,
     #compraProductos .compra-encabezado,
     #compraProductos .compra-contenido {
@@ -224,52 +280,65 @@
     }
 
     /* Ocultar las acciones del comprobante */
+
     #compraProductos #boletaCompraProductos>.compra-acciones {
         display: none !important;
     }
 
     /* Área del comprobante */
+
     #compraProductos #boletaCompraProductos {
         position: static !important;
-
         display: block !important;
-
         width: 100% !important;
         margin: 0 !important;
         padding: 0 !important;
-
         background: #fff !important;
         color: #181818 !important;
         overflow: visible !important;
     }
 
     /* Papel del comprobante */
+
     #compraProductos .boleta-papel {
         width: 100% !important;
         max-width: none !important;
-
         margin: 0 !important;
         padding: 0 !important;
-
         border: 0 !important;
         border-top: 4px solid #FF2400 !important;
         border-radius: 0 !important;
-
         background: #fff !important;
         color: #181818 !important;
-
         box-shadow: none !important;
     }
 
     /* Tabla sin desplazamiento horizontal */
+
     #compraProductos .boleta-tabla {
+        width: 100% !important;
         overflow: visible !important;
     }
 
     #compraProductos .boleta-tabla table {
         width: 100% !important;
+        table-layout: fixed !important;
         border-collapse: collapse !important;
         page-break-inside: auto;
+    }
+
+    #compraProductos .boleta-tabla th,
+    #compraProductos .boleta-tabla td {
+        padding: 6px 4px !important;
+        font-size: 9px !important;
+        overflow-wrap: anywhere !important;
+        white-space: normal !important;
+    }
+
+    #compraProductos .boleta-tabla thead th {
+        background: #ece9e2 !important;
+        print-color-adjust: exact;
+        -webkit-print-color-adjust: exact;
     }
 
     #compraProductos .boleta-tabla tr {
@@ -285,6 +354,7 @@
     }
 
     /* Colores legibles en el PDF */
+
     #compraProductos .boleta-mensaje,
     #compraProductos .compra-aviso,
     #compraProductos .boleta-cabecera p {

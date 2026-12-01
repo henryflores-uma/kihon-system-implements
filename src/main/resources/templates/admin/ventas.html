@@ -15,7 +15,8 @@
     <script th:src="@{/js/nav-acordeon.js}" defer></script>
     <script th:src="@{/js/topbar.js}" defer></script>
     <script th:src="@{/js/logout.js}" defer></script>
-    <script th:src="@{/js/ventas/ventas.js}" defer></script>
+    <script th:src="@{/js/codigo-venta.js(v=1)}" defer></script>
+    <script th:src="@{/js/ventas/ventas.js(v=3)}" defer></script>
 </head>
 
 <body>
@@ -221,7 +222,7 @@
                     <table class="ventas-table">
                         <thead>
                             <tr>
-                                <th scope="col">N.º venta</th>
+                                <th scope="col">Código de venta</th>
                                 <th scope="col">Fecha</th>
                                 <th scope="col">Comprador</th>
                                 <th scope="col">Origen</th>
@@ -274,7 +275,7 @@
 
                                 <div class="ventas-detail-grid">
                                     <div class="ventas-detail-item">
-                                        <span>Número de venta</span>
+                                        <span>Código de venta</span>
                                         <strong id="detalleVentaId">—</strong>
                                     </div>
 

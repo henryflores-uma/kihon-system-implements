@@ -27,7 +27,7 @@ function pintarDetallesBoleta(tabla, detalles, dinero) {
   }
 }
 
-async function guardarBoletaPedido(boton, papel, ventaId, mostrarError) {
+async function guardarBoletaPedido(boton, papel, codigoPedido, mostrarError) {
   if (!papel || boton.disabled) return;
 
   boton.disabled = true;
@@ -36,7 +36,7 @@ async function guardarBoletaPedido(boton, papel, ventaId, mostrarError) {
   try {
     await document.fonts.ready;
     await window.html2pdf().set({
-      filename: "boleta-pedido-" + ventaId + ".pdf",
+      filename: "boleta-pedido-" + codigoPedido + ".pdf",
       margin: 12,
       jsPDF: { unit: "mm", format: "a4", orientation: "portrait" },
       html2canvas: { scale: 2, backgroundColor: "#ffffff", logging: false },

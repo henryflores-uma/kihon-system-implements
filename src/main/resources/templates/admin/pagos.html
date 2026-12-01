@@ -15,7 +15,8 @@
     <script th:src="@{/js/nav-acordeon.js}" defer></script>
     <script th:src="@{/js/topbar.js}" defer></script>
     <script th:src="@{/js/logout.js}" defer></script>
-    <script th:src="@{/js/ventas/pagos.js}" defer></script>
+    <script th:src="@{/js/codigo-venta.js(v=1)}" defer></script>
+    <script th:src="@{/js/ventas/pagos.js(v=3)}" defer></script>
 </head>
 
 <body>
@@ -155,7 +156,7 @@
                                 Buscar pago
                             </label>
 
-                            <input type="search" id="inputBuscarPago" placeholder="Número de pago o venta"
+                            <input type="search" id="inputBuscarPago" placeholder="Código de pago o venta"
                                 autocomplete="off" />
                         </div>
 
@@ -214,8 +215,8 @@
                     <table class="pagos-table">
                         <thead>
                             <tr>
-                                <th scope="col">N.º pago</th>
-                                <th scope="col">N.º venta</th>
+                                <th scope="col">Código de pago</th>
+                                <th scope="col">Código de venta</th>
                                 <th scope="col">Forma de pago</th>
                                 <th scope="col">Monto</th>
                                 <th scope="col">Referencia</th>
@@ -403,7 +404,7 @@
 
                                 <div class="pagos-detail-grid">
                                     <div>
-                                        <span>Número de pago</span>
+                                        <span>Código de pago</span>
                                         <strong id="detallePagoId">—</strong>
                                     </div>
 

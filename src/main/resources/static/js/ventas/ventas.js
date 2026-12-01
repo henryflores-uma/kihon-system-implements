@@ -397,6 +397,7 @@ document.addEventListener("DOMContentLoaded", () => {
             const comprador = venta.comprador || {};
 
             const textoBusqueda = escaparBusqueda([
+                formatearCodigoVenta(venta.id),
                 venta.id,
                 comprador.nombreCompleto,
                 comprador.tipoDocumento,
@@ -431,7 +432,7 @@ document.addEventListener("DOMContentLoaded", () => {
     }
 
     function aplicarFiltros() {
-        const resultado = obtenerVentasFiltradas();
+        const resultado = obtenerVentasFiltradas().sort((a, b) => a.id - b.id);
 
         renderizarVentas(resultado);
 
@@ -491,7 +492,7 @@ document.addEventListener("DOMContentLoaded", () => {
         const celdaId = crearElemento(
             "td",
             "ventas-table__id",
-            `#${venta.id}`
+            formatearCodigoVenta(venta.id)
         );
 
         // Fecha
@@ -570,7 +571,7 @@ document.addEventListener("DOMContentLoaded", () => {
         btnDetalle.dataset.ventaId = venta.id;
         btnDetalle.setAttribute(
             "aria-label",
-            `Ver detalle de la venta ${venta.id}`
+            `Ver detalle de la venta ${formatearCodigoVenta(venta.id)}`
         );
 
         btnDetalle.addEventListener("click", () => {
@@ -642,9 +643,9 @@ document.addEventListener("DOMContentLoaded", () => {
         const comprador = venta.comprador || {};
 
         document.getElementById("modalDetalleVentaSubtitulo").textContent =
-            `Información de la venta #${venta.id}`;
+            `Información de la venta ${formatearCodigoVenta(venta.id)}`;
 
-        detalleVentaId.textContent = `#${venta.id}`;
+        detalleVentaId.textContent = formatearCodigoVenta(venta.id);
         detalleVentaFecha.textContent = formatearFecha(venta.fechaVenta);
         detalleVentaOrigen.textContent = obtenerOrigenTexto(venta.origen);
         detalleVentaEstado.textContent = obtenerEstadoTexto(venta.estado);

@@ -533,6 +533,12 @@ public class ComprobanteService {
                         numero.setAlignment(Element.ALIGN_CENTER);
                         document.add(numero);
 
+                        Paragraph codigoVenta = new Paragraph(
+                                        String.format(Locale.ROOT, "Código de venta: SK-%03d", venta.getId()),
+                                        normal);
+                        codigoVenta.setAlignment(Element.ALIGN_CENTER);
+                        document.add(codigoVenta);
+
                         Paragraph advertencia = new Paragraph(
                                         "DOCUMENTO INTERNO - SIN VALIDEZ TRIBUTARIA",
                                         aviso);

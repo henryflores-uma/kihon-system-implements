@@ -1570,18 +1570,20 @@ document.addEventListener("DOMContentLoaded", () => {
 
     document.getElementById("confirmacionCompradorProductos").textContent = respuesta.comprador;
 
+    const codigoPedido = formatearCodigoVenta(respuesta.ventaId);
+
     if (confirmacionReferencia) {
       confirmacionReferencia.textContent =
-        `Pedido N.º ${respuesta.ventaId}`;
+        `Pedido ${codigoPedido}`;
     }
 
     if (botonGuardarBoleta) {
-      botonGuardarBoleta.dataset.ventaId = respuesta.ventaId;
+      botonGuardarBoleta.dataset.codigoPedido = codigoPedido;
     }
 
     if (enlaceSeguimiento) {
       enlaceSeguimiento.href =
-        `/seguimiento?pedido=${encodeURIComponent(respuesta.ventaId)}`;
+        `/seguimiento?pedido=${encodeURIComponent(codigoPedido)}`;
     }
 
     if (confirmacionEstado) {
@@ -1775,7 +1777,7 @@ document.addEventListener("DOMContentLoaded", () => {
   botonGuardarBoleta?.addEventListener("click", () => {
     if (pasoActual === 3 && confirmacion && !confirmacion.hidden) {
       guardarBoletaPedido(botonGuardarBoleta, confirmacion.querySelector(".boleta-papel"),
-        botonGuardarBoleta.dataset.ventaId, mostrarAviso);
+        botonGuardarBoleta.dataset.codigoPedido, mostrarAviso);
     }
   });
 

@@ -73,7 +73,7 @@ document.addEventListener("DOMContentLoaded", () => {
     const detalles = document.getElementById("seguimientoDetalles");
     const instrucciones = document.getElementById("seguimientoInstrucciones");
 
-    numero.textContent = `Pedido N.º ${datos.ventaId}`;
+    numero.textContent = `Pedido ${formatearCodigoVenta(datos.ventaId)}`;
 
     const estadoVenta = datos.estadoVenta ?? "PENDIENTE";
     const estadoPago = datos.estadoPago ?? "PENDIENTE";
@@ -85,6 +85,7 @@ document.addEventListener("DOMContentLoaded", () => {
     badge.className = "estado-badge " + claseEstado(estadoPago);
 
     const tarjetas = [
+      { etiqueta: "Comprador", valor: datos.comprador },
       { etiqueta: "Estado del pedido", valor: estadoVenta },
       { etiqueta: "Estado del pago", valor: estadoPago },
       { etiqueta: "Forma de pago", valor: datos.formaPago ?? "No definida" },
@@ -161,11 +162,12 @@ document.addEventListener("DOMContentLoaded", () => {
       resultado.hidden = true;
     }
 
-    const pedido = Number(ventaId.value);
+    const codigo = ventaId.value.trim().toUpperCase();
+    const pedido = /^SK-0*([1-9][0-9]*)$/.exec(codigo)?.[1];
     const doc = String(documento.value ?? "").trim();
 
-    if (!Number.isInteger(pedido) || pedido <= 0) {
-      mostrarError("Ingresa un número de pedido válido.");
+    if (!pedido) {
+      mostrarError("Ingresa un código de pedido válido, por ejemplo SK-001.");
       return;
     }
 
@@ -175,7 +177,7 @@ document.addEventListener("DOMContentLoaded", () => {
     }
 
     const parametros = new URLSearchParams({
-      ventaId: String(pedido),
+      ventaId: pedido,
       numeroDocumento: doc
     });
 
@@ -227,7 +229,7 @@ document.addEventListener("DOMContentLoaded", () => {
 
     const datos = pedidoConsultado;
     const valores = {
-      confirmacionReferenciaProductos: "Pedido N.º " + datos.ventaId,
+      confirmacionReferenciaProductos: "Pedido " + formatearCodigoVenta(datos.ventaId),
       confirmacionCompradorProductos: datos.comprador,
       confirmacionEstadoProductos: datos.estadoVenta,
       confirmacionFechaLimiteProductos: formatearFecha(datos.fechaLimitePago),
@@ -244,16 +246,16 @@ document.addEventListener("DOMContentLoaded", () => {
     }
 
     pintarDetallesBoleta(document.getElementById("detalleBoletaProductos"), datos.detalles, dinero);
-    guardarBoletaPedido(botonGuardar, papel, datos.ventaId, mostrarError);
+    guardarBoletaPedido(botonGuardar, papel, formatearCodigoVenta(datos.ventaId), mostrarError);
   });
 
   formulario?.addEventListener("submit", consultarPedido);
 
-  // Pre-llenar el número de pedido si viene en la URL.
+  // Pre-llenar el código de pedido si viene en la URL.
   const parametrosUrl = new URLSearchParams(window.location.search);
   const pedidoUrl = parametrosUrl.get("pedido");
 
   if (pedidoUrl && ventaId) {
-    ventaId.value = pedidoUrl;
+    ventaId.value = /^\d+$/.test(pedidoUrl) ? formatearCodigoVenta(pedidoUrl) : pedidoUrl;
   }
 });

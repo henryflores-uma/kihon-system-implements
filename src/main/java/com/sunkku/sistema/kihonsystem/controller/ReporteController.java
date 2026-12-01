@@ -7,6 +7,7 @@ import com.sunkku.sistema.kihonsystem.service.ReporteService;
 
 import java.nio.charset.StandardCharsets;
 import java.time.LocalDate;
+import java.util.Locale;
 import java.util.Map;
 
 import org.springframework.format.annotation.DateTimeFormat;
@@ -30,8 +31,8 @@ import org.springframework.web.server.ResponseStatusException;
 @RequestMapping("/admin/reportes")
 public class ReporteController {
 
-    private static final LocalDate INICIO_CLIENTES_PREDETERMINADO = LocalDate.of(2026, 10, 1);
-    private static final LocalDate FIN_CLIENTES_PREDETERMINADO = LocalDate.of(2026, 12, 10);
+    private static final LocalDate INICIO_REPORTE_PREDETERMINADO = LocalDate.of(2026, 10, 1);
+    private static final LocalDate FIN_REPORTE_PREDETERMINADO = LocalDate.of(2026, 12, 10);
 
     private final ReporteService reporteService;
     private final ReporteExportacionService reporteExportacionService;
@@ -156,8 +157,8 @@ public class ReporteController {
 
             Model model) {
 
-        LocalDate inicio = fechaInicio != null ? fechaInicio : INICIO_CLIENTES_PREDETERMINADO;
-        LocalDate fin = fechaFin != null ? fechaFin : FIN_CLIENTES_PREDETERMINADO;
+        LocalDate inicio = fechaInicio != null ? fechaInicio : INICIO_REPORTE_PREDETERMINADO;
+        LocalDate fin = fechaFin != null ? fechaFin : FIN_REPORTE_PREDETERMINADO;
 
         validarPeriodo(inicio, fin);
 
@@ -183,8 +184,8 @@ public class ReporteController {
 
             Model model) {
 
-        LocalDate inicio = obtenerFechaInicio(fechaInicio);
-        LocalDate fin = obtenerFechaFin(fechaFin);
+        LocalDate inicio = fechaInicio != null ? fechaInicio : INICIO_REPORTE_PREDETERMINADO;
+        LocalDate fin = fechaFin != null ? fechaFin : FIN_REPORTE_PREDETERMINADO;
 
         validarPeriodo(inicio, fin);
 
@@ -210,8 +211,8 @@ public class ReporteController {
 
             Model model) {
 
-        LocalDate inicio = obtenerFechaInicio(fechaInicio);
-        LocalDate fin = obtenerFechaFin(fechaFin);
+        LocalDate inicio = fechaInicio != null ? fechaInicio : INICIO_REPORTE_PREDETERMINADO;
+        LocalDate fin = fechaFin != null ? fechaFin : FIN_REPORTE_PREDETERMINADO;
 
         validarPeriodo(inicio, fin);
 
@@ -229,12 +230,49 @@ public class ReporteController {
     // 6. EXPORTAR REPORTES
     // =========================================================
 
+    @PostMapping("/{reporte:inscripciones|inventario}/exportar/{formato}")
+    public ResponseEntity<byte[]> exportarReporteOperativo(
+            @PathVariable String reporte,
+            @PathVariable String formato,
+            @RequestBody ReporteExportacionRequest request) {
+        LocalDate inicio = request.fechaInicio() != null ? request.fechaInicio() : INICIO_REPORTE_PREDETERMINADO;
+        LocalDate fin = request.fechaFin() != null ? request.fechaFin() : FIN_REPORTE_PREDETERMINADO;
+        validarPeriodo(inicio, fin);
+
+        String tipo = formato.toLowerCase(Locale.ROOT);
+        String extension = switch (tipo) {
+            case "pdf" -> "pdf";
+            case "word" -> "docx";
+            case "excel" -> "xlsx";
+            default -> throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Utiliza PDF, Word o Excel.");
+        };
+        String contenido = switch (tipo) {
+            case "pdf" -> "application/pdf";
+            case "word" -> "application/vnd.openxmlformats-officedocument.wordprocessingml.document";
+            default -> "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet";
+        };
+        Map<String, String> graficos = request.graficos() == null ? Map.of() : request.graficos();
+
+        try {
+            byte[] archivo = reporte.equals("inscripciones")
+                    ? reporteExportacionService.exportarInscripciones(
+                            reporteService.obtenerReporteInscripciones(inicio, fin), tipo, graficos)
+                    : reporteExportacionService.exportarInventario(
+                            reporteService.obtenerReporteInventario(inicio, fin), tipo, graficos);
+            return descargarReporte(archivo, "reporte-" + reporte + "-" + inicio + "-a-" + fin + "." + extension,
+                    contenido);
+        } catch (Exception error) {
+            throw new ResponseStatusException(HttpStatus.INTERNAL_SERVER_ERROR,
+                    "No se pudo generar el reporte de " + reporte + ".", error);
+        }
+    }
+
     @PostMapping("/clientes/exportar/{formato}")
     public ResponseEntity<byte[]> exportarReporteClientes(
             @PathVariable String formato,
             @RequestBody ReporteExportacionRequest request) {
-        LocalDate inicio = request.fechaInicio() != null ? request.fechaInicio() : INICIO_CLIENTES_PREDETERMINADO;
-        LocalDate fin = request.fechaFin() != null ? request.fechaFin() : FIN_CLIENTES_PREDETERMINADO;
+        LocalDate inicio = request.fechaInicio() != null ? request.fechaInicio() : INICIO_REPORTE_PREDETERMINADO;
+        LocalDate fin = request.fechaFin() != null ? request.fechaFin() : FIN_REPORTE_PREDETERMINADO;
         validarPeriodo(inicio, fin);
 
         String tipo = formato.toLowerCase(java.util.Locale.ROOT);

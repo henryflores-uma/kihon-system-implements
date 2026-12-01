@@ -1,0 +1,355 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <meta name="_csrf" th:content="${_csrf.token}">
+    <meta name="_csrf_header" th:content="${_csrf.headerName}">
+
+    <title>Reporte de inventario | Sunkku Sinchi</title>
+
+    <link rel="stylesheet" th:href="@{/css/main.css}">
+
+    <script src="https://cdn.jsdelivr.net/npm/chart.js" defer></script>
+
+    <script th:src="@{/js/nav-acordeon.js}" defer></script>
+    <script th:src="@{/js/topbar.js}" defer></script>
+    <script th:src="@{/js/logout.js}" defer></script>
+
+    <script th:inline="javascript">
+        window.datosReporteOperativo = {
+            reporte: "inventario",
+            series: {
+                mensual: { filas: /*[[${reporte.movimientosPorMes}]]*/[], etiqueta: "periodo", campos: ["unidadesEntradas","unidadesSalidas"], series: ["Entradas","Salidas"], tipo: "bar" },
+                rotacion: { filas: /*[[${reporte.productosMayorRotacion}]]*/[], etiqueta: "nombre", campos: ["cantidadVendida"], series: ["Unidades vendidas"], tipo: "bar" },
+                stock: { filas: /*[[${reporte.productosStockBajo}]]*/[], etiqueta: "nombre", campos: ["stockActual","stockMinimo"], series: ["Actual","Mínimo"], tipo: "bar" }
+            }
+        };
+    </script>
+
+    <script th:src="@{/js/reportes/reporte-operativo.js(v=1)}" defer></script>
+</head>
+
+<body>
+
+    <main class="app-layout">
+
+        <div th:replace="~{fragments/sidebar :: sidebar}"></div>
+
+        <div id="mobileMenuOverlay" class="mobile-menu-overlay" hidden></div>
+
+        <section class="main-content">
+
+            <div class="mobile-nav">
+                <button type="button" class="mobile-menu-button" id="mobileMenuButton" aria-label="Abrir menú"
+                    aria-expanded="false" aria-controls="mainSidebar">
+                    <span id="mobileMenuIcon">☰</span>
+                </button>
+
+                <strong class="mobile-nav__logo">SUNKKU SINCHI</strong>
+            </div>
+
+            <div th:replace="~{fragments/topbar :: topbar}"></div>
+
+            <div class="reportes-page content-wrapper">
+
+                <!-- ENCABEZADO -->
+
+                <nav class="reportes-breadcrumb" aria-label="Ruta de navegación">
+                    Inicio / Administración / Reportes / Inventario
+                </nav>
+
+                <header class="reportes-header">
+
+                    <div>
+                        <h1 class="reportes-title">
+                            Reporte de inventario
+                        </h1>
+
+                        <p class="reportes-description">
+                            Consulta las existencias actuales y analiza los movimientos y la rotación del período.
+                        </p>
+                    </div>
+
+                </header>
+
+
+                <!-- FILTROS -->
+
+                <section class="reportes-filters" aria-label="Filtros del reporte">
+
+                    <div class="reportes-filters__header">
+                        <div>
+                            <h2 class="reportes-section-title">
+                                Período de consulta
+                            </h2>
+
+                            <p class="reportes-section-description">
+                                Selecciona el intervalo para consultar el reporte.
+                            </p>
+                        </div>
+                    </div>
+
+                    <form method="get" th:action="@{/admin/reportes/inventario}" class="reportes-filters__grid">
+
+                        <div class="reportes-field">
+                            <label for="fechaInicio">
+                                Fecha inicial
+                            </label>
+
+                            <input type="date" id="fechaInicio" name="fechaInicio" th:value="${fechaInicio}" required>
+                        </div>
+
+                        <div class="reportes-field">
+                            <label for="fechaFin">
+                                Fecha final
+                            </label>
+
+                            <input type="date" id="fechaFin" name="fechaFin" th:value="${fechaFin}" required>
+                        </div>
+
+                        <div class="reportes-field">
+                            <label for="btnConsultarReporte">
+                                Acciones
+                            </label>
+
+                            <button type="submit" id="btnConsultarReporte"
+                                class="reportes-button reportes-button--primary">
+                                Consultar reporte
+                            </button>
+                        </div>
+
+                    </form>
+
+                    <p class="ventas-counter">
+                        Período consultado:
+
+                        <strong th:text="${#temporals.format(reporte.fechaInicio, 'dd/MM/yyyy')}">
+                            01/01/2026
+                        </strong>
+
+                        -
+
+                        <strong th:text="${#temporals.format(reporte.fechaFin, 'dd/MM/yyyy')}">
+                            30/11/2026
+                        </strong>
+                    </p>
+
+                </section>
+
+
+                <section class="reportes-summary" aria-label="Indicadores del reporte">
+                    <article class="reportes-summary-card">
+                        <div class="reportes-summary-card__content">
+                            <span class="reportes-summary-card__label">Productos</span>
+                            <strong class="reportes-summary-card__value" th:text="${reporte.indicadores.totalProductos}">0</strong>
+                        </div>
+                        <span class="reportes-summary-card__icon" aria-hidden="true">▤</span>
+                    </article>
+                    <article class="reportes-summary-card">
+                        <div class="reportes-summary-card__content">
+                            <span class="reportes-summary-card__label">Unidades disponibles</span>
+                            <strong class="reportes-summary-card__value" th:text="${reporte.indicadores.unidadesDisponibles}">0</strong>
+                        </div>
+                        <span class="reportes-summary-card__icon" aria-hidden="true">∑</span>
+                    </article>
+                    <article class="reportes-summary-card">
+                        <div class="reportes-summary-card__content">
+                            <span class="reportes-summary-card__label">Productos con stock bajo</span>
+                            <strong class="reportes-summary-card__value" th:text="${reporte.indicadores.productosStockBajo}">0</strong>
+                        </div>
+                        <span class="reportes-summary-card__icon" aria-hidden="true">↓</span>
+                    </article>
+                    <article class="reportes-summary-card">
+                        <div class="reportes-summary-card__content">
+                            <span class="reportes-summary-card__label">Productos sin stock</span>
+                            <strong class="reportes-summary-card__value" th:text="${reporte.indicadores.productosSinStock}">0</strong>
+                        </div>
+                        <span class="reportes-summary-card__icon" aria-hidden="true">×</span>
+                    </article>
+                    <article class="reportes-summary-card">
+                        <div class="reportes-summary-card__content">
+                            <span class="reportes-summary-card__label">Unidades mínimas totales</span>
+                            <strong class="reportes-summary-card__value" th:text="${reporte.indicadores.stockMinimoTotal}">0</strong>
+                        </div>
+                        <span class="reportes-summary-card__icon" aria-hidden="true">≡</span>
+                    </article>
+                </section>
+
+                <section class="reportes-chart-navigation" aria-label="Seleccionar gráfico">
+                    <div class="reportes-chart-navigation__header">
+                        <h2 class="reportes-section-title">Análisis visual de inventario</h2>
+                    </div>
+                    <div class="reportes-chart-navigation__buttons" role="group" aria-label="Gráficos disponibles">
+                        <button type="button" class="reportes-chart-tab is-active" data-chart-target="mensual"
+                            aria-controls="panel-mensual" aria-pressed="true">Movimientos mensuales</button>
+                        <button type="button" class="reportes-chart-tab" data-chart-target="rotacion"
+                            aria-controls="panel-rotacion" aria-pressed="false">Mayor rotación</button>
+                        <button type="button" class="reportes-chart-tab" data-chart-target="stock"
+                            aria-controls="panel-stock" aria-pressed="false">Stock bajo</button>
+                    </div>
+                </section>
+
+                <section class="reportes-charts reportes-charts--single" aria-label="Gráfico seleccionado">
+                    <article class="reportes-chart-card" id="panel-mensual" data-chart-panel="mensual">
+                        <header class="reportes-chart-card__header">
+                            <h2 class="reportes-chart-card__title">Movimientos de inventario por mes</h2>
+                            <p class="reportes-chart-card__description">Entradas y salidas de unidades durante el período consultado.</p>
+                        </header>
+                        <div class="reportes-chart-card__canvas">
+                            <canvas role="img" aria-label="Movimientos de inventario por mes"></canvas>
+                        </div>
+                        <p class="reportes-table__empty" data-chart-empty hidden>Sin datos para este gráfico.</p>
+                    </article>
+                    <article class="reportes-chart-card" id="panel-rotacion" data-chart-panel="rotacion" hidden>
+                        <header class="reportes-chart-card__header">
+                            <h2 class="reportes-chart-card__title">Productos con mayor rotación</h2>
+                            <p class="reportes-chart-card__description">Unidades vendidas por producto durante el período.</p>
+                        </header>
+                        <div class="reportes-chart-card__canvas">
+                            <canvas role="img" aria-label="Productos con mayor rotación"></canvas>
+                        </div>
+                        <p class="reportes-table__empty" data-chart-empty hidden>Sin datos para este gráfico.</p>
+                    </article>
+                    <article class="reportes-chart-card" id="panel-stock" data-chart-panel="stock" hidden>
+                        <header class="reportes-chart-card__header">
+                            <h2 class="reportes-chart-card__title">Productos con stock bajo</h2>
+                            <p class="reportes-chart-card__description">Compara las existencias actuales con el mínimo de cada producto.</p>
+                        </header>
+                        <div class="reportes-chart-card__canvas">
+                            <canvas role="img" aria-label="Productos con stock bajo"></canvas>
+                        </div>
+                        <p class="reportes-table__empty" data-chart-empty hidden>Sin datos para este gráfico.</p>
+                    </article>
+                </section>
+
+                <section class="reportes-ranking-section">
+                    <h2 class="reportes-section-title">Productos con stock bajo</h2>
+                    <div class="reportes-table-container">
+                        <table class="reportes-table">
+                            <thead>
+                                <tr><th scope="col">Código</th><th scope="col">Producto</th><th scope="col">Categoría</th><th scope="col">Stock actual</th><th scope="col">Stock mínimo</th></tr>
+                            </thead>
+                            <tbody>
+                                <tr th:each="fila : ${reporte.productosStockBajo}">
+                                    <td th:text="${fila.codigo}"></td>
+                                    <td th:text="${fila.nombre}"></td>
+                                    <td th:text="${fila.categoria}"></td>
+                                    <td th:text="${fila.stockActual}"></td>
+                                    <td th:text="${fila.stockMinimo}"></td>
+                                </tr>
+                                <tr th:if="${#lists.isEmpty(reporte.productosStockBajo)}">
+                                    <td colspan="5" class="reportes-table__empty">Sin datos disponibles.</td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </section>
+
+                <section class="reportes-ranking-section">
+                    <h2 class="reportes-section-title">Mayor rotación</h2>
+                    <div class="reportes-table-container">
+                        <table class="reportes-table">
+                            <thead>
+                                <tr><th scope="col">Código</th><th scope="col">Producto</th><th scope="col">Unidades vendidas</th></tr>
+                            </thead>
+                            <tbody>
+                                <tr th:each="fila : ${reporte.productosMayorRotacion}">
+                                    <td th:text="${fila.codigo}"></td>
+                                    <td th:text="${fila.nombre}"></td>
+                                    <td th:text="${fila.cantidadVendida}"></td>
+                                </tr>
+                                <tr th:if="${#lists.isEmpty(reporte.productosMayorRotacion)}">
+                                    <td colspan="3" class="reportes-table__empty">Sin datos disponibles.</td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </section>
+
+                <section class="reportes-ranking-section">
+                    <h2 class="reportes-section-title">Movimientos mensuales</h2>
+                    <div class="reportes-table-container">
+                        <table class="reportes-table">
+                            <thead>
+                                <tr><th scope="col">Mes</th><th scope="col">Entradas</th><th scope="col">Salidas</th><th scope="col">Ajustes registrados</th></tr>
+                            </thead>
+                            <tbody>
+                                <tr th:each="fila : ${reporte.movimientosPorMes}">
+                                    <td th:text="${fila.periodo}"></td>
+                                    <td th:text="${fila.unidadesEntradas}"></td>
+                                    <td th:text="${fila.unidadesSalidas}"></td>
+                                    <td th:text="${fila.cantidadAjustes}"></td>
+                                </tr>
+                                <tr th:if="${#lists.isEmpty(reporte.movimientosPorMes)}">
+                                    <td colspan="4" class="reportes-table__empty">Sin datos disponibles.</td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </section>
+
+                <section class="reportes-ranking-section">
+                    <h2 class="reportes-section-title">Existencias por producto</h2>
+                    <div class="reportes-table-container">
+                        <table class="reportes-table">
+                            <thead>
+                                <tr><th scope="col">Código</th><th scope="col">Producto</th><th scope="col">Categoría</th><th scope="col">Stock actual</th><th scope="col">Stock mínimo</th></tr>
+                            </thead>
+                            <tbody>
+                                <tr th:each="fila : ${reporte.stockPorProducto}">
+                                    <td th:text="${fila.codigo}"></td>
+                                    <td th:text="${fila.nombre}"></td>
+                                    <td th:text="${fila.categoria}"></td>
+                                    <td th:text="${fila.stockActual}"></td>
+                                    <td th:text="${fila.stockMinimo}"></td>
+                                </tr>
+                                <tr th:if="${#lists.isEmpty(reporte.stockPorProducto)}">
+                                    <td colspan="5" class="reportes-table__empty">Sin datos disponibles.</td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </section>
+
+                <!-- EXPORTACIÓN -->
+
+                <section class="reportes-export" aria-label="Exportación del reporte">
+
+                    <span class="reportes-export__label">
+                        Exportar reporte
+                    </span>
+
+                    <select id="formatoExportacion" aria-label="Formato de exportación">
+
+                        <option value="pdf">PDF</option>
+                        <option value="word">Word</option>
+                        <option value="excel">Excel</option>
+
+                    </select>
+
+                    <button type="button" id="btnExportarReporte" th:data-export-url="@{/admin/reportes/inventario/exportar}" class="reportes-button reportes-button--primary">
+
+                        Exportar
+
+                    </button>
+
+                </section>
+
+
+                <!-- MENSAJES -->
+
+                <div id="mensajeReporte" class="reportes-message" role="status" aria-live="polite" hidden>
+                </div>
+
+            </div>
+
+        </section>
+
+    </main>
+
+</body>
+
+</html>

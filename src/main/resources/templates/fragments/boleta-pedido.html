@@ -1,0 +1,85 @@
+<article xmlns:th="http://www.thymeleaf.org" class="boleta-papel" th:fragment="papel(etiquetaPago, etiquetaSaldo)">
+  <header class="boleta-cabecera">
+    <div class="boleta-marca">
+      <img th:src="@{/img/logo_dojo.png}" alt="" width="54" height="54" />
+
+      <div>
+        <strong>Academia de Karate Sunkku Sinchi</strong>
+        <p>Confirmación de pedido</p>
+      </div>
+    </div>
+
+    <div class="boleta-documento">
+      <strong>Solicitud de compra</strong>
+      <p id="confirmacionReferenciaProductos">Pedido registrado</p>
+      <span>No constituye un comprobante tributario.</span>
+    </div>
+  </header>
+
+  <div class="boleta-datos">
+    <div>
+      <strong>Comprador</strong>
+      <p id="confirmacionCompradorProductos"></p>
+    </div>
+    <div>
+      <strong>Estado del pedido</strong>
+      <p id="confirmacionEstadoProductos">Pendiente</p>
+    </div>
+
+    <div>
+      <strong>Fecha límite de pago</strong>
+      <p id="confirmacionFechaLimiteProductos">
+        Pendiente de información
+      </p>
+    </div>
+
+    <div>
+      <strong th:text="${etiquetaPago}">Abono registrado (pendiente de verificación)</strong>
+      <p id="confirmacionAbonoProductos">S/ 0.00</p>
+    </div>
+
+    <div>
+      <strong th:text="${etiquetaSaldo}">Importe aún no registrado</strong>
+      <p id="confirmacionSaldoProductos">S/ 0.00</p>
+    </div>
+  </div>
+
+  <div class="boleta-tabla">
+    <table>
+      <thead>
+        <tr>
+          <th scope="col">Concepto</th>
+          <th scope="col">Cantidad × precio</th>
+          <th scope="col">Descuento</th>
+          <th scope="col">Importe</th>
+        </tr>
+      </thead>
+
+      <tbody id="detalleBoletaProductos"></tbody>
+      <tfoot>
+        <tr>
+          <th scope="row" colspan="3">Subtotal</th>
+          <td id="confirmacionSubtotalProductos">S/ 0.00</td>
+        </tr>
+        <tr>
+          <th scope="row" colspan="3">Descuento aplicado</th>
+          <td id="confirmacionDescuentoProductos">S/ 0.00</td>
+        </tr>
+        <tr class="fw-bold">
+          <th scope="row" colspan="3">Total del pedido</th>
+          <td id="confirmacionTotalProductos">S/ 0.00</td>
+        </tr>
+      </tfoot>
+    </table>
+  </div>
+
+  <p class="boleta-mensaje" id="mensajeBoletaProductos" role="status" aria-live="polite">
+    Tu solicitud se ha registrado.
+  </p>
+
+  <p class="compra-aviso">
+    Conserva la información de tu pedido. La confirmación del pago
+    dependerá de la verificación correspondiente por parte de la
+    academia.
+  </p>
+</article>

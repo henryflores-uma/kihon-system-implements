@@ -1568,6 +1568,8 @@ document.addEventListener("DOMContentLoaded", () => {
 
     const saldoNoRegistrado = Math.max(0, total - abono);
 
+    document.getElementById("confirmacionCompradorProductos").textContent = respuesta.comprador;
+
     if (confirmacionReferencia) {
       confirmacionReferencia.textContent =
         `Pedido N.º ${respuesta.ventaId}`;
@@ -1613,40 +1615,7 @@ document.addEventListener("DOMContentLoaded", () => {
     }
 
     if (detalleConfirmacion) {
-      detalleConfirmacion.replaceChildren();
-
-      if (
-        !Array.isArray(respuesta.detalles) ||
-        respuesta.detalles.length === 0
-      ) {
-        const fila = document.createElement("tr");
-        const celda = document.createElement("td");
-
-        celda.colSpan = 4;
-        celda.textContent =
-          "No se recibieron detalles del pedido.";
-
-        fila.appendChild(celda);
-        detalleConfirmacion.appendChild(fila);
-
-      } else {
-        respuesta.detalles.forEach(detalle => {
-          const fila = document.createElement("tr");
-
-          const concepto = document.createElement("td");
-          const precio = document.createElement("td");
-          const descuento = document.createElement("td");
-          const importe = document.createElement("td");
-
-          concepto.textContent = detalle.nombre ?? "Artículo";
-          precio.textContent = (detalle.cantidad ?? 0) + " × " + dinero(detalle.precioUnitario ?? 0);
-          descuento.textContent = importeDescuento(detalle.descuento ?? 0);
-          importe.textContent = dinero(detalle.subtotal ?? 0);
-
-          fila.append(concepto, precio, descuento, importe);
-          detalleConfirmacion.appendChild(fila);
-        });
-      }
+      pintarDetallesBoleta(detalleConfirmacion, respuesta.detalles, dinero);
     }
 
     if (mensajeConfirmacion) {
@@ -1803,30 +1772,10 @@ document.addEventListener("DOMContentLoaded", () => {
   // EXPORTACIÓN E IMPRESIÓN DEL COMPROBANTE
   // =========================================================
 
-  botonGuardarBoleta?.addEventListener("click", async () => {
-    const papel = confirmacion?.querySelector(".boleta-papel");
-    if (pasoActual !== 3 || confirmacion.hidden || !papel || botonGuardarBoleta.disabled) {
-      return;
-    }
-
-    botonGuardarBoleta.disabled = true;
-    botonGuardarBoleta.textContent = "Preparando PDF…";
-
-    try {
-      await document.fonts.ready;
-      await window.html2pdf().set({
-        filename: "boleta-pedido-" + botonGuardarBoleta.dataset.ventaId + ".pdf",
-        margin: 12,
-        jsPDF: { unit: "mm", format: "a4", orientation: "portrait" },
-        html2canvas: { scale: 2, backgroundColor: "#ffffff", logging: false },
-        image: { type: "png" },
-        pagebreak: { mode: ["css"], avoid: [".boleta-cabecera", ".boleta-datos", "tr"] }
-      }).from(papel).save();
-    } catch {
-      mostrarAviso("No se pudo guardar el PDF. Inténtalo nuevamente.");
-    } finally {
-      botonGuardarBoleta.disabled = false;
-      botonGuardarBoleta.textContent = "Guardar PDF";
+  botonGuardarBoleta?.addEventListener("click", () => {
+    if (pasoActual === 3 && confirmacion && !confirmacion.hidden) {
+      guardarBoletaPedido(botonGuardarBoleta, confirmacion.querySelector(".boleta-papel"),
+        botonGuardarBoleta.dataset.ventaId, mostrarAviso);
     }
   });
 

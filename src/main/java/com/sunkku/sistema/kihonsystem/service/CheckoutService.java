@@ -254,6 +254,7 @@ public class CheckoutService {
                 // 8. Devolver resumen de compra.
                 return new CheckoutResponseDTO(
                                 venta.getId(),
+                                comprador.getNombre() + " " + comprador.getApellido(),
                                 venta.getEstado(),
                                 venta.getOrigen(),
                                 venta.getSubtotal(),

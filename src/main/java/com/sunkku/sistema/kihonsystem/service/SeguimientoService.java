@@ -62,12 +62,8 @@ public class SeguimientoService {
                                                 "Pedido no encontrado"));
 
                 // Verificar que el documento corresponda al comprador.
-                String documentoVenta = venta.getCliente() != null
-                                && venta.getCliente().getPersona() != null
-                                                ? venta.getCliente()
-                                                                .getPersona()
-                                                                .getNumeroDocumento()
-                                                : null;
+                var comprador = venta.getCliente() == null ? null : venta.getCliente().getPersona();
+                String documentoVenta = comprador == null ? null : comprador.getNumeroDocumento();
 
                 if (documentoVenta == null
                                 || !documentoVenta.equalsIgnoreCase(documento)) {
@@ -107,6 +103,7 @@ public class SeguimientoService {
 
                 return new EstadoPedidoResponseDTO(
                                 venta.getId(),
+                                comprador.getNombre() + " " + comprador.getApellido(),
                                 venta.getEstado(),
                                 estadoPago,
                                 dinero(venta.getSubtotal()),
@@ -137,6 +134,8 @@ public class SeguimientoService {
                 return new EstadoPedidoResponseDTO.DetalleEstadoDTO(
                                 nombre,
                                 detalle.getCantidad(),
+                                dinero(detalle.getPrecioUnitario()),
+                                dinero(detalle.getDescuento()),
                                 dinero(detalle.getSubtotal()));
         }
 

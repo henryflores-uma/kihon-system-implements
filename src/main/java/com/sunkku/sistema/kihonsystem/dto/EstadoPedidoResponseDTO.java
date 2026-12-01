@@ -8,6 +8,7 @@ import java.util.List;
 public record EstadoPedidoResponseDTO(
 
                 Long ventaId,
+                String comprador,
                 String estadoVenta,
                 String estadoPago,
                 BigDecimal subtotal,
@@ -26,6 +27,8 @@ public record EstadoPedidoResponseDTO(
         public record DetalleEstadoDTO(
                         String nombre,
                         Integer cantidad,
+                        BigDecimal precioUnitario,
+                        BigDecimal descuento,
                         BigDecimal subtotal) {
         }
 }

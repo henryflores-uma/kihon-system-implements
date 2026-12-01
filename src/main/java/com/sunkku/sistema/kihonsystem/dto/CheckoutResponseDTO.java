@@ -8,6 +8,7 @@ import java.util.List;
 public record CheckoutResponseDTO(
 
         Long ventaId,
+        String comprador,
         String estadoVenta,
         String origen,
         BigDecimal subtotal,

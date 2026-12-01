@@ -1,15 +1,27 @@
 
 package com.sunkku.sistema.kihonsystem.controller;
 
+import com.sunkku.sistema.kihonsystem.dto.reportes.ReporteExportacionRequest;
+import com.sunkku.sistema.kihonsystem.service.ReporteExportacionService;
 import com.sunkku.sistema.kihonsystem.service.ReporteService;
 
+import java.nio.charset.StandardCharsets;
 import java.time.LocalDate;
+import java.util.Map;
 
 import org.springframework.format.annotation.DateTimeFormat;
+import org.springframework.http.CacheControl;
+import org.springframework.http.ContentDisposition;
+import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
+import org.springframework.http.MediaType;
+import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.server.ResponseStatusException;
@@ -19,9 +31,14 @@ import org.springframework.web.server.ResponseStatusException;
 public class ReporteController {
 
     private final ReporteService reporteService;
+    private final ReporteExportacionService reporteExportacionService;
 
-    public ReporteController(ReporteService reporteService) {
+    public ReporteController(
+            ReporteService reporteService,
+            ReporteExportacionService reporteExportacionService) {
+
         this.reporteService = reporteService;
+        this.reporteExportacionService = reporteExportacionService;
     }
 
     // =========================================================
@@ -203,5 +220,102 @@ public class ReporteController {
                 inicio,
                 fin,
                 reporteService.obtenerReporteInventario(inicio, fin));
+    }
+
+    // =========================================================
+    // 6. EXPORTAR REPORTE DE VENTAS
+    // =========================================================
+
+    @PostMapping("/ventas/exportar/{formato}")
+    public ResponseEntity<byte[]> exportarReporteVentas(
+            @PathVariable String formato,
+            @RequestBody ReporteExportacionRequest request) {
+
+        if (request == null) {
+            throw new ResponseStatusException(
+                    HttpStatus.BAD_REQUEST,
+                    "No se recibieron los datos para exportar el reporte.");
+        }
+
+        LocalDate inicio = obtenerFechaInicio(request.fechaInicio());
+        LocalDate fin = obtenerFechaFin(request.fechaFin());
+
+        validarPeriodo(inicio, fin);
+
+        String formatoNormalizado = formato.toLowerCase().trim();
+
+        String nombreArchivo;
+        String tipoContenido;
+        byte[] archivo;
+
+        Map<String, String> graficos = request.graficos() != null
+                ? request.graficos()
+                : Map.of();
+
+        // Obtener nuevamente los datos desde la base de datos.
+        var reporte = reporteService.obtenerReporteVentas(inicio, fin);
+
+        try {
+
+            switch (formatoNormalizado) {
+
+                case "pdf" -> {
+                    archivo = reporteExportacionService.exportarVentasPdf(
+                            reporte,
+                            graficos);
+
+                    nombreArchivo = "reporte-ventas-" + inicio + "-a-" + fin + ".pdf";
+                    tipoContenido = "application/pdf";
+                }
+
+                case "word" -> {
+                    archivo = reporteExportacionService.exportarVentasWord(
+                            reporte,
+                            graficos);
+
+                    nombreArchivo = "reporte-ventas-" + inicio + "-a-" + fin + ".docx";
+                    tipoContenido = "application/vnd.openxmlformats-officedocument.wordprocessingml.document";
+                }
+
+                case "excel" -> {
+                    archivo = reporteExportacionService.exportarVentasExcel(
+                            reporte);
+
+                    nombreArchivo = "reporte-ventas-" + inicio + "-a-" + fin + ".xlsx";
+                    tipoContenido = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet";
+                }
+
+                default -> throw new ResponseStatusException(
+                        HttpStatus.BAD_REQUEST,
+                        "Formato de exportación no válido. Utiliza PDF, Word o Excel.");
+            }
+
+        } catch (ResponseStatusException ex) {
+            throw ex;
+
+        } catch (Exception ex) {
+            throw new ResponseStatusException(
+                    HttpStatus.INTERNAL_SERVER_ERROR,
+                    "No fue posible generar el archivo del reporte.",
+                    ex);
+        }
+
+        HttpHeaders headers = new HttpHeaders();
+
+        headers.setContentType(MediaType.parseMediaType(tipoContenido));
+
+        headers.setContentDisposition(
+                ContentDisposition.attachment()
+                        .filename(nombreArchivo, StandardCharsets.UTF_8)
+                        .build());
+
+        headers.setCacheControl(CacheControl.noStore());
+        headers.setContentLength(archivo.length);
+        headers.set("X-Content-Type-Options", "nosniff");
+
+        return new ResponseEntity<>(
+                archivo,
+                headers,
+                HttpStatus.OK);
     }
 }

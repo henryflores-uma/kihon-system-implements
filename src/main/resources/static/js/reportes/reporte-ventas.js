@@ -30,6 +30,13 @@ document.addEventListener("DOMContentLoaded", () => {
     }
 
     // =========================================================
+    // CONFIGURACIÓN CSRF
+    // =========================================================
+
+    const csrfToken = document.querySelector('meta[name="_csrf"]')?.content;
+    const csrfHeader = document.querySelector('meta[name="_csrf_header"]')?.content;
+
+    // =========================================================
     // FORMATOS
     // =========================================================
 
@@ -52,6 +59,7 @@ document.addEventListener("DOMContentLoaded", () => {
     // =========================================================
 
     const mostrarMensaje = (mensaje, tipo = "info") => {
+
         if (!mensajeReporte) return;
 
         mensajeReporte.textContent = mensaje;
@@ -74,9 +82,11 @@ document.addEventListener("DOMContentLoaded", () => {
 
         formularioFiltros.addEventListener("submit", (event) => {
 
-            if (fechaInicio.value && fechaFin.value &&
-                fechaInicio.value > fechaFin.value) {
-
+            if (
+                fechaInicio.value &&
+                fechaFin.value &&
+                fechaInicio.value > fechaFin.value
+            ) {
                 event.preventDefault();
 
                 mostrarMensaje(
@@ -104,8 +114,14 @@ document.addEventListener("DOMContentLoaded", () => {
     // =========================================================
 
     if (typeof Chart === "undefined") {
+
         console.error("Chart.js no se encuentra disponible.");
-        mostrarMensaje("No se pudo cargar la biblioteca de gráficos.", "error");
+
+        mostrarMensaje(
+            "No se pudo cargar la biblioteca de gráficos.",
+            "error"
+        );
+
         return;
     }
 
@@ -132,6 +148,15 @@ document.addEventListener("DOMContentLoaded", () => {
     };
 
     // =========================================================
+    // INSTANCIAS DE GRÁFICOS
+    // Se conservan para exportar sus imágenes.
+    // =========================================================
+
+    let instanciaGraficoMensual = null;
+    let instanciaGraficoProductos = null;
+    let instanciaGraficoServicios = null;
+
+    // =========================================================
     // 1. EVOLUCIÓN MENSUAL DE VENTAS
     // =========================================================
 
@@ -139,7 +164,7 @@ document.addEventListener("DOMContentLoaded", () => {
 
         const ventasMensuales = datosReporte.ventasPorMes ?? [];
 
-        new Chart(graficoMensual, {
+        instanciaGraficoMensual = new Chart(graficoMensual, {
 
             type: "bar",
 
@@ -150,18 +175,22 @@ document.addEventListener("DOMContentLoaded", () => {
                     {
                         type: "bar",
                         label: "Cantidad de ventas",
+
                         data: ventasMensuales.map(
                             item => obtenerValor(item.cantidadVentas)
                         ),
+
                         yAxisID: "y",
                         borderRadius: 5
                     },
                     {
                         type: "line",
                         label: "Importe vendido",
+
                         data: ventasMensuales.map(
                             item => obtenerValor(item.importeTotal)
                         ),
+
                         yAxisID: "y1",
                         tension: 0.3,
                         borderWidth: 2,
@@ -181,6 +210,7 @@ document.addEventListener("DOMContentLoaded", () => {
                 scales: {
                     y: {
                         beginAtZero: true,
+
                         title: {
                             display: true,
                             text: "Cantidad de ventas"
@@ -214,6 +244,7 @@ document.addEventListener("DOMContentLoaded", () => {
                     tooltip: {
                         callbacks: {
                             label(context) {
+
                                 const valor = context.parsed.y;
 
                                 if (context.dataset.yAxisID === "y1") {
@@ -257,7 +288,7 @@ document.addEventListener("DOMContentLoaded", () => {
             "cantidadVendida"
         );
 
-        new Chart(graficoProductos, {
+        instanciaGraficoProductos = new Chart(graficoProductos, {
 
             type: "bar",
 
@@ -299,6 +330,7 @@ document.addEventListener("DOMContentLoaded", () => {
                 scales: {
                     x: {
                         beginAtZero: true,
+
                         title: {
                             display: true,
                             text: "Unidades vendidas"
@@ -320,7 +352,7 @@ document.addEventListener("DOMContentLoaded", () => {
             "cantidadVendida"
         );
 
-        new Chart(graficoServicios, {
+        instanciaGraficoServicios = new Chart(graficoServicios, {
 
             type: "bar",
 
@@ -362,6 +394,7 @@ document.addEventListener("DOMContentLoaded", () => {
                 scales: {
                     x: {
                         beginAtZero: true,
+
                         title: {
                             display: true,
                             text: "Unidades vendidas"
@@ -373,26 +406,286 @@ document.addEventListener("DOMContentLoaded", () => {
     }
 
     // =========================================================
-    // EXPORTACIÓN
-    // Se conectará al implementar el backend de exportación.
+    // OBTENER IMÁGENES DE LOS GRÁFICOS
+    // =========================================================
+
+    const obtenerImagenGrafico = (instancia) => {
+
+        if (!instancia) {
+            return null;
+        }
+
+        return instancia.toBase64Image("image/png", 1);
+    };
+
+    const obtenerImagenesGraficos = () => {
+
+        return {
+            ventasMensuales: obtenerImagenGrafico(
+                instanciaGraficoMensual
+            ),
+
+            productosVendidos: obtenerImagenGrafico(
+                instanciaGraficoProductos
+            ),
+
+            serviciosVendidos: obtenerImagenGrafico(
+                instanciaGraficoServicios
+            )
+        };
+    };
+
+    // =========================================================
+    // OBTENER NOMBRE DEL ARCHIVO
+    // =========================================================
+
+    const obtenerNombreArchivo = (respuesta, formato) => {
+
+        const disposition = respuesta.headers.get("Content-Disposition");
+
+        if (disposition) {
+
+            const nombreUTF8 = disposition.match(
+                /filename\*=UTF-8''([^;]+)/i
+            );
+
+            if (nombreUTF8?.[1]) {
+                try {
+                    return decodeURIComponent(nombreUTF8[1]);
+                } catch {
+                    // Se utiliza el nombre predeterminado.
+                }
+            }
+
+            const nombreNormal = disposition.match(
+                /filename="?([^";]+)"?/i
+            );
+
+            if (nombreNormal?.[1]) {
+                return nombreNormal[1];
+            }
+        }
+
+        const extensiones = {
+            pdf: "pdf",
+            word: "docx",
+            excel: "xlsx"
+        };
+
+        return `reporte-ventas.${extensiones[formato]}`;
+    };
+
+    // =========================================================
+    // DESCARGAR ARCHIVO
+    // =========================================================
+
+    const descargarArchivo = (blob, nombreArchivo) => {
+
+        const url = URL.createObjectURL(blob);
+
+        const enlace = document.createElement("a");
+
+        enlace.href = url;
+        enlace.download = nombreArchivo;
+        enlace.style.display = "none";
+
+        document.body.appendChild(enlace);
+
+        enlace.click();
+
+        enlace.remove();
+
+        window.setTimeout(() => {
+            URL.revokeObjectURL(url);
+        }, 1000);
+    };
+
+    // =========================================================
+    // LEER MENSAJE DE ERROR DEL SERVIDOR
+    // =========================================================
+
+    const obtenerMensajeError = async (respuesta) => {
+
+        const contenido = await respuesta.text();
+
+        if (!contenido) {
+            return "No fue posible generar el archivo.";
+        }
+
+        try {
+
+            const datos = JSON.parse(contenido);
+
+            return datos.detail
+                || datos.message
+                || datos.mensaje
+                || datos.title
+                || "No fue posible generar el archivo.";
+
+        } catch {
+            return "Ocurrió un error al generar el documento. Revisa los registros del servidor.";
+        }
+    };
+
+    // =========================================================
+    // EXPORTAR REPORTE
+    // =========================================================
+
+    const exportarReporte = async () => {
+
+        const formato = selectorFormato?.value?.toLowerCase();
+
+        if (!["pdf", "word", "excel"].includes(formato)) {
+
+            mostrarMensaje(
+                "Selecciona un formato de exportación válido.",
+                "error"
+            );
+
+            return;
+        }
+
+        const inicio = fechaInicio?.value;
+        const fin = fechaFin?.value;
+
+        if (!inicio || !fin) {
+
+            mostrarMensaje(
+                "Debes seleccionar las fechas del reporte.",
+                "error"
+            );
+
+            return;
+        }
+
+        if (inicio > fin) {
+
+            mostrarMensaje(
+                "La fecha inicial no puede ser posterior a la fecha final.",
+                "error"
+            );
+
+            return;
+        }
+
+        if (!csrfToken || !csrfHeader) {
+
+            mostrarMensaje(
+                "No se encontró el token de seguridad CSRF. Recarga la página e inténtalo nuevamente.",
+                "error"
+            );
+
+            console.error("No se encontraron los metadatos CSRF.");
+
+            return;
+        }
+
+        const textoOriginal = botonExportar.textContent;
+
+        botonExportar.disabled = true;
+        botonExportar.textContent = "Generando archivo...";
+
+        if (selectorFormato) {
+            selectorFormato.disabled = true;
+        }
+
+        mostrarMensaje(
+            `Generando el reporte de ventas en ${formato.toUpperCase()}...`,
+            "info"
+        );
+
+        try {
+
+            // Excel genera sus gráficos nativos en el servidor.
+            // PDF y Word reciben imágenes de los gráficos Chart.js.
+
+            const graficos = formato === "excel"
+                ? {}
+                : obtenerImagenesGraficos();
+
+            const solicitud = {
+                fechaInicio: inicio,
+                fechaFin: fin,
+                graficos: graficos
+            };
+
+            const respuesta = await fetch(
+                `/admin/reportes/ventas/exportar/${formato}`,
+                {
+                    method: "POST",
+
+                    headers: {
+                        "Content-Type": "application/json",
+                        "Accept": formato === "pdf"
+                            ? "application/pdf"
+                            : formato === "word"
+                                ? "application/vnd.openxmlformats-officedocument.wordprocessingml.document"
+                                : "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+
+                        [csrfHeader]: csrfToken
+                    },
+
+                    credentials: "same-origin",
+
+                    body: JSON.stringify(solicitud)
+                }
+            );
+
+            if (!respuesta.ok) {
+
+                const mensajeError = await obtenerMensajeError(respuesta);
+
+                throw new Error(mensajeError);
+            }
+
+            const archivo = await respuesta.blob();
+
+            if (!archivo || archivo.size === 0) {
+                throw new Error("El servidor generó un archivo vacío.");
+            }
+
+            const nombreArchivo = obtenerNombreArchivo(
+                respuesta,
+                formato
+            );
+
+            descargarArchivo(
+                archivo,
+                nombreArchivo
+            );
+
+            mostrarMensaje(
+                `El reporte de ventas se ha generado correctamente: ${nombreArchivo}`,
+                "success"
+            );
+
+        } catch (error) {
+
+            console.error("Error al exportar el reporte de ventas:", error);
+
+            mostrarMensaje(
+                error.message || "No fue posible exportar el reporte.",
+                "error"
+            );
+
+        } finally {
+
+            botonExportar.disabled = false;
+            botonExportar.textContent = textoOriginal;
+
+            if (selectorFormato) {
+                selectorFormato.disabled = false;
+            }
+        }
+    };
+
+    // =========================================================
+    // EVENTO DEL BOTÓN EXPORTAR
     // =========================================================
 
     if (botonExportar) {
 
-        botonExportar.addEventListener("click", () => {
-
-            const formato = selectorFormato?.value;
-
-            if (!formato) {
-                mostrarMensaje("Selecciona un formato de exportación.", "error");
-                return;
-            }
-
-            mostrarMensaje(
-                "La exportación estará disponible cuando conectemos el servicio de generación de documentos.",
-                "info"
-            );
-        });
+        botonExportar.addEventListener("click", exportarReporte);
     }
 
 });

@@ -953,7 +953,8 @@ public class ReporteExportacionService {
         byte[] imagen = obtenerImagen(graficos, clave);
 
         if (imagen == null) {
-            return;
+            throw new IllegalArgumentException(
+                    "No se recibió la imagen del gráfico: " + clave);
         }
 
         XWPFParagraph parrafo = documento.createParagraph();

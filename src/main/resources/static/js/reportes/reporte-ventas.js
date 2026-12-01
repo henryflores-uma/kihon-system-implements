@@ -165,6 +165,9 @@ document.addEventListener("DOMContentLoaded", () => {
         responsive: true,
         maintainAspectRatio: false,
 
+        // Evita capturar gráficos durante una animación incompleta.
+        animation: false,
+
         plugins: {
             legend: {
                 position: "bottom",
@@ -480,10 +483,13 @@ document.addEventListener("DOMContentLoaded", () => {
     let graficoActivo = "mensual";
 
     const esperarRenderizado = () => {
+
         return new Promise(resolve => {
+
             requestAnimationFrame(() => {
                 requestAnimationFrame(resolve);
             });
+
         });
     };
 
@@ -508,7 +514,7 @@ document.addEventListener("DOMContentLoaded", () => {
         }
     };
 
-    const redimensionarGrafico = (tipo) => {
+    const obtenerInstanciaGrafico = (tipo) => {
 
         const instancias = {
             mensual: instanciaGraficoMensual,
@@ -516,7 +522,28 @@ document.addEventListener("DOMContentLoaded", () => {
             servicios: instanciaGraficoServicios
         };
 
-        instancias[tipo]?.resize();
+        return instancias[tipo] ?? null;
+    };
+
+    const obtenerCanvasGrafico = (tipo) => {
+
+        const canvases = {
+            mensual: graficoMensual,
+            productos: graficoProductos,
+            servicios: graficoServicios
+        };
+
+        return canvases[tipo] ?? null;
+    };
+
+    const redimensionarGrafico = (tipo) => {
+
+        const instancia = obtenerInstanciaGrafico(tipo);
+
+        if (!instancia) return;
+
+        instancia.resize();
+        instancia.update("none");
     };
 
     const mostrarGrafico = async (tipo) => {
@@ -546,6 +573,8 @@ document.addEventListener("DOMContentLoaded", () => {
         await esperarRenderizado();
 
         redimensionarGrafico(tipo);
+
+        await esperarRenderizado();
     };
 
     botonesGraficos.forEach(boton => {
@@ -813,6 +842,93 @@ document.addEventListener("DOMContentLoaded", () => {
     inicializarPaginacion(tablaServiciosBody);
 
     // =========================================================
+    // PREPARAR DIMENSIONES DEL CANVAS
+    // =========================================================
+
+    const esperarDimensiones = async (canvas) => {
+
+        for (let intento = 0; intento < 30; intento++) {
+
+            await esperarRenderizado();
+
+            const rectangulo = canvas.getBoundingClientRect();
+
+            if (
+                rectangulo.width > 0 &&
+                rectangulo.height > 0 &&
+                canvas.width > 0 &&
+                canvas.height > 0
+            ) {
+                return true;
+            }
+        }
+
+        throw new Error(
+            `El gráfico ${canvas.id} no consiguió dimensiones válidas.`
+        );
+    };
+
+    // =========================================================
+    // OBTENER IMAGEN PNG DE UN GRÁFICO
+    // =========================================================
+
+    const obtenerImagenGrafico = (instancia, nombre) => {
+
+        if (!instancia) {
+            throw new Error(
+                `No existe la instancia del gráfico: ${nombre}.`
+            );
+        }
+
+        const canvas = instancia.canvas;
+
+        if (
+            !canvas ||
+            canvas.width <= 0 ||
+            canvas.height <= 0
+        ) {
+            throw new Error(
+                `El canvas del gráfico ${nombre} no tiene dimensiones válidas.`
+            );
+        }
+
+        // Detener cualquier animación pendiente.
+        instancia.stop();
+
+        // Actualizar y dibujar el gráfico sin animaciones.
+        instancia.options.animation = false;
+
+        instancia.update("none");
+
+        const imagenDataUrl = canvas.toDataURL("image/png");
+
+        if (
+            !imagenDataUrl ||
+            !imagenDataUrl.startsWith("data:image/png;base64,")
+        ) {
+            throw new Error(
+                `No se pudo generar la imagen PNG del gráfico: ${nombre}.`
+            );
+        }
+
+        const contenidoBase64 = imagenDataUrl.split(",")[1];
+
+        if (!contenidoBase64) {
+            throw new Error(
+                `La imagen del gráfico ${nombre} está vacía.`
+            );
+        }
+
+        console.info(
+            `Gráfico ${nombre} capturado correctamente:`,
+            `${canvas.width} × ${canvas.height}`,
+            `| Base64: ${contenidoBase64.length} caracteres`
+        );
+
+        return contenidoBase64;
+    };
+
+    // =========================================================
     // PREPARAR TODOS LOS GRÁFICOS PARA EXPORTACIÓN
     // =========================================================
 
@@ -824,70 +940,108 @@ document.addEventListener("DOMContentLoaded", () => {
             "servicios"
         ];
 
+        const nombres = {
+            mensual: "ventasMensuales",
+            productos: "productosVendidos",
+            servicios: "serviciosVendidos"
+        };
+
         const tipoOriginal = graficoActivo;
 
-        for (const tipo of tipos) {
+        const imagenes = {};
 
-            const panel = document.querySelector(
-                `[data-chart-panel="${tipo}"]`
-            );
+        try {
 
-            if (!panel) continue;
+            for (const tipo of tipos) {
 
-            panelesGraficos.forEach(elemento => {
-                elemento.hidden = elemento.dataset.chartPanel !== tipo;
-            });
+                const panel = document.querySelector(
+                    `[data-chart-panel="${tipo}"]`
+                );
 
-            crearGraficoPorTipo(tipo);
+                if (!panel) {
+                    throw new Error(
+                        `No se encontró el panel del gráfico: ${tipo}.`
+                    );
+                }
 
-            await esperarRenderizado();
+                // Mostrar el panel que se va a capturar.
+                panelesGraficos.forEach(elemento => {
+                    elemento.hidden = elemento.dataset.chartPanel !== tipo;
+                });
 
-            redimensionarGrafico(tipo);
+                // Esperar a que el navegador actualice el diseño.
+                await esperarRenderizado();
+
+                // Crear el gráfico cuando su panel ya es visible.
+                crearGraficoPorTipo(tipo);
+
+                const instancia = obtenerInstanciaGrafico(tipo);
+                const canvas = obtenerCanvasGrafico(tipo);
+
+                if (!instancia || !canvas) {
+                    throw new Error(
+                        `No se pudo inicializar el gráfico: ${tipo}.`
+                    );
+                }
+
+                // Confirmar que el canvas tenga dimensiones reales.
+                await esperarDimensiones(canvas);
+
+                // Desactivar animaciones antes de actualizar.
+                instancia.stop();
+                instancia.options.animation = false;
+
+                // Recalcular el tamaño del gráfico.
+                instancia.resize();
+
+                // Dibujar todos los elementos sin animación.
+                instancia.update("none");
+
+                // Esperar a que el navegador complete el dibujo.
+                await esperarRenderizado();
+
+                // Verificar las dimensiones finales.
+                if (
+                    canvas.width <= 0 ||
+                    canvas.height <= 0
+                ) {
+                    throw new Error(
+                        `El gráfico ${tipo} tiene dimensiones incorrectas.`
+                    );
+                }
+
+                // Capturar inmediatamente, mientras sigue visible.
+                imagenes[nombres[tipo]] = obtenerImagenGrafico(
+                    instancia,
+                    nombres[tipo]
+                );
+            }
+
+            // Comprobar que se hayan capturado los tres gráficos.
+            for (const tipo of Object.values(nombres)) {
+
+                if (!imagenes[tipo]) {
+                    throw new Error(
+                        `No se pudo obtener la imagen: ${tipo}.`
+                    );
+                }
+            }
+
+            return imagenes;
+
+        } finally {
+
+            // Restaurar la pestaña que estaba seleccionada.
+            await mostrarGrafico(tipoOriginal);
+
+            // Redimensionar el gráfico que queda visible.
+            const instanciaOriginal = obtenerInstanciaGrafico(tipoOriginal);
+
+            if (instanciaOriginal) {
+                instanciaOriginal.resize();
+                instanciaOriginal.update("none");
+            }
         }
-
-        await mostrarGrafico(tipoOriginal);
-
-        await esperarRenderizado();
-
-        [
-            instanciaGraficoMensual,
-            instanciaGraficoProductos,
-            instanciaGraficoServicios
-        ].forEach(instancia => {
-            instancia?.resize();
-        });
-
-        await esperarRenderizado();
-    };
-
-    // =========================================================
-    // OBTENER IMÁGENES DE LOS GRÁFICOS
-    // =========================================================
-
-    const obtenerImagenGrafico = (instancia) => {
-
-        if (!instancia) {
-            return null;
-        }
-
-        return instancia.toBase64Image("image/png", 1);
-    };
-
-    const obtenerImagenesGraficos = () => {
-
-        return {
-            ventasMensuales: obtenerImagenGrafico(
-                instanciaGraficoMensual
-            ),
-
-            productosVendidos: obtenerImagenGrafico(
-                instanciaGraficoProductos
-            ),
-
-            serviciosVendidos: obtenerImagenGrafico(
-                instanciaGraficoServicios
-            )
-        };
     };
 
     // =========================================================
@@ -1035,6 +1189,11 @@ document.addEventListener("DOMContentLoaded", () => {
             return;
         }
 
+        if (!botonExportar) {
+            console.error("No se encontró el botón de exportación.");
+            return;
+        }
+
         const textoOriginal = botonExportar.textContent;
 
         botonExportar.disabled = true;
@@ -1052,16 +1211,12 @@ document.addEventListener("DOMContentLoaded", () => {
         try {
 
             // Excel genera sus gráficos nativos en el servidor.
-            // PDF y Word reciben imágenes de los gráficos Chart.js.
+            // PDF y Word reciben imágenes PNG de Chart.js.
 
             let graficos = {};
 
-            if (formato !== "excel") {
-
-                await prepararGraficosParaExportar();
-
-                graficos = obtenerImagenesGraficos();
-
+            if (formato === "pdf" || formato === "word") {
+                graficos = await prepararGraficosParaExportar();
             }
 
             const solicitud = {
@@ -1077,6 +1232,7 @@ document.addEventListener("DOMContentLoaded", () => {
 
                     headers: {
                         "Content-Type": "application/json",
+
                         "Accept": formato === "pdf"
                             ? "application/pdf"
                             : formato === "word"

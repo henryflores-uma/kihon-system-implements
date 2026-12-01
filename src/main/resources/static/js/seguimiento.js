@@ -8,6 +8,11 @@ document.addEventListener("DOMContentLoaded", () => {
   const errorCaja = document.getElementById("errorSeguimiento");
   const resultado = document.getElementById("resultadoSeguimiento");
 
+  const botonGuardar = document.getElementById("guardarBoletaSeguimiento");
+  const papel = resultado?.querySelector(".boleta-papel");
+  let pedidoConsultado;
+  let consultaActual = 0;
+
   const URL_ESTADO = "/api/checkout/estado";
 
   const formatoMoneda = new Intl.NumberFormat("es-PE", {
@@ -142,10 +147,13 @@ document.addEventListener("DOMContentLoaded", () => {
     }
 
     instrucciones.textContent = datos.instruccionesPago ?? "";
+    pedidoConsultado = datos;
   }
 
   async function consultarPedido(evento) {
     evento.preventDefault();
+    const consulta = ++consultaActual;
+    pedidoConsultado = null;
 
     limpiarError();
 
@@ -182,6 +190,7 @@ document.addEventListener("DOMContentLoaded", () => {
       );
 
       const texto = await respuesta.text();
+      if (consulta !== consultaActual) return;
 
       let datos = null;
 
@@ -206,11 +215,37 @@ document.addEventListener("DOMContentLoaded", () => {
 
       pintarEstado(datos);
     } catch (error) {
+      if (consulta !== consultaActual) return;
       mostrarError(
         "No fue posible consultar tu pedido. Inténtalo nuevamente."
       );
     }
   }
+
+  botonGuardar?.addEventListener("click", () => {
+    if (!pedidoConsultado || resultado.hidden || botonGuardar.disabled) return;
+
+    const datos = pedidoConsultado;
+    const valores = {
+      confirmacionReferenciaProductos: "Pedido N.º " + datos.ventaId,
+      confirmacionCompradorProductos: datos.comprador,
+      confirmacionEstadoProductos: datos.estadoVenta,
+      confirmacionFechaLimiteProductos: formatearFecha(datos.fechaLimitePago),
+      confirmacionAbonoProductos: dinero(datos.totalPagado),
+      confirmacionSaldoProductos: dinero(datos.saldoPendiente),
+      confirmacionSubtotalProductos: dinero(datos.subtotal),
+      confirmacionDescuentoProductos: descuentoBoleta(datos.descuento, dinero),
+      confirmacionTotalProductos: dinero(datos.total),
+      mensajeBoletaProductos: "Estado del pago: " + datos.estadoPago + "."
+    };
+
+    for (const [id, valor] of Object.entries(valores)) {
+      document.getElementById(id).textContent = valor;
+    }
+
+    pintarDetallesBoleta(document.getElementById("detalleBoletaProductos"), datos.detalles, dinero);
+    guardarBoletaPedido(botonGuardar, papel, datos.ventaId, mostrarError);
+  });
 
   formulario?.addEventListener("submit", consultarPedido);
 

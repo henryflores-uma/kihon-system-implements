@@ -180,6 +180,14 @@
 
           <p id="seguimientoInstrucciones" style="color: #d1d5db;"></p>
 
+          <button class="boton" type="button" id="guardarBoletaSeguimiento">
+            Guardar PDF
+          </button>
+
+          <div hidden>
+            <article th:replace="~{fragments/boleta-pedido :: papel('Total pagado', 'Saldo pendiente')}"></article>
+          </div>
+
           <a class="boton boton-secundario" th:href="@{/catalogo}">
             Volver al catálogo
           </a>
@@ -199,7 +207,11 @@
     integrity="sha384-FKyoEForCGlyvwx9Hj09JcYn3nv7wiPVlz7YYwJrWVcXK/BmnVDxM+D2scQbITxI"
     crossorigin="anonymous"></script>
 
-  <script th:src="@{/js/seguimiento.js(v=2)}"></script>
+  <script src="https://cdn.jsdelivr.net/npm/html2pdf.js@0.14.0/dist/html2pdf.bundle.min.js"
+    integrity="sha384-EaWTV/aVUkLz3tfwg3+5ycX7Q/d9ET9ruOKUgUuFIRUCfzHO1eo2J62a844iWPmY"
+    crossorigin="anonymous" defer></script>
+  <script th:src="@{/js/boleta-pedido.js(v=1)}" defer></script>
+  <script th:src="@{/js/seguimiento.js(v=3)}" defer></script>
 </body>
 
 </html>

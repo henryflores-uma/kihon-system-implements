@@ -463,7 +463,7 @@ document.addEventListener("DOMContentLoaded", () => {
 
         ventasPendientes.forEach(venta => {
             const etiqueta =
-                `Venta #${venta.id} - ${obtenerNombreComprador(venta)} - ${formatearMoneda(venta.total)}`;
+                `Venta ${formatearCodigoVenta(venta.id)} - ${obtenerNombreComprador(venta)} - ${formatearMoneda(venta.total)}`;
 
             selectVentaPago.appendChild(
                 new Option(etiqueta, venta.id)
@@ -472,7 +472,7 @@ document.addEventListener("DOMContentLoaded", () => {
 
         ventas.forEach(venta => {
             const etiqueta =
-                `Venta #${venta.id} - ${obtenerNombreComprador(venta)}`;
+                `Venta ${formatearCodigoVenta(venta.id)} - ${obtenerNombreComprador(venta)}`;
 
             selectVentaFiltro.appendChild(
                 new Option(etiqueta, venta.id)
@@ -510,6 +510,10 @@ document.addEventListener("DOMContentLoaded", () => {
     // FILTROS
     // =====================================================
 
+    function formatearCodigoPago(id) {
+        return "SKP-" + String(id).padStart(3, "0");
+    }
+
     function obtenerPagosFiltrados() {
         const busqueda = normalizar(inputBuscar.value);
         const estado = selectEstado.value.toUpperCase();
@@ -518,7 +522,9 @@ document.addEventListener("DOMContentLoaded", () => {
 
         return pagos.filter(pago => {
             const texto = normalizar([
+                formatearCodigoPago(pago.id),
                 pago.id,
+                formatearCodigoVenta(pago.ventaId),
                 pago.ventaId,
                 pago.referencia,
                 obtenerNombreFormaPago(pago.formaPagoId)
@@ -601,13 +607,13 @@ document.addEventListener("DOMContentLoaded", () => {
         const celdaId = crearElemento(
             "td",
             "pagos-table__id",
-            `#${pago.id}`
+            formatearCodigoPago(pago.id)
         );
 
         const celdaVenta = crearElemento(
             "td",
             "",
-            `#${pago.ventaId}`
+            formatearCodigoVenta(pago.ventaId)
         );
 
         const celdaForma = crearElemento(
@@ -993,13 +999,13 @@ document.addEventListener("DOMContentLoaded", () => {
 
     function renderizarDetallePago(pago) {
         document.getElementById("detallePagoSubtitulo").textContent =
-            `Información del pago #${pago.id}`;
+            `Información del pago ${formatearCodigoPago(pago.id)}`;
 
         document.getElementById("detallePagoId").textContent =
-            `#${pago.id}`;
+            formatearCodigoPago(pago.id);
 
         document.getElementById("detallePagoVenta").textContent =
-            `#${pago.ventaId}`;
+            formatearCodigoVenta(pago.ventaId);
 
         document.getElementById("detallePagoForma").textContent =
             obtenerNombreFormaPago(pago.formaPagoId);

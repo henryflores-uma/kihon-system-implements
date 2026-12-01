@@ -357,4 +357,101 @@ public class ReporteController {
                 headers,
                 HttpStatus.OK);
     }
+
+    // =========================================================
+    // 7. EXPORTAR REPORTE DE INGRESOS
+    // =========================================================
+
+    @PostMapping("/ingresos/exportar/{formato}")
+    public ResponseEntity<byte[]> exportarReporteIngresos(
+            @PathVariable String formato,
+            @RequestBody ReporteExportacionRequest request) {
+
+        if (request == null) {
+            throw new ResponseStatusException(
+                    HttpStatus.BAD_REQUEST,
+                    "No se recibieron los datos para exportar el reporte.");
+        }
+
+        LocalDate inicio = obtenerFechaInicio(request.fechaInicio());
+        LocalDate fin = obtenerFechaFin(request.fechaFin());
+
+        validarPeriodo(inicio, fin);
+
+        String formatoNormalizado = formato.toLowerCase().trim();
+
+        String nombreArchivo;
+        String tipoContenido;
+        byte[] archivo;
+
+        Map<String, String> graficos = request.graficos() != null
+                ? request.graficos()
+                : Map.of();
+
+        // Obtener nuevamente los datos desde la base de datos.
+        var reporte = reporteService.obtenerReporteIngresos(inicio, fin);
+
+        try {
+
+            switch (formatoNormalizado) {
+
+                case "pdf" -> {
+                    archivo = reporteExportacionService.exportarIngresosPdf(
+                            reporte,
+                            graficos);
+
+                    nombreArchivo = "reporte-ingresos-" + inicio + "-a-" + fin + ".pdf";
+                    tipoContenido = "application/pdf";
+                }
+
+                case "word" -> {
+                    archivo = reporteExportacionService.exportarIngresosWord(
+                            reporte,
+                            graficos);
+
+                    nombreArchivo = "reporte-ingresos-" + inicio + "-a-" + fin + ".docx";
+                    tipoContenido = "application/vnd.openxmlformats-officedocument.wordprocessingml.document";
+                }
+
+                case "excel" -> {
+                    archivo = reporteExportacionService.exportarIngresosExcel(
+                            reporte);
+
+                    nombreArchivo = "reporte-ingresos-" + inicio + "-a-" + fin + ".xlsx";
+                    tipoContenido = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet";
+                }
+
+                default -> throw new ResponseStatusException(
+                        HttpStatus.BAD_REQUEST,
+                        "Formato de exportación no válido. Utiliza PDF, Word o Excel.");
+            }
+
+        } catch (ResponseStatusException ex) {
+            throw ex;
+
+        } catch (Exception ex) {
+            throw new ResponseStatusException(
+                    HttpStatus.INTERNAL_SERVER_ERROR,
+                    "No fue posible generar el archivo del reporte.",
+                    ex);
+        }
+
+        HttpHeaders headers = new HttpHeaders();
+
+        headers.setContentType(MediaType.parseMediaType(tipoContenido));
+
+        headers.setContentDisposition(
+                ContentDisposition.attachment()
+                        .filename(nombreArchivo, StandardCharsets.UTF_8)
+                        .build());
+
+        headers.setCacheControl(CacheControl.noStore());
+        headers.setContentLength(archivo.length);
+        headers.set("X-Content-Type-Options", "nosniff");
+
+        return new ResponseEntity<>(
+                archivo,
+                headers,
+                HttpStatus.OK);
+    }
 }

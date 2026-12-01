@@ -1,0 +1,498 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <meta name="_csrf" th:content="${_csrf.token}">
+    <meta name="_csrf_header" th:content="${_csrf.headerName}">
+
+    <title>Reporte de ingresos | Sunkku Sinchi</title>
+
+    <link rel="stylesheet" th:href="@{/css/main.css}">
+
+    <script src="https://cdn.jsdelivr.net/npm/chart.js" defer></script>
+
+    <script th:src="@{/js/nav-acordeon.js}" defer></script>
+    <script th:src="@{/js/topbar.js}" defer></script>
+    <script th:src="@{/js/logout.js}" defer></script>
+
+    <script th:inline="javascript">
+        window.datosReporteIngresos = {
+            ingresosPorMes: /*[[${reporte.ingresosPorMes}]]*/[],
+            ingresosPorFormaPago: /*[[${reporte.ingresosPorFormaPago}]]*/[]
+        };
+    </script>
+
+    <script th:src="@{/js/reportes/reporte-ingresos.js}" defer></script>
+</head>
+
+<body>
+
+    <main class="app-layout">
+
+        <div th:replace="~{fragments/sidebar :: sidebar}"></div>
+
+        <div id="mobileMenuOverlay" class="mobile-menu-overlay" hidden></div>
+
+        <section class="main-content">
+
+            <div class="mobile-nav">
+                <button type="button" class="mobile-menu-button" id="mobileMenuButton" aria-label="Abrir menú"
+                    aria-expanded="false" aria-controls="mainSidebar">
+                    <span id="mobileMenuIcon">☰</span>
+                </button>
+
+                <strong class="mobile-nav__logo">SUNKKU SINCHI</strong>
+            </div>
+
+            <div th:replace="~{fragments/topbar :: topbar}"></div>
+
+            <div class="reportes-page content-wrapper">
+
+                <!-- ENCABEZADO -->
+
+                <nav class="reportes-breadcrumb" aria-label="Ruta de navegación">
+                    Inicio / Administración / Reportes / Ingresos
+                </nav>
+
+                <header class="reportes-header">
+
+                    <div>
+                        <h1 class="reportes-title">
+                            Reporte de ingresos
+                        </h1>
+
+                        <p class="reportes-description">
+                            Analiza los ingresos confirmados, los importes
+                            recaudados y su distribución por forma de pago.
+                        </p>
+                    </div>
+
+                </header>
+
+
+                <!-- FILTROS -->
+
+                <section class="reportes-filters" aria-label="Filtros del reporte">
+
+                    <div class="reportes-filters__header">
+                        <div>
+                            <h2 class="reportes-section-title">
+                                Período de consulta
+                            </h2>
+
+                            <p class="reportes-section-description">
+                                Selecciona el intervalo para consultar los ingresos.
+                            </p>
+                        </div>
+                    </div>
+
+                    <form method="get" th:action="@{/admin/reportes/ingresos}" class="reportes-filters__grid">
+
+                        <div class="reportes-field">
+                            <label for="fechaInicio">
+                                Fecha inicial
+                            </label>
+
+                            <input type="date" id="fechaInicio" name="fechaInicio" th:value="${fechaInicio}" required>
+                        </div>
+
+                        <div class="reportes-field">
+                            <label for="fechaFin">
+                                Fecha final
+                            </label>
+
+                            <input type="date" id="fechaFin" name="fechaFin" th:value="${fechaFin}" required>
+                        </div>
+
+                        <div class="reportes-field">
+                            <label for="btnConsultarReporte">
+                                Acciones
+                            </label>
+
+                            <button type="submit" id="btnConsultarReporte"
+                                class="reportes-button reportes-button--primary">
+                                Consultar reporte
+                            </button>
+                        </div>
+
+                    </form>
+
+                    <p class="ventas-counter">
+                        Período consultado:
+
+                        <strong th:text="${#temporals.format(reporte.fechaInicio, 'dd/MM/yyyy')}">
+                            01/01/2026
+                        </strong>
+
+                        -
+
+                        <strong th:text="${#temporals.format(reporte.fechaFin, 'dd/MM/yyyy')}">
+                            30/11/2026
+                        </strong>
+                    </p>
+
+                </section>
+
+
+                <!-- INDICADORES GENERALES -->
+
+                <section class="reportes-summary" aria-label="Indicadores de ingresos">
+
+                    <article class="reportes-summary-card">
+
+                        <div class="reportes-summary-card__content">
+                            <span class="reportes-summary-card__label">
+                                Cantidad de pagos
+                            </span>
+
+                            <strong class="reportes-summary-card__value"
+                                th:text="${#numbers.formatInteger(reporte.indicadores.cantidadPagos, 0, 'COMMA')}">
+                                0
+                            </strong>
+                        </div>
+
+                        <span class="reportes-summary-card__icon">▤</span>
+
+                    </article>
+
+
+                    <article class="reportes-summary-card">
+
+                        <div class="reportes-summary-card__content">
+                            <span class="reportes-summary-card__label">
+                                Importe total recaudado
+                            </span>
+
+                            <strong class="reportes-summary-card__value"
+                                th:text="${'S/ ' + #numbers.formatDecimal(reporte.indicadores.importeTotal, 1, 2)}">
+                                S/ 0.00
+                            </strong>
+                        </div>
+
+                        <span class="reportes-summary-card__icon">S/</span>
+
+                    </article>
+
+
+                    <article class="reportes-summary-card">
+
+                        <div class="reportes-summary-card__content">
+                            <span class="reportes-summary-card__label">
+                                Pago promedio
+                            </span>
+
+                            <strong class="reportes-summary-card__value"
+                                th:text="${'S/ ' + #numbers.formatDecimal(reporte.indicadores.importePromedio, 1, 2)}">
+                                S/ 0.00
+                            </strong>
+                        </div>
+
+                        <span class="reportes-summary-card__icon">∑</span>
+
+                    </article>
+
+
+                    <article class="reportes-summary-card">
+
+                        <div class="reportes-summary-card__content">
+                            <span class="reportes-summary-card__label">
+                                Pago máximo
+                            </span>
+
+                            <strong class="reportes-summary-card__value"
+                                th:text="${'S/ ' + #numbers.formatDecimal(reporte.indicadores.pagoMaximo, 1, 2)}">
+                                S/ 0.00
+                            </strong>
+                        </div>
+
+                        <span class="reportes-summary-card__icon reportes-summary-card__icon--success">
+                            ↑
+                        </span>
+
+                    </article>
+
+                </section>
+
+
+                <!-- PAGO MÁXIMO Y MÍNIMO -->
+
+                <section class="reportes-highlights" aria-label="Pagos destacados">
+
+                    <article class="reportes-highlight reportes-highlight--maximum">
+
+                        <span class="reportes-highlight__label">
+                            Pago de mayor importe
+                        </span>
+
+                        <strong class="reportes-highlight__value" th:text="${reporte.pagoMayor != null
+                                ? 'S/ ' + #numbers.formatDecimal(reporte.pagoMayor.importe, 1, 2)
+                                : 'Sin registros'}">
+                            S/ 0.00
+                        </strong>
+
+                        <p th:if="${reporte.pagoMayor != null}">
+                            Pago n.º
+
+                            <strong th:text="${reporte.pagoMayor.pagoId}">
+                                1
+                            </strong>
+
+                            -
+
+                            <span th:text="${reporte.pagoMayor.formaPago}">
+                                Forma de pago
+                            </span>
+
+                            -
+
+                            <span th:text="${#temporals.format(reporte.pagoMayor.fechaConfirmacion, 'dd/MM/yyyy HH:mm')}">
+                                01/01/2026
+                            </span>
+                        </p>
+
+                    </article>
+
+
+                    <article class="reportes-highlight reportes-highlight--minimum">
+
+                        <span class="reportes-highlight__label">
+                            Pago de menor importe
+                        </span>
+
+                        <strong class="reportes-highlight__value" th:text="${reporte.pagoMenor != null
+                                ? 'S/ ' + #numbers.formatDecimal(reporte.pagoMenor.importe, 1, 2)
+                                : 'Sin registros'}">
+                            S/ 0.00
+                        </strong>
+
+                        <p th:if="${reporte.pagoMenor != null}">
+                            Pago n.º
+
+                            <strong th:text="${reporte.pagoMenor.pagoId}">
+                                1
+                            </strong>
+
+                            -
+
+                            <span th:text="${reporte.pagoMenor.formaPago}">
+                                Forma de pago
+                            </span>
+
+                            -
+
+                            <span th:text="${#temporals.format(reporte.pagoMenor.fechaConfirmacion, 'dd/MM/yyyy HH:mm')}">
+                                01/01/2026
+                            </span>
+                        </p>
+
+                    </article>
+
+                </section>
+
+
+                <!-- NAVEGACIÓN DE GRÁFICOS -->
+
+                <section class="reportes-chart-navigation" aria-label="Seleccionar gráfico">
+
+                    <div class="reportes-chart-navigation__header">
+
+                        <h2 class="reportes-section-title">
+                            Análisis visual de ingresos
+                        </h2>
+
+                        <p class="reportes-section-description">
+                            Selecciona el gráfico que deseas consultar.
+                        </p>
+
+                    </div>
+
+
+                    <div class="reportes-chart-navigation__buttons" role="group" aria-label="Gráficos disponibles">
+
+                        <button type="button" class="reportes-chart-tab is-active" data-chart-target="mensual"
+                            aria-pressed="true">
+
+                            Evolución mensual
+
+                        </button>
+
+
+                        <button type="button" class="reportes-chart-tab" data-chart-target="formasPago"
+                            aria-pressed="false">
+
+                            Ingresos por forma de pago
+
+                        </button>
+
+                    </div>
+
+                </section>
+
+
+                <!-- GRÁFICO SELECCIONADO -->
+
+                <section class="reportes-charts reportes-charts--single" aria-label="Gráfico seleccionado">
+
+
+                    <!-- EVOLUCIÓN MENSUAL -->
+
+                    <article class="reportes-chart-card" data-chart-panel="mensual">
+
+                        <header class="reportes-chart-card__header">
+
+                            <h2 class="reportes-chart-card__title">
+                                Evolución mensual de ingresos
+                            </h2>
+
+                            <p class="reportes-chart-card__description">
+                                Cantidad de pagos confirmados e importe recaudado
+                                durante el período seleccionado.
+                            </p>
+
+                        </header>
+
+                        <div class="reportes-chart-card__canvas">
+                            <canvas id="graficoIngresosMensuales"></canvas>
+                        </div>
+
+                    </article>
+
+
+                    <!-- INGRESOS POR FORMA DE PAGO -->
+
+                    <article class="reportes-chart-card" data-chart-panel="formasPago" hidden>
+
+                        <header class="reportes-chart-card__header">
+
+                            <h2 class="reportes-chart-card__title">
+                                Ingresos por forma de pago
+                            </h2>
+
+                            <p class="reportes-chart-card__description">
+                                Distribución del importe recaudado según la forma de pago.
+                            </p>
+
+                        </header>
+
+                        <div class="reportes-chart-card__canvas">
+                            <canvas id="graficoIngresosFormasPago"></canvas>
+                        </div>
+
+                    </article>
+
+                </section>
+
+
+                <!-- RANKING POR FORMA DE PAGO -->
+
+                <section class="reportes-ranking-section">
+
+                    <header class="reportes-chart-card__header">
+
+                        <h2 class="reportes-section-title">
+                            Ranking por forma de pago
+                        </h2>
+
+                        <p class="reportes-section-description">
+                            Formas de pago ordenadas de mayor a menor según su importe recaudado.
+                        </p>
+
+                    </header>
+
+
+                    <div class="reportes-table-container">
+
+                        <table class="reportes-table">
+
+                            <thead>
+                                <tr>
+                                    <th>Posición</th>
+                                    <th>Forma de pago</th>
+                                    <th>Cantidad de pagos</th>
+                                    <th>Importe recaudado</th>
+                                </tr>
+                            </thead>
+
+                            <tbody id="tablaFormasPagoBody">
+
+                                <tr th:each="formaPago, iter : ${reporte.ingresosPorFormaPago}">
+
+                                    <td class="reportes-table__rank" th:text="${iter.index + 1}">
+                                        1
+                                    </td>
+
+                                    <td th:text="${formaPago.formaPago}">
+                                        Forma de pago
+                                    </td>
+
+                                    <td class="reportes-table__number" th:text="${formaPago.cantidadPagos}">
+                                        0
+                                    </td>
+
+                                    <td class="reportes-table__number"
+                                        th:text="${'S/ ' + #numbers.formatDecimal(formaPago.importeRecaudado, 1, 2)}">
+                                        S/ 0.00
+                                    </td>
+
+                                </tr>
+
+
+                                <tr th:if="${#lists.isEmpty(reporte.ingresosPorFormaPago)}">
+
+                                    <td colspan="4" class="reportes-table__empty">
+                                        No existen ingresos confirmados en este período.
+                                    </td>
+
+                                </tr>
+
+                            </tbody>
+
+                        </table>
+
+                    </div>
+
+                </section>
+
+
+                <!-- EXPORTACIÓN -->
+
+                <section class="reportes-export" aria-label="Exportación del reporte">
+
+                    <span class="reportes-export__label">
+                        Exportar reporte
+                    </span>
+
+                    <select id="formatoExportacion" aria-label="Formato de exportación">
+
+                        <option value="pdf">PDF</option>
+                        <option value="word">Word</option>
+                        <option value="excel">Excel</option>
+
+                    </select>
+
+                    <button type="button" id="btnExportarReporte" class="reportes-button reportes-button--primary">
+
+                        Exportar
+
+                    </button>
+
+                </section>
+
+
+                <!-- MENSAJES -->
+
+                <div id="mensajeReporte" class="reportes-message" role="status" aria-live="polite" hidden>
+                </div>
+
+            </div>
+
+        </section>
+
+    </main>
+
+</body>
+
+</html>

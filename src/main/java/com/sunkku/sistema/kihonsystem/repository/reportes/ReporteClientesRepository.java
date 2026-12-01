@@ -1,4 +1,3 @@
-
 package com.sunkku.sistema.kihonsystem.repository.reportes;
 
 import com.sunkku.sistema.kihonsystem.model.Cliente;
@@ -31,95 +30,6 @@ public interface ReporteClientesRepository extends JpaRepository<Cliente, Long> 
     List<Object[]> obtenerClientesPorMes(
             @Param("fechaInicio") LocalDateTime fechaInicio,
             @Param("fechaFin") LocalDateTime fechaFin);
-
-
-            
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
 
     // =========================================================
     // 2. DISTRIBUCIÓN DE CLIENTES POR GÉNERO
@@ -264,6 +174,40 @@ public interface ReporteClientesRepository extends JpaRepository<Cliente, Long> 
                      DATE_TRUNC('month', c.fecha_registro) DESC
             """, nativeQuery = true)
     List<Object[]> obtenerRankingMensualClientes(
+            @Param("fechaInicio") LocalDateTime fechaInicio,
+            @Param("fechaFin") LocalDateTime fechaFin);
+
+    // =========================================================
+    // 8. CLIENTES SEGÚN UNIDADES COMPRADAS EN EL PERÍODO
+    // =========================================================
+    // Resultado:
+    // [0] Rango de frecuencia ('1 unidad', '2 a 3 unidades', '4 o más unidades')
+    // [1] Cantidad de clientes
+    //
+    // Considera ventas completadas dentro del rango de fechas.
+
+    @Query(value = """
+            WITH compras_por_cliente AS (
+                SELECT v.cliente_id, SUM(d.cantidad) AS unidades
+                FROM ventas v
+                INNER JOIN detalle_ventas d ON d.venta_id = v.id
+                WHERE v.fecha_venta BETWEEN :fechaInicio AND :fechaFin
+                  AND UPPER(v.estado) = 'COMPLETADA'
+                  AND v.cliente_id IS NOT NULL
+                GROUP BY v.cliente_id
+                HAVING SUM(d.cantidad) > 0
+            )
+            SELECT grupos.frecuencia, COUNT(c.unidades)
+            FROM (VALUES (1, '1 unidad'), (2, '2 a 3 unidades'), (3, '4 o más unidades'))
+                AS grupos(orden, frecuencia)
+            LEFT JOIN compras_por_cliente c
+                ON grupos.orden = CASE WHEN c.unidades = 1 THEN 1
+                                       WHEN c.unidades BETWEEN 2 AND 3 THEN 2
+                                       ELSE 3 END
+            GROUP BY grupos.orden, grupos.frecuencia
+            ORDER BY grupos.orden
+            """, nativeQuery = true)
+    List<Object[]> obtenerClientesPorFrecuenciaCompra(
             @Param("fechaInicio") LocalDateTime fechaInicio,
             @Param("fechaFin") LocalDateTime fechaFin);
 }

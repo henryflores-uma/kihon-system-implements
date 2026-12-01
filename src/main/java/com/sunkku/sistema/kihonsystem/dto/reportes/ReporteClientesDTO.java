@@ -23,9 +23,9 @@ public record ReporteClientesDTO(
         List<ClienteMensual> clientesPorMes,
 
         // =====================================================
-        // DISTRIBUCIÓN POR GÉNERO
+        // FRECUENCIA DE COMPRA
         // =====================================================
-        List<ClientePorGenero> clientesPorGenero,
+        List<ClientePorFrecuenciaCompra> clientesPorFrecuenciaCompra,
 
         // =====================================================
         // DISTRIBUCIÓN POR ESTADO
@@ -66,10 +66,10 @@ public record ReporteClientesDTO(
     }
 
     // =========================================================
-    // DISTRIBUCIÓN POR GÉNERO
+    // FRECUENCIA DE COMPRA
     // =========================================================
-    public record ClientePorGenero(
-            String genero,
+    public record ClientePorFrecuenciaCompra(
+            String frecuencia,
             Long cantidadClientes
     ) {
     }

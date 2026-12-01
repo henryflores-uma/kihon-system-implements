@@ -293,7 +293,8 @@ public class ReporteService {
                 LocalDateTime hasta = fin(fechaFin);
 
                 // Indicadores generales
-                Object[] datosIndicadores = clientesRepository.obtenerIndicadoresClientes(desde, hasta);
+                List<Object[]> filasIndicadores = clientesRepository.obtenerIndicadoresClientes(desde, hasta);
+                Object[] datosIndicadores = filasIndicadores.isEmpty() ? new Object[0] : filasIndicadores.getFirst();
 
                 ReporteClientesDTO.Indicadores indicadores = new ReporteClientesDTO.Indicadores(
                                 numeroLong(datosIndicadores, 0),
@@ -319,17 +320,12 @@ public class ReporteService {
                                                         fila == null ? 0L : numeroLong(fila, 1)));
                 }
 
-                // Distribución por género
-                List<ReporteClientesDTO.ClientePorGenero> generos = clientesRepository.obtenerClientesPorGenero(hasta)
+                List<ReporteClientesDTO.ClientePorFrecuenciaCompra> frecuencias = clientesRepository
+                                .obtenerClientesPorFrecuenciaCompra(desde, hasta)
                                 .stream()
-                                .map(fila -> new ReporteClientesDTO.ClientePorGenero(
+                                .map(fila -> new ReporteClientesDTO.ClientePorFrecuenciaCompra(
                                                 texto(fila, 0),
                                                 numeroLong(fila, 1)))
-                                .sorted(
-                                                Comparator.comparing(
-                                                                (ReporteClientesDTO.ClientePorGenero genero) -> genero
-                                                                                .cantidadClientes())
-                                                                .reversed())
                                 .toList();
 
                 // Distribución por estado
@@ -391,7 +387,7 @@ public class ReporteService {
                                 fechaFin,
                                 indicadores,
                                 clientesPorMes,
-                                generos,
+                                frecuencias,
                                 estados,
                                 mesMayor,
                                 mesMenor,

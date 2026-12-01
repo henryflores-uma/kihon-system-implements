@@ -32,35 +32,30 @@ public interface ReporteClientesRepository extends JpaRepository<Cliente, Long> 
             @Param("fechaInicio") LocalDateTime fechaInicio,
             @Param("fechaFin") LocalDateTime fechaFin);
 
-    // =========================================================
-    // 2. DISTRIBUCIÓN DE CLIENTES POR GÉNERO
-    // =========================================================
-    // Resultado:
-    // [0] Género
-    // [1] Cantidad de clientes
-    //
-    // Los registros sin género se agrupan como NO ESPECIFICADO.
-    // Esta distribución representa los clientes registrados
-    // hasta la fecha final del período seleccionado.
-
+    // Cantidad de clientes según las unidades compradas en ventas completadas durante el período.
     @Query(value = """
-            SELECT
-                COALESCE(
-                    NULLIF(TRIM(UPPER(p.genero)), ''),
-                    'NO ESPECIFICADO'
-                ) AS genero,
-                COUNT(c.id) AS cantidad_clientes
-            FROM clientes c
-            INNER JOIN personas p ON p.id = c.persona_id
-            WHERE c.fecha_registro <= :fechaFin
-            GROUP BY
-                COALESCE(
-                    NULLIF(TRIM(UPPER(p.genero)), ''),
-                    'NO ESPECIFICADO'
-                )
-            ORDER BY cantidad_clientes DESC
+            WITH compras_por_cliente AS (
+                SELECT v.cliente_id, SUM(d.cantidad) AS unidades
+                FROM ventas v
+                INNER JOIN detalle_ventas d ON d.venta_id = v.id
+                WHERE v.fecha_venta BETWEEN :fechaInicio AND :fechaFin
+                  AND UPPER(v.estado) = 'COMPLETADA'
+                  AND v.cliente_id IS NOT NULL
+                GROUP BY v.cliente_id
+                HAVING SUM(d.cantidad) > 0
+            )
+            SELECT grupos.frecuencia, COUNT(c.unidades)
+            FROM (VALUES (1, '1 unidad'), (2, '2 a 3 unidades'), (3, '4 o más unidades'))
+                AS grupos(orden, frecuencia)
+            LEFT JOIN compras_por_cliente c
+                ON grupos.orden = CASE WHEN c.unidades = 1 THEN 1
+                                       WHEN c.unidades BETWEEN 2 AND 3 THEN 2
+                                       ELSE 3 END
+            GROUP BY grupos.orden, grupos.frecuencia
+            ORDER BY grupos.orden
             """, nativeQuery = true)
-    List<Object[]> obtenerClientesPorGenero(
+    List<Object[]> obtenerClientesPorFrecuenciaCompra(
+            @Param("fechaInicio") LocalDateTime fechaInicio,
             @Param("fechaFin") LocalDateTime fechaFin);
 
     // =========================================================
@@ -112,7 +107,7 @@ public interface ReporteClientesRepository extends JpaRepository<Cliente, Long> 
             FROM clientes c
             WHERE c.fecha_registro <= :fechaFin
             """, nativeQuery = true)
-    Object[] obtenerIndicadoresClientes(
+    List<Object[]> obtenerIndicadoresClientes(
             @Param("fechaInicio") LocalDateTime fechaInicio,
             @Param("fechaFin") LocalDateTime fechaFin);
 

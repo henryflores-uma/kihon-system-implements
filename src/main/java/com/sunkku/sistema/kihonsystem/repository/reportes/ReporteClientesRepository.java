@@ -32,6 +32,55 @@ public interface ReporteClientesRepository extends JpaRepository<Cliente, Long> 
             @Param("fechaInicio") LocalDateTime fechaInicio,
             @Param("fechaFin") LocalDateTime fechaFin);
 
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+            
     // =========================================================
     // 2. DISTRIBUCIÓN DE CLIENTES POR GÉNERO
     // =========================================================

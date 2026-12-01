@@ -30,6 +30,9 @@ import org.springframework.web.server.ResponseStatusException;
 @RequestMapping("/admin/reportes")
 public class ReporteController {
 
+        private static final LocalDate INICIO_CLIENTES_PREDETERMINADO = LocalDate.of(2026, 10, 1);
+    private static final LocalDate FIN_CLIENTES_PREDETERMINADO = LocalDate.of(2026, 12, 10);
+
     private final ReporteService reporteService;
     private final ReporteExportacionService reporteExportacionService;
 
@@ -153,8 +156,10 @@ public class ReporteController {
 
             Model model) {
 
-        LocalDate inicio = obtenerFechaInicio(fechaInicio);
-        LocalDate fin = obtenerFechaFin(fechaFin);
+        
+
+        LocalDate inicio = fechaInicio != null ? fechaInicio : INICIO_CLIENTES_PREDETERMINADO;
+        LocalDate fin = fechaFin != null ? fechaFin : FIN_CLIENTES_PREDETERMINADO;
 
         validarPeriodo(inicio, fin);
 

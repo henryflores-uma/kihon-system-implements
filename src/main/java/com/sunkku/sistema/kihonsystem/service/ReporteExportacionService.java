@@ -13,6 +13,7 @@ import org.openpdf.text.pdf.PdfPTable;
 import org.openpdf.text.pdf.PdfWriter;
 
 import com.sunkku.sistema.kihonsystem.dto.reportes.ReporteVentasDTO;
+import com.sunkku.sistema.kihonsystem.dto.reportes.ReporteIngresosDTO;
 
 import java.io.ByteArrayInputStream;
 import java.io.ByteArrayOutputStream;
@@ -823,6 +824,724 @@ public class ReporteExportacionService {
                     "No se pudo generar el reporte Excel de ventas.",
                     e);
         }
+    }
+
+    // =========================================================
+    // 3.1 EXPORTACIÓN PDF - INGRESOS
+    // =========================================================
+
+    public byte[] exportarIngresosPdf(
+            ReporteIngresosDTO reporte,
+            Map<String, String> graficos) {
+
+        validarReporteIngresos(reporte);
+
+        try (ByteArrayOutputStream salida = new ByteArrayOutputStream()) {
+
+            Document documento = new Document(
+                    PageSize.A4,
+                    36,
+                    36,
+                    40,
+                    40);
+
+            PdfWriter.getInstance(documento, salida);
+
+            documento.open();
+
+            Font titulo = new Font(Font.HELVETICA, 18, Font.BOLD);
+            Font subtitulo = new Font(Font.HELVETICA, 11, Font.NORMAL);
+            Font encabezado = new Font(Font.HELVETICA, 9, Font.BOLD);
+            Font normal = new Font(Font.HELVETICA, 9, Font.NORMAL);
+            Font seccion = new Font(Font.HELVETICA, 13, Font.BOLD);
+
+            documento.add(new Paragraph(
+                    "REPORTE DE INGRESOS",
+                    titulo));
+
+            documento.add(new Paragraph(
+                    "Academia de Karate Sunkku Sinchi",
+                    subtitulo));
+
+            documento.add(new Paragraph(
+                    "Período: " + formatoFecha(reporte.fechaInicio())
+                            + " al " + formatoFecha(reporte.fechaFin()),
+                    normal));
+
+            documento.add(new Paragraph(
+                    "Generado: " + fechaHoraGeneracion(),
+                    normal));
+
+            documento.add(new Paragraph(" "));
+
+            agregarTituloPDF(documento, "Indicadores generales", seccion);
+
+            PdfPTable tablaIndicadores = new PdfPTable(2);
+            tablaIndicadores.setWidthPercentage(100);
+            tablaIndicadores.setWidths(new float[] { 2, 3 });
+
+            ReporteIngresosDTO.Indicadores indicadores = reporte.indicadores();
+
+            agregarFilaPDF(
+                    tablaIndicadores,
+                    "Cantidad de pagos confirmados",
+                    numero(indicadores.cantidadPagos()),
+                    encabezado,
+                    normal);
+
+            agregarFilaPDF(
+                    tablaIndicadores,
+                    "Importe total recaudado",
+                    moneda(indicadores.importeTotal()),
+                    encabezado,
+                    normal);
+
+            agregarFilaPDF(
+                    tablaIndicadores,
+                    "Importe promedio por pago",
+                    moneda(indicadores.importePromedio()),
+                    encabezado,
+                    normal);
+
+            agregarFilaPDF(
+                    tablaIndicadores,
+                    "Pago máximo",
+                    moneda(indicadores.pagoMaximo()),
+                    encabezado,
+                    normal);
+
+            agregarFilaPDF(
+                    tablaIndicadores,
+                    "Pago mínimo",
+                    moneda(indicadores.pagoMinimo()),
+                    encabezado,
+                    normal);
+
+            documento.add(tablaIndicadores);
+
+            // Pagos destacados
+
+            agregarTituloPDF(documento, "Pagos destacados", seccion);
+
+            PdfPTable tablaDestacadas = new PdfPTable(4);
+            tablaDestacadas.setWidthPercentage(100);
+            tablaDestacadas.setWidths(new float[] { 2, 1.5f, 2.5f, 2 });
+
+            agregarEncabezadosPDF(
+                    tablaDestacadas,
+                    encabezado,
+                    "Tipo",
+                    "Pago",
+                    "Forma de pago",
+                    "Importe");
+
+            if (reporte.pagoMayor() != null) {
+                agregarCeldasPDF(
+                        tablaDestacadas,
+                        normal,
+                        "Mayor importe",
+                        "#" + reporte.pagoMayor().pagoId(),
+                        texto(reporte.pagoMayor().formaPago()),
+                        moneda(reporte.pagoMayor().importe()));
+            }
+
+            if (reporte.pagoMenor() != null) {
+                agregarCeldasPDF(
+                        tablaDestacadas,
+                        normal,
+                        "Menor importe",
+                        "#" + reporte.pagoMenor().pagoId(),
+                        texto(reporte.pagoMenor().formaPago()),
+                        moneda(reporte.pagoMenor().importe()));
+            }
+
+            documento.add(tablaDestacadas);
+
+            // Evolución mensual
+
+            agregarTituloPDF(
+                    documento,
+                    "Evolución mensual de ingresos",
+                    seccion);
+
+            agregarImagenPDF(
+                    documento,
+                    graficos,
+                    "ingresosMensuales");
+
+            PdfPTable tablaMensual = new PdfPTable(3);
+            tablaMensual.setWidthPercentage(100);
+
+            agregarEncabezadosPDF(
+                    tablaMensual,
+                    encabezado,
+                    "Período",
+                    "Cantidad de pagos",
+                    "Importe recaudado");
+
+            for (ReporteIngresosDTO.IngresoMensual item : reporte.ingresosPorMes()) {
+                agregarCeldasPDF(
+                        tablaMensual,
+                        normal,
+                        item.periodo(),
+                        numero(item.cantidadPagos()),
+                        moneda(item.importeTotal()));
+            }
+
+            documento.add(tablaMensual);
+
+            // Ingresos por forma de pago
+
+            agregarTituloPDF(
+                    documento,
+                    "Ingresos por forma de pago",
+                    seccion);
+
+            agregarImagenPDF(
+                    documento,
+                    graficos,
+                    "ingresosPorFormaPago");
+
+            PdfPTable tablaFormasPago = new PdfPTable(3);
+            tablaFormasPago.setWidthPercentage(100);
+
+            agregarEncabezadosPDF(
+                    tablaFormasPago,
+                    encabezado,
+                    "Forma de pago",
+                    "Cantidad de pagos",
+                    "Importe recaudado");
+
+            for (ReporteIngresosDTO.IngresoPorFormaPago item : ordenarFormasPago(reporte.ingresosPorFormaPago())) {
+
+                agregarCeldasPDF(
+                        tablaFormasPago,
+                        normal,
+                        texto(item.formaPago()),
+                        numero(item.cantidadPagos()),
+                        moneda(item.importeRecaudado()));
+            }
+
+            documento.add(tablaFormasPago);
+
+            documento.close();
+
+            return salida.toByteArray();
+
+        } catch (Exception e) {
+            throw new IllegalStateException(
+                    "No se pudo generar el reporte PDF de ingresos.",
+                    e);
+        }
+    }
+
+    // =========================================================
+    // 3.2 EXPORTACIÓN WORD - INGRESOS
+    // =========================================================
+
+    public byte[] exportarIngresosWord(
+            ReporteIngresosDTO reporte,
+            Map<String, String> graficos) {
+
+        validarReporteIngresos(reporte);
+
+        try (
+                XWPFDocument documento = new XWPFDocument();
+                ByteArrayOutputStream salida = new ByteArrayOutputStream()) {
+
+            agregarTituloWord(documento, "REPORTE DE INGRESOS", 20);
+
+            agregarTextoWord(
+                    documento,
+                    "Academia de Karate Sunkku Sinchi",
+                    true);
+
+            agregarTextoWord(
+                    documento,
+                    "Período: " + formatoFecha(reporte.fechaInicio())
+                            + " al " + formatoFecha(reporte.fechaFin()),
+                    false);
+
+            agregarTextoWord(
+                    documento,
+                    "Generado: " + fechaHoraGeneracion(),
+                    false);
+
+            agregarTituloWord(documento, "Indicadores generales", 14);
+
+            XWPFTable indicadores = documento.createTable(1, 2);
+
+            establecerFilaWord(
+                    indicadores.getRow(0),
+                    "Indicador",
+                    "Resultado");
+
+            ReporteIngresosDTO.Indicadores datos = reporte.indicadores();
+
+            agregarFilaWord(
+                    indicadores,
+                    "Cantidad de pagos confirmados",
+                    numero(datos.cantidadPagos()));
+
+            agregarFilaWord(
+                    indicadores,
+                    "Importe total recaudado",
+                    moneda(datos.importeTotal()));
+
+            agregarFilaWord(
+                    indicadores,
+                    "Importe promedio por pago",
+                    moneda(datos.importePromedio()));
+
+            agregarFilaWord(
+                    indicadores,
+                    "Pago máximo",
+                    moneda(datos.pagoMaximo()));
+
+            agregarFilaWord(
+                    indicadores,
+                    "Pago mínimo",
+                    moneda(datos.pagoMinimo()));
+
+            agregarTituloWord(documento, "Pagos destacados", 14);
+
+            XWPFTable destacadas = documento.createTable(1, 4);
+
+            establecerFilaWord(
+                    destacadas.getRow(0),
+                    "Tipo",
+                    "Pago",
+                    "Forma de pago",
+                    "Importe");
+
+            if (reporte.pagoMayor() != null) {
+                agregarFilaWord(
+                        destacadas,
+                        "Mayor importe",
+                        "#" + reporte.pagoMayor().pagoId(),
+                        texto(reporte.pagoMayor().formaPago()),
+                        moneda(reporte.pagoMayor().importe()));
+            }
+
+            if (reporte.pagoMenor() != null) {
+                agregarFilaWord(
+                        destacadas,
+                        "Menor importe",
+                        "#" + reporte.pagoMenor().pagoId(),
+                        texto(reporte.pagoMenor().formaPago()),
+                        moneda(reporte.pagoMenor().importe()));
+            }
+
+            // Evolución mensual
+
+            agregarTituloWord(
+                    documento,
+                    "Evolución mensual de ingresos",
+                    14);
+
+            agregarImagenWord(
+                    documento,
+                    graficos,
+                    "ingresosMensuales");
+
+            XWPFTable mensual = documento.createTable(1, 3);
+
+            establecerFilaWord(
+                    mensual.getRow(0),
+                    "Período",
+                    "Cantidad de pagos",
+                    "Importe recaudado");
+
+            for (ReporteIngresosDTO.IngresoMensual item : reporte.ingresosPorMes()) {
+
+                agregarFilaWord(
+                        mensual,
+                        item.periodo(),
+                        numero(item.cantidadPagos()),
+                        moneda(item.importeTotal()));
+            }
+
+            // Ingresos por forma de pago
+
+            agregarTituloWord(
+                    documento,
+                    "Ingresos por forma de pago",
+                    14);
+
+            agregarImagenWord(
+                    documento,
+                    graficos,
+                    "ingresosPorFormaPago");
+
+            XWPFTable formasPago = documento.createTable(1, 3);
+
+            establecerFilaWord(
+                    formasPago.getRow(0),
+                    "Forma de pago",
+                    "Cantidad de pagos",
+                    "Importe recaudado");
+
+            for (ReporteIngresosDTO.IngresoPorFormaPago item : ordenarFormasPago(reporte.ingresosPorFormaPago())) {
+
+                agregarFilaWord(
+                        formasPago,
+                        texto(item.formaPago()),
+                        numero(item.cantidadPagos()),
+                        moneda(item.importeRecaudado()));
+            }
+
+            documento.write(salida);
+
+            return salida.toByteArray();
+
+        } catch (Exception e) {
+            throw new IllegalStateException(
+                    "No se pudo generar el reporte Word de ingresos.",
+                    e);
+        }
+    }
+
+    // =========================================================
+    // 3.3 EXPORTACIÓN EXCEL - INGRESOS
+    // =========================================================
+
+    public byte[] exportarIngresosExcel(ReporteIngresosDTO reporte) {
+
+        validarReporteIngresos(reporte);
+
+        try (
+                XSSFWorkbook libro = new XSSFWorkbook();
+                ByteArrayOutputStream salida = new ByteArrayOutputStream()) {
+
+            CellStyle estiloTitulo = crearEstiloTitulo(libro);
+            CellStyle estiloEncabezado = crearEstiloEncabezado(libro);
+            CellStyle estiloMoneda = crearEstiloMoneda(libro);
+
+            // -------------------------------------------------
+            // HOJA 1: RESUMEN
+            // -------------------------------------------------
+
+            XSSFSheet resumen = libro.createSheet("Resumen");
+
+            crearTituloExcel(
+                    resumen,
+                    "REPORTE DE INGRESOS",
+                    estiloTitulo);
+
+            crearFilaExcel(
+                    resumen,
+                    2,
+                    "Período",
+                    formatoFecha(reporte.fechaInicio())
+                            + " al "
+                            + formatoFecha(reporte.fechaFin()));
+
+            crearFilaExcel(
+                    resumen,
+                    3,
+                    "Generado",
+                    fechaHoraGeneracion());
+
+            crearFilaExcel(
+                    resumen,
+                    5,
+                    "Indicador",
+                    "Resultado",
+                    estiloEncabezado);
+
+            ReporteIngresosDTO.Indicadores indicadores = reporte.indicadores();
+
+            crearFilaExcel(
+                    resumen,
+                    6,
+                    "Cantidad de pagos confirmados",
+                    indicadores.cantidadPagos());
+
+            crearFilaExcel(
+                    resumen,
+                    7,
+                    "Importe total recaudado",
+                    decimal(indicadores.importeTotal()),
+                    estiloMoneda);
+
+            crearFilaExcel(
+                    resumen,
+                    8,
+                    "Importe promedio por pago",
+                    decimal(indicadores.importePromedio()),
+                    estiloMoneda);
+
+            crearFilaExcel(
+                    resumen,
+                    9,
+                    "Pago máximo",
+                    decimal(indicadores.pagoMaximo()),
+                    estiloMoneda);
+
+            crearFilaExcel(
+                    resumen,
+                    10,
+                    "Pago mínimo",
+                    decimal(indicadores.pagoMinimo()),
+                    estiloMoneda);
+
+            Row filaEncabezadoDestacados = resumen.createRow(12);
+
+            String[] encabezadosDestacados = {
+                    "Pago destacado",
+                    "Identificador",
+                    "Forma de pago",
+                    "Importe"
+            };
+
+            for (int i = 0; i < encabezadosDestacados.length; i++) {
+
+                Cell celda = filaEncabezadoDestacados.createCell(i);
+
+                celda.setCellValue(encabezadosDestacados[i]);
+                celda.setCellStyle(estiloEncabezado);
+            }
+
+            int filaDestacados = 13;
+
+            if (reporte.pagoMayor() != null) {
+                crearFilaExcelCuatro(
+                        resumen,
+                        filaDestacados++,
+                        "Mayor importe",
+                        reporte.pagoMayor().pagoId(),
+                        texto(reporte.pagoMayor().formaPago()),
+                        decimal(reporte.pagoMayor().importe()),
+                        estiloMoneda);
+            }
+
+            if (reporte.pagoMenor() != null) {
+                crearFilaExcelCuatro(
+                        resumen,
+                        filaDestacados++,
+                        "Menor importe",
+                        reporte.pagoMenor().pagoId(),
+                        texto(reporte.pagoMenor().formaPago()),
+                        decimal(reporte.pagoMenor().importe()),
+                        estiloMoneda);
+            }
+
+            ajustarColumnas(resumen, 4);
+
+            // -------------------------------------------------
+            // HOJA 2: INGRESOS MENSUALES
+            // -------------------------------------------------
+
+            XSSFSheet mensual = libro.createSheet("Ingresos mensuales");
+
+            crearTituloExcel(
+                    mensual,
+                    "EVOLUCIÓN MENSUAL DE INGRESOS",
+                    estiloTitulo);
+
+            crearFilaExcel(
+                    mensual,
+                    1,
+                    "Período",
+                    "Cantidad de pagos",
+                    "Importe recaudado",
+                    estiloEncabezado);
+
+            int filaMensual = 2;
+
+            for (ReporteIngresosDTO.IngresoMensual item : reporte.ingresosPorMes()) {
+
+                Row fila = mensual.createRow(filaMensual++);
+
+                fila.createCell(0).setCellValue(item.periodo());
+
+                fila.createCell(1).setCellValue(
+                        valorDouble(item.cantidadPagos()));
+
+                Cell importe = fila.createCell(2);
+
+                importe.setCellValue(
+                        decimal(item.importeTotal()));
+
+                importe.setCellStyle(estiloMoneda);
+            }
+
+            crearGraficoExcel(
+                    mensual,
+                    "Cantidad de pagos por mes",
+                    "Período",
+                    "Cantidad",
+                    0,
+                    1,
+                    filaMensual - 1,
+                    4,
+                    1,
+                    12,
+                    17);
+
+            crearGraficoExcel(
+                    mensual,
+                    "Importe recaudado por mes",
+                    "Período",
+                    "Importe (S/)",
+                    0,
+                    2,
+                    filaMensual - 1,
+                    4,
+                    19,
+                    12,
+                    35);
+
+            ajustarColumnas(mensual, 3);
+
+            // -------------------------------------------------
+            // HOJA 3: FORMAS DE PAGO
+            // -------------------------------------------------
+
+            XSSFSheet formasPago = libro.createSheet("Formas de pago");
+
+            crearTituloExcel(
+                    formasPago,
+                    "INGRESOS POR FORMA DE PAGO",
+                    estiloTitulo);
+
+            crearFilaExcel(
+                    formasPago,
+                    1,
+                    "Forma de pago",
+                    "Cantidad de pagos",
+                    "Importe recaudado",
+                    estiloEncabezado);
+
+            int filaFormasPago = 2;
+
+            for (ReporteIngresosDTO.IngresoPorFormaPago item : ordenarFormasPago(reporte.ingresosPorFormaPago())) {
+
+                Row fila = formasPago.createRow(filaFormasPago++);
+
+                fila.createCell(0).setCellValue(
+                        texto(item.formaPago()));
+
+                fila.createCell(1).setCellValue(
+                        valorDouble(item.cantidadPagos()));
+
+                Cell importe = fila.createCell(2);
+
+                importe.setCellValue(
+                        decimal(item.importeRecaudado()));
+
+                importe.setCellStyle(estiloMoneda);
+            }
+
+            if (filaFormasPago == 2) {
+                formasPago.createRow(filaFormasPago++).createCell(0)
+                        .setCellValue("Sin datos");
+            }
+
+            crearGraficoExcel(
+                    formasPago,
+                    "Ingresos por forma de pago",
+                    "Forma de pago",
+                    "Importe (S/)",
+                    0,
+                    2,
+                    filaFormasPago - 1,
+                    4,
+                    1,
+                    12,
+                    17);
+
+            ajustarColumnas(formasPago, 3);
+
+            // Congelar encabezados
+
+            mensual.createFreezePane(0, 2);
+            formasPago.createFreezePane(0, 2);
+
+            libro.write(salida);
+
+            return salida.toByteArray();
+
+        } catch (Exception e) {
+            throw new IllegalStateException(
+                    "No se pudo generar el reporte Excel de ingresos.",
+                    e);
+        }
+    }
+
+    // =========================================================
+    // 3.4 VALIDACIÓN Y ORDENAMIENTO - INGRESOS
+    // =========================================================
+
+    private void validarReporteIngresos(ReporteIngresosDTO reporte) {
+
+        if (reporte == null) {
+            throw new IllegalArgumentException(
+                    "El reporte de ingresos no puede ser nulo.");
+        }
+
+        if (reporte.fechaInicio() == null
+                || reporte.fechaFin() == null) {
+
+            throw new IllegalArgumentException(
+                    "El período del reporte es obligatorio.");
+        }
+
+        if (reporte.fechaInicio().isAfter(reporte.fechaFin())) {
+            throw new IllegalArgumentException(
+                    "El período del reporte no es válido.");
+        }
+
+        if (reporte.indicadores() == null) {
+            throw new IllegalArgumentException(
+                    "Los indicadores del reporte son obligatorios.");
+        }
+    }
+
+    private List<ReporteIngresosDTO.IngresoPorFormaPago> ordenarFormasPago(
+            List<ReporteIngresosDTO.IngresoPorFormaPago> lista) {
+
+        if (lista == null) {
+            return List.of();
+        }
+
+        return lista.stream()
+                .sorted((a, b) -> {
+                    int comparacion = b.importeRecaudado().compareTo(
+                            a.importeRecaudado());
+
+                    if (comparacion != 0) {
+                        return comparacion;
+                    }
+
+                    return texto(a.formaPago()).compareToIgnoreCase(
+                            texto(b.formaPago()));
+                })
+                .toList();
+    }
+
+    private void crearFilaExcelCuatro(
+            XSSFSheet hoja,
+            int numeroFila,
+            String columna1,
+            Long columna2,
+            String columna3,
+            double columna4,
+            CellStyle estiloMoneda) {
+
+        Row fila = hoja.createRow(numeroFila);
+
+        fila.createCell(0).setCellValue(columna1);
+
+        fila.createCell(1).setCellValue(
+                valorDouble(columna2));
+
+        fila.createCell(2).setCellValue(columna3);
+
+        Cell importe = fila.createCell(3);
+
+        importe.setCellValue(columna4);
+        importe.setCellStyle(estiloMoneda);
     }
 
     // =========================================================

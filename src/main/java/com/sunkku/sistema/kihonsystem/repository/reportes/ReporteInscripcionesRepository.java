@@ -126,7 +126,7 @@ public interface ReporteInscripcionesRepository extends JpaRepository<Inscripcio
             FROM inscripciones i
             WHERE i.fecha_inscripcion BETWEEN :fechaInicio AND :fechaFin
             """, nativeQuery = true)
-    Object[] obtenerIndicadoresInscripciones(
+    List<Object[]> obtenerIndicadoresInscripciones(
             @Param("fechaInicio") LocalDateTime fechaInicio,
             @Param("fechaFin") LocalDateTime fechaFin);
 

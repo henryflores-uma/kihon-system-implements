@@ -96,7 +96,7 @@ public interface ReporteInventarioRepository extends JpaRepository<Producto, Lon
 
             FROM productos p
             """, nativeQuery = true)
-    Object[] obtenerIndicadoresInventario();
+    List<Object[]> obtenerIndicadoresInventario();
 
     // =========================================================
     // 4. MOVIMIENTOS DE INVENTARIO POR MES

@@ -23,8 +23,8 @@
   <!-- JavaScript del catálogo -->
   <script th:src="@{/js/catalogo.js(v=2)}" defer></script>
   <script src="https://cdn.jsdelivr.net/npm/html2pdf.js@0.14.0/dist/html2pdf.bundle.min.js"
-    integrity="sha384-EaWTV/aVUkLz3tfwg3+5ycX7Q/d9ET9ruOKUgUuFIRUCfzHO1eo2J62a844iWPmY"
-    crossorigin="anonymous" defer></script>
+    integrity="sha384-EaWTV/aVUkLz3tfwg3+5ycX7Q/d9ET9ruOKUgUuFIRUCfzHO1eo2J62a844iWPmY" crossorigin="anonymous"
+    defer></script>
   <script th:src="@{/js/boleta-pedido.js(v=2)}" defer></script>
   <script th:src="@{/js/codigo-venta.js(v=1)}" defer></script>
   <script th:src="@{/js/carrito-productos.js(v=7)}" defer></script>
@@ -590,7 +590,9 @@
           </dl>
         </aside>
 
-        <aside id="resumenCarritoProductos" class="compra-resumen compra-resumen-texto" aria-label="Resumen del carrito" aria-live="polite">
+        <aside id="resumenCarritoProductos" class="compra-resumen compra-resumen-texto" aria-label="Resumen del carrito"
+          aria-live="polite">
+
           <h3>Resumen del pedido</h3>
 
           <dl class="compra-totales">
@@ -615,13 +617,20 @@
             </div>
           </dl>
 
+          <!-- Promociones aplicadas a los artículos -->
+          <div id="promocionesCarritoProductos" class="compra-promociones" aria-label="Promociones de los artículos">
+          </div>
+
           <p id="estadoCotizacionCarrito" hidden></p>
+
         </aside>
       </div>
 
       <!-- PASO 3: CONFIRMACIÓN -->
       <section class="boleta-compra" id="boletaCompraProductos" hidden aria-label="Confirmación del pedido">
-        <article th:replace="~{fragments/boleta-pedido :: papel('Abono registrado (pendiente de verificación)', 'Importe aún no registrado')}"></article>
+        <article
+          th:replace="~{fragments/boleta-pedido :: papel('Abono registrado (pendiente de verificación)', 'Importe aún no registrado')}">
+        </article>
 
         <!-- ACCIONES DEL COMPROBANTE -->
         <div class="compra-acciones no-imprimir">

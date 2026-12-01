@@ -236,6 +236,10 @@ public class CheckoutService {
                                                         preparado.nombre(),
                                                         detalle.getCantidad(),
                                                         detalle.getPrecioUnitario(),
+                                                        detalle.getPromocionId(),
+                                                        detalle.getPromocionNombre(),
+                                                        detalle.getPromocionTipo(),
+                                                        detalle.getPromocionValor(),
                                                         detalle.getDescuento(),
                                                         detalle.getSubtotal(),
                                                         inscripcionesIds));
@@ -285,8 +289,7 @@ public class CheckoutService {
                 BigDecimal subtotal = CERO;
                 BigDecimal descuento = CERO;
 
-                List<CotizacionResponseDTO.ItemCotizacionDTO> resultado =
-                                new ArrayList<>();
+                List<CotizacionResponseDTO.ItemCotizacionDTO> resultado = new ArrayList<>();
 
                 for (CheckoutItemDTO item : items) {
 
@@ -321,8 +324,8 @@ public class CheckoutService {
                                                                         + producto.getNombre());
                                 }
 
-                                PromocionService.ResultadoPromocion promocion =
-                                                promocionService.evaluarProducto(producto, precio);
+                                PromocionService.ResultadoPromocion promocion = promocionService
+                                                .evaluarProducto(producto, precio);
 
                                 preparado = construirDetalle(
                                                 PRODUCTO,
@@ -355,8 +358,8 @@ public class CheckoutService {
                                                                         + servicio.getNombre());
                                 }
 
-                                PromocionService.ResultadoPromocion promocion =
-                                                promocionService.evaluarServicio(servicio, precio);
+                                PromocionService.ResultadoPromocion promocion = promocionService
+                                                .evaluarServicio(servicio, precio);
 
                                 preparado = construirDetalle(
                                                 SERVICIO,
@@ -386,6 +389,10 @@ public class CheckoutService {
                                         preparado.nombre(),
                                         detalle.getCantidad(),
                                         detalle.getPrecioUnitario(),
+                                        detalle.getPromocionId(),
+                                        detalle.getPromocionNombre(),
+                                        detalle.getPromocionTipo(),
+                                        detalle.getPromocionValor(),
                                         detalle.getDescuento(),
                                         detalle.getSubtotal()));
                 }

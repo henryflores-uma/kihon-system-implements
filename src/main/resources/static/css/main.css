@@ -240,6 +240,15 @@ img {
    ESTRUCTURA GENERAL DEL SISTEMA
    ========================================== */
 /* ==========================================
+   CONFIGURACIÓN GLOBAL DE DIMENSIONES
+   ========================================== */
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+/* ==========================================
    CONTENEDOR GENERAL
    ========================================== */
 .container {
@@ -266,13 +275,18 @@ img {
 .app-layout {
   display: flex;
   align-items: stretch;
+  width: 100%;
   min-height: 100vh;
 }
 
 .main-content {
-  flex: 1;
+  display: block;
+  flex: 1 1 0;
+  width: 0;
   min-width: 0;
+  max-width: 100%;
   min-height: 100vh;
+  box-sizing: border-box;
   padding: 2rem;
 }
 
@@ -456,10 +470,14 @@ img {
 @media (max-width: 700px) {
   .app-layout {
     display: block;
+    width: 100%;
     min-height: 100vh;
   }
   .main-content {
+    display: block;
     width: 100%;
+    max-width: 100%;
+    min-width: 0;
     min-height: 100vh;
     padding: 1rem;
   }
@@ -6241,28 +6259,84 @@ img {
    TABLA DE DETALLES
    ========================================== */
 .boleta-tabla {
+  width: 100%;
   overflow-x: auto;
 }
 .boleta-tabla table {
   width: 100%;
   border-collapse: collapse;
+  table-layout: fixed;
 }
 .boleta-tabla th,
 .boleta-tabla td {
   padding: 0.65rem 0.45rem;
   border-bottom: 1px solid #ddd9d0;
   text-align: right;
-}
-.boleta-tabla :is(th, td):first-child {
-  text-align: left;
+  vertical-align: top;
   overflow-wrap: anywhere;
 }
-.boleta-tabla :is(th, td):not(:first-child) {
-  white-space: nowrap;
-}
-.boleta-tabla th {
+.boleta-tabla thead th {
   background: #ece9e2;
+  font-size: 0.78rem;
+  line-height: 1.35;
+  text-align: center;
+}
+.boleta-tabla tbody td {
   font-size: 0.82rem;
+  line-height: 1.4;
+}
+.boleta-tabla {
+  /* Concepto */
+}
+.boleta-tabla :is(th, td):nth-child(1) {
+  width: 19%;
+  text-align: left;
+}
+.boleta-tabla {
+  /* Cantidad y precio */
+}
+.boleta-tabla :is(th, td):nth-child(2) {
+  width: 19%;
+  text-align: center;
+}
+.boleta-tabla {
+  /* Promoción aplicada */
+}
+.boleta-tabla :is(th, td):nth-child(3) {
+  width: 25%;
+  text-align: left;
+  white-space: normal;
+}
+.boleta-tabla {
+  /* Descuento */
+}
+.boleta-tabla :is(th, td):nth-child(4) {
+  width: 17%;
+  text-align: right;
+}
+.boleta-tabla {
+  /* Importe neto */
+}
+.boleta-tabla :is(th, td):nth-child(5) {
+  width: 20%;
+  text-align: right;
+}
+.boleta-tabla tfoot th,
+.boleta-tabla tfoot td {
+  padding: 0.7rem 0.45rem;
+  font-size: 0.85rem;
+}
+.boleta-tabla tfoot th {
+  background: transparent;
+}
+.boleta-tabla tfoot tr:last-child {
+  font-weight: 800;
+}
+.boleta-tabla tfoot tr:last-child th,
+.boleta-tabla tfoot tr:last-child td {
+  border-top: 2px solid #181818;
+  border-bottom: 0;
+  font-size: 0.95rem;
 }
 
 /* ==========================================
@@ -6374,12 +6448,26 @@ img {
   }
   /* Tabla sin desplazamiento horizontal */
   #compraProductos .boleta-tabla {
+    width: 100% !important;
     overflow: visible !important;
   }
   #compraProductos .boleta-tabla table {
     width: 100% !important;
+    table-layout: fixed !important;
     border-collapse: collapse !important;
     page-break-inside: auto;
+  }
+  #compraProductos .boleta-tabla th,
+  #compraProductos .boleta-tabla td {
+    padding: 6px 4px !important;
+    font-size: 9px !important;
+    overflow-wrap: anywhere !important;
+    white-space: normal !important;
+  }
+  #compraProductos .boleta-tabla thead th {
+    background: #ece9e2 !important;
+    print-color-adjust: exact;
+    -webkit-print-color-adjust: exact;
   }
   #compraProductos .boleta-tabla tr {
     break-inside: avoid;
@@ -7793,16 +7881,23 @@ input:focus-visible {
    Academia de Karate Sunkku Sinchi
    ===================================================== */
 /* =====================================================
-   PALETA DEL MÓDULO
+   1. PALETA DEL MÓDULO
    ===================================================== */
 /* =====================================================
-   CONTENEDOR Y ENCABEZADO
+   2. CONTENEDOR PRINCIPAL
    ===================================================== */
 .descuentos-page {
   width: 100%;
+  min-width: 0;
   min-height: 100%;
   color: #1A1A1A;
   font-family: "Segoe UI", Arial, sans-serif;
+  /* Evita que elementos internos ensanchen la página */
+  overflow-wrap: break-word;
+}
+.descuentos-page[hidden],
+.descuentos-page [hidden] {
+  display: none !important;
 }
 .descuentos-page .descuentos-breadcrumb {
   margin-bottom: 22px;
@@ -7821,8 +7916,10 @@ input:focus-visible {
   color: #1A1A1A;
   font-size: clamp(1.6rem, 3vw, 2rem);
   font-weight: 700;
+  line-height: 1.25;
 }
 .descuentos-page .descuentos-description {
+  max-width: 700px;
   margin: 8px 0 0;
   color: #666666;
   font-size: 0.95rem;
@@ -7830,7 +7927,7 @@ input:focus-visible {
 }
 
 /* =====================================================
-   BOTONES
+   3. BOTONES
    ===================================================== */
 .descuentos-button {
   display: inline-flex;
@@ -7844,15 +7941,21 @@ input:focus-visible {
   font-family: inherit;
   font-size: 0.9rem;
   font-weight: 600;
+  line-height: 1.2;
+  white-space: nowrap;
   cursor: pointer;
   transition: background 0.2s ease, border-color 0.2s ease, color 0.2s ease, transform 0.2s ease, box-shadow 0.2s ease, opacity 0.2s ease;
 }
 .descuentos-button:hover:not(:disabled) {
   transform: translateY(-1px);
 }
+.descuentos-button:active:not(:disabled) {
+  transform: translateY(0);
+}
 .descuentos-button:disabled {
   opacity: 0.55;
   cursor: not-allowed;
+  transform: none;
 }
 .descuentos-button:focus-visible {
   outline: 2px solid #FFD700;
@@ -7879,7 +7982,7 @@ input:focus-visible {
 }
 
 /* =====================================================
-   RESUMEN DE PROMOCIONES
+   4. RESUMEN DE PROMOCIONES
    ===================================================== */
 .descuentos-summary {
   display: grid;
@@ -7899,6 +8002,11 @@ input:focus-visible {
   border: 1px solid #E5E5E5;
   border-radius: 10px;
   box-shadow: 0 2px 8px rgba(0, 0, 0, 0.035);
+  transition: box-shadow 0.2s ease, transform 0.2s ease;
+}
+.descuentos-summary-card:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 5px 15px rgba(0, 0, 0, 0.06);
 }
 .descuentos-summary-card__content {
   display: flex;
@@ -7909,6 +8017,7 @@ input:focus-visible {
 .descuentos-summary-card__label {
   color: #666666;
   font-size: 0.82rem;
+  line-height: 1.4;
 }
 .descuentos-summary-card__value {
   overflow-wrap: anywhere;
@@ -7938,7 +8047,7 @@ input:focus-visible {
 }
 
 /* =====================================================
-   FILTROS
+   5. FILTROS
    ===================================================== */
 .descuentos-filters {
   margin-bottom: 22px;
@@ -7976,7 +8085,7 @@ input:focus-visible {
 }
 
 /* =====================================================
-   CAMPOS DE FORMULARIO
+   6. CAMPOS DE FORMULARIO
    ===================================================== */
 .descuentos-field {
   display: flex;
@@ -7988,11 +8097,14 @@ input:focus-visible {
   color: #1A1A1A;
   font-size: 0.85rem;
   font-weight: 600;
+  line-height: 1.4;
 }
 .descuentos-field input,
 .descuentos-field select,
 .descuentos-field textarea {
+  display: block;
   width: 100%;
+  min-width: 0;
   min-height: 43px;
   padding: 10px 12px;
   color: #1A1A1A;
@@ -8002,7 +8114,7 @@ input:focus-visible {
   font-family: inherit;
   font-size: 0.9rem;
   outline: none;
-  transition: border-color 0.2s ease, box-shadow 0.2s ease;
+  transition: border-color 0.2s ease, box-shadow 0.2s ease, background 0.2s ease;
 }
 .descuentos-field input:focus,
 .descuentos-field select:focus,
@@ -8022,6 +8134,9 @@ input:focus-visible {
   background: #F0F0F0;
   cursor: not-allowed;
 }
+.descuentos-field select {
+  cursor: pointer;
+}
 .descuentos-field select option {
   color: #1A1A1A;
   background: #FFFFFF;
@@ -8036,6 +8151,7 @@ input:focus-visible {
 .descuentos-field textarea {
   min-height: 90px;
   resize: vertical;
+  line-height: 1.5;
 }
 .descuentos-field small {
   color: #666666;
@@ -8066,7 +8182,7 @@ input:focus-visible {
 }
 
 /* =====================================================
-   CONTADOR
+   7. CONTADOR
    ===================================================== */
 .descuentos-counter {
   margin: 18px 0 0;
@@ -8075,10 +8191,11 @@ input:focus-visible {
 }
 
 /* =====================================================
-   TABLA DE PROMOCIONES
+   8. TABLA DE PROMOCIONES
    ===================================================== */
 .descuentos-table-container {
   width: 100%;
+  min-width: 0;
   overflow-x: auto;
   background: #FFFFFF;
   border: 1px solid #E5E5E5;
@@ -8154,7 +8271,7 @@ input:focus-visible {
 }
 
 /* =====================================================
-   BOTONES DE ACCIÓN
+   9. BOTONES DE ACCIÓN DE LA TABLA
    ===================================================== */
 .descuentos-action {
   display: inline-flex;
@@ -8204,7 +8321,7 @@ input:focus-visible {
 }
 
 /* =====================================================
-   ESTADOS DE PROMOCIÓN
+   10. ESTADOS DE PROMOCIÓN
    ===================================================== */
 .descuentos-status {
   display: inline-flex;
@@ -8236,7 +8353,7 @@ input:focus-visible {
 }
 
 /* =====================================================
-   MODALES
+   11. MODALES
    ===================================================== */
 .descuentos-modal {
   position: fixed;
@@ -8245,6 +8362,9 @@ input:focus-visible {
   display: flex;
   align-items: center;
   justify-content: center;
+  width: 100%;
+  height: 100%;
+  min-width: 0;
   padding: 20px;
   overflow-x: hidden;
   overflow-y: auto;
@@ -8264,11 +8384,13 @@ input:focus-visible {
   position: relative;
   z-index: 1;
   display: flex;
+  flex: 0 1 auto;
   flex-direction: column;
   width: min(100%, 760px);
   max-height: 90vh;
   max-height: 90dvh;
   min-height: 0;
+  min-width: 0;
   overflow: hidden;
   background: #FFFFFF;
   border: 1px solid #E5E5E5;
@@ -8277,18 +8399,18 @@ input:focus-visible {
 }
 .descuentos-modal {
   /*
-   * CORRECCIÓN PRINCIPAL:
-   *
+   * FORMULARIO:
+   * El encabezado está fuera del formulario.
    * El formulario contiene el cuerpo y el footer.
-   * Debe ser flex vertical para que el cuerpo pueda
-   * reducir su altura y activar su propio scroll.
    */
 }
 .descuentos-modal__content > form {
   display: flex;
   flex: 1 1 auto;
   flex-direction: column;
+  width: 100%;
   min-height: 0;
+  min-width: 0;
   overflow: hidden;
 }
 .descuentos-modal__header {
@@ -8298,12 +8420,15 @@ input:focus-visible {
   justify-content: space-between;
   gap: 15px;
   padding: 22px;
+  background: #FFFFFF;
   border-bottom: 1px solid #E5E5E5;
 }
 .descuentos-modal__header h2 {
   margin: 0;
   color: #1A1A1A;
   font-size: 1.3rem;
+  font-weight: 700;
+  line-height: 1.3;
 }
 .descuentos-modal__header p {
   margin: 7px 0 0;
@@ -8322,34 +8447,62 @@ input:focus-visible {
   border: 1px solid #E5E5E5;
   border-radius: 6px;
   font-size: 1.5rem;
+  line-height: 1;
   cursor: pointer;
+  transition: color 0.2s ease, background 0.2s ease, border-color 0.2s ease, transform 0.2s ease;
 }
 .descuentos-modal__close:hover {
   color: #FF2400;
   background: #FFF4F2;
   border-color: rgba(255, 36, 0, 0.25);
+  transform: rotate(90deg);
 }
 .descuentos-modal__close:focus-visible {
   outline: 2px solid #FFD700;
   outline-offset: 2px;
 }
+.descuentos-modal {
+  /*
+   * SOLO ESTA ZONA DEBE DESPLAZARSE.
+   */
+}
 .descuentos-modal__body {
   display: flex;
   flex: 1 1 auto;
   flex-direction: column;
-  gap: 20px;
+  gap: 0;
   width: 100%;
   min-height: 0;
+  min-width: 0;
   padding: 22px;
   overflow-x: hidden;
   overflow-y: auto;
+  background: #FFFFFF;
   -webkit-overflow-scrolling: touch;
   overscroll-behavior-y: contain;
   scrollbar-gutter: stable;
+  scrollbar-width: thin;
+  scrollbar-color: #C5C5C5 transparent;
+}
+.descuentos-modal__body::-webkit-scrollbar {
+  width: 7px;
+}
+.descuentos-modal__body::-webkit-scrollbar-thumb {
+  background: #C5C5C5;
+  border-radius: 10px;
+}
+.descuentos-modal__body::-webkit-scrollbar-track {
+  background: transparent;
+}
+.descuentos-modal {
+  /*
+   * EL FOOTER PERMANECE VISIBLE.
+   */
 }
 .descuentos-modal__footer {
   display: flex;
   flex: 0 0 auto;
+  align-items: center;
   justify-content: flex-end;
   flex-wrap: wrap;
   gap: 10px;
@@ -8359,25 +8512,39 @@ input:focus-visible {
 }
 
 /* =====================================================
-   SECCIONES DEL FORMULARIO
+   12. SECCIONES DEL FORMULARIO
    ===================================================== */
 .descuentos-form-section {
   flex: 0 0 auto;
-  margin-bottom: 25px;
-  padding-bottom: 22px;
+  min-width: 0;
+  margin-bottom: 23px;
+  padding-bottom: 23px;
   border-bottom: 1px solid #E5E5E5;
 }
 .descuentos-form-section:last-of-type {
-  margin-bottom: 15px;
+  margin-bottom: 18px;
 }
 .descuentos-form-section__title {
-  margin: 0 0 18px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 0 0 19px;
   color: #1A1A1A;
   font-size: 0.98rem;
   font-weight: 700;
+  line-height: 1.4;
+}
+.descuentos-form-section__title::before {
+  content: "";
+  display: block;
+  flex: 0 0 4px;
+  width: 4px;
+  height: 19px;
+  background: #FF2400;
+  border-radius: 4px;
 }
 .descuentos-form-section__description {
-  margin: -8px 0 18px;
+  margin: -9px 0 19px;
   color: #666666;
   font-size: 0.83rem;
   line-height: 1.5;
@@ -8386,23 +8553,131 @@ input:focus-visible {
 .descuentos-form-grid {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 18px;
+  gap: 20px;
+  align-items: start;
 }
 
 .descuentos-form-notice {
   flex: 0 0 auto;
   margin: 0;
   padding: 13px 15px;
-  color: #1A1A1A;
-  background: #FFF9E5;
-  border-left: 3px solid #FFD700;
-  border-radius: 4px;
+  color: #745400;
+  background: #FFF8E5;
+  border: 1px solid #F1E0A9;
+  border-left: 4px solid #FFD700;
+  border-radius: 7px;
   font-size: 0.82rem;
   line-height: 1.55;
 }
 
 /* =====================================================
-   DETALLE DE PROMOCIÓN
+   13. CAMPOS ESPECÍFICOS DEL MODAL
+   ===================================================== */
+#modalPromocion .descuentos-modal__content {
+  width: min(100%, 820px);
+  max-height: min(90vh, 900px);
+  max-height: min(90dvh, 900px);
+  border: 1px solid #E5E5E5;
+  border-radius: 14px;
+  box-shadow: 0 24px 70px rgba(0, 0, 0, 0.24);
+}
+#modalPromocion .descuentos-modal__header {
+  padding: 24px 26px;
+}
+#modalPromocion .descuentos-modal__header h2 {
+  font-size: 1.35rem;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+}
+#modalPromocion .descuentos-modal__header p {
+  max-width: 540px;
+  font-size: 0.87rem;
+}
+#modalPromocion .descuentos-modal__body {
+  padding: 25px 26px;
+}
+#modalPromocion .descuentos-form-section {
+  margin-bottom: 23px;
+  padding-bottom: 23px;
+}
+#modalPromocion .descuentos-form-section:last-of-type {
+  margin-bottom: 18px;
+}
+#modalPromocion .descuentos-form-grid {
+  gap: 20px;
+}
+#modalPromocion .descuentos-field {
+  gap: 9px;
+}
+#modalPromocion .descuentos-field label {
+  font-size: 0.84rem;
+}
+#modalPromocion .descuentos-field label span {
+  color: #C62828;
+}
+#modalPromocion .descuentos-field input,
+#modalPromocion .descuentos-field select,
+#modalPromocion .descuentos-field textarea {
+  min-height: 44px;
+  padding: 11px 13px;
+  border-color: #D1D5DB;
+  border-radius: 7px;
+  font-size: 0.88rem;
+}
+#modalPromocion .descuentos-field input:hover:not(:disabled),
+#modalPromocion .descuentos-field select:hover:not(:disabled),
+#modalPromocion .descuentos-field textarea:hover:not(:disabled) {
+  border-color: #A8A8A8;
+}
+#modalPromocion .descuentos-field input:focus,
+#modalPromocion .descuentos-field select:focus,
+#modalPromocion .descuentos-field textarea:focus {
+  border-color: #FF2400;
+  box-shadow: 0 0 0 3px rgba(255, 36, 0, 0.1);
+}
+#modalPromocion .descuentos-field textarea {
+  min-height: 100px;
+  line-height: 1.5;
+}
+#modalPromocion .descuentos-field select[multiple] {
+  min-height: 145px;
+  padding: 8px;
+}
+#modalPromocion .descuentos-field select[multiple] option {
+  padding: 9px 10px;
+  border-radius: 4px;
+}
+#modalPromocion .descuentos-field select[multiple] option:checked {
+  color: #FFFFFF;
+  background: #FF2400;
+}
+#modalPromocion .descuentos-field small {
+  font-size: 0.77rem;
+  line-height: 1.5;
+}
+#modalPromocion .descuentos-field .descuentos-field__help {
+  padding: 8px 10px;
+  background: #F7F7F7;
+  border-radius: 5px;
+}
+#modalPromocion .descuentos-field .descuentos-field__error:not(:empty) {
+  padding: 7px 9px;
+  background: #FCEAEA;
+  border-radius: 5px;
+}
+#modalPromocion .descuentos-form-notice {
+  padding: 13px 15px;
+}
+#modalPromocion .descuentos-modal__footer {
+  padding: 17px 26px;
+}
+#modalPromocion .descuentos-modal__footer button {
+  min-width: 145px;
+  min-height: 43px;
+}
+
+/* =====================================================
+   14. DETALLE DE PROMOCIÓN
    ===================================================== */
 .descuentos-detail-section {
   min-width: 0;
@@ -8475,13 +8750,14 @@ input:focus-visible {
 }
 
 /* =====================================================
-   MENSAJES
+   15. MENSAJES
    ===================================================== */
 .descuentos-message {
   position: fixed;
   z-index: 1200;
   right: 24px;
   bottom: 24px;
+  width: max-content;
   max-width: min(420px, 100vw - 32px);
   padding: 15px 19px;
   color: #1A1A1A;
@@ -8504,7 +8780,7 @@ input:focus-visible {
 }
 
 /* =====================================================
-   RESPONSIVE: TABLETS
+   16. RESPONSIVE: TABLET
    ===================================================== */
 @media (max-width: 1100px) {
   .descuentos-summary {
@@ -8515,7 +8791,7 @@ input:focus-visible {
   }
 }
 /* =====================================================
-   RESPONSIVE: MÓVILES
+   17. RESPONSIVE: MÓVILES
    ===================================================== */
 @media (max-width: 650px) {
   .descuentos-page .descuentos-header {
@@ -8526,7 +8802,7 @@ input:focus-visible {
     width: 100%;
   }
   .descuentos-summary {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
     gap: 11px;
   }
   .descuentos-summary-card {
@@ -8543,14 +8819,14 @@ input:focus-visible {
     width: 100%;
   }
   .descuentos-filters__grid {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
   }
   .descuentos-field--action .descuentos-button {
     width: 100%;
   }
   .descuentos-form-grid,
   .descuentos-detail-grid {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
   }
   .descuentos-modal {
     align-items: flex-end;
@@ -8576,7 +8852,38 @@ input:focus-visible {
     right: 12px;
     bottom: 12px;
     left: 12px;
+    width: auto;
     max-width: none;
+  }
+  #modalPromocion .descuentos-modal__content {
+    width: 100%;
+    max-height: 94vh;
+    max-height: 94dvh;
+    border-radius: 15px 15px 0 0;
+  }
+  #modalPromocion .descuentos-modal__header {
+    padding: 19px 18px;
+  }
+  #modalPromocion .descuentos-modal__header h2 {
+    font-size: 1.15rem;
+  }
+  #modalPromocion .descuentos-modal__body {
+    padding: 21px 18px;
+  }
+  #modalPromocion .descuentos-form-section {
+    margin-bottom: 20px;
+    padding-bottom: 20px;
+  }
+  #modalPromocion .descuentos-form-grid {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 17px;
+  }
+  #modalPromocion .descuentos-modal__footer {
+    padding: 14px 18px;
+  }
+  #modalPromocion .descuentos-modal__footer button {
+    width: 100%;
+    min-width: 0;
   }
 }
 /* ==========================================

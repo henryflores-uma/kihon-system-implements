@@ -1,4 +1,14 @@
 /* ==========================================
+   CONFIGURACIÓN GLOBAL DE DIMENSIONES
+   ========================================== */
+
+*,
+*::before,
+*::after {
+    box-sizing: border-box;
+}
+
+/* ==========================================
    CONTENEDOR GENERAL
    ========================================== */
 
@@ -28,13 +38,18 @@
 .app-layout {
     display: flex;
     align-items: stretch;
+    width: 100%;
     min-height: 100vh;
 }
 
 .main-content {
-    flex: 1;
+    display: block;
+    flex: 1 1 0;
+    width: 0;
     min-width: 0;
+    max-width: 100%;
     min-height: 100vh;
+    box-sizing: border-box;
     padding: 2rem;
 }
 
@@ -260,11 +275,15 @@
 @media (max-width: 700px) {
     .app-layout {
         display: block;
+        width: 100%;
         min-height: 100vh;
     }
 
     .main-content {
+        display: block;
         width: 100%;
+        max-width: 100%;
+        min-width: 0;
         min-height: 100vh;
         padding: 1rem;
     }

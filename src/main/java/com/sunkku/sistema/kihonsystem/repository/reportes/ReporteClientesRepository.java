@@ -112,7 +112,7 @@ public interface ReporteClientesRepository extends JpaRepository<Cliente, Long> 
             FROM clientes c
             WHERE c.fecha_registro <= :fechaFin
             """, nativeQuery = true)
-    Object[] obtenerIndicadoresClientes(
+    List<Object[]> obtenerIndicadoresClientes(
             @Param("fechaInicio") LocalDateTime fechaInicio,
             @Param("fechaFin") LocalDateTime fechaFin);
 

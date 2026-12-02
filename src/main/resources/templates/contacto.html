@@ -125,8 +125,8 @@
         }
 
         .selector-estrellas label:hover,
-        .selector-estrellas label:hover ~ label,
-        .selector-estrellas input:checked ~ label {
+        .selector-estrellas label:hover~label,
+        .selector-estrellas input:checked~label {
             color: #ff3b00;
         }
 
@@ -139,6 +139,7 @@
                 grid-template-columns: 1fr;
             }
         }
+
         .campo-dojo select.form-select {
             background-color: #111;
             border: 1px solid rgba(255, 255, 255, 0.14);
@@ -179,6 +180,11 @@
                 <a th:href="@{/}">INICIO</a>
                 <a th:href="@{/catalogo#productos}">PRODUCTOS</a>
                 <a th:href="@{/catalogo#servicios}">SERVICIOS</a>
+                <a href="#productos" class="carrito-nav" id="abrirCompraProductos" aria-haspopup="dialog">
+                    CARRITO <span class="carrito-contador">0</span>
+                </a>
+
+                <a th:href="@{/seguimiento}">SEGUIMIENTO DE PEDIDO</a>
                 <a th:href="@{/nosotros}">NOSOTROS</a>
                 <a th:href="@{/contactos}" class="activo">CONTACTO</a>
                 <a th:href="@{/login}">INICIAR SESIÓN</a>
@@ -193,6 +199,8 @@
                     aria-current="true" aria-label="Diapositiva 1"></button>
                 <button type="button" data-bs-target="#carruselCatalogo" data-bs-slide-to="1"
                     aria-label="Diapositiva 2"></button>
+                <button type="button" data-bs-target="#carruselCatalogo" data-bs-slide-to="2"
+                    aria-label="Diapositiva 3"></button>
             </div>
 
             <div class="carousel-inner">
@@ -212,8 +220,8 @@
 
                 <!-- Diapositiva 2 -->
                 <div class="carousel-item">
-                    <img src="/img/nosotros_slider_02.png" class="d-block w-100"
-                        alt="Horarios y atención en el dojo" loading="lazy" />
+                    <img src="/img/nosotros_slider_02.png" class="d-block w-100" alt="Horarios y atención en el dojo"
+                        loading="lazy" />
                     <div class="carousel-caption">
                         <span class="carrusel-etiqueta">Atención personalizada</span>
                         <h2>Estamos listos para orientarte</h2>
@@ -223,6 +231,22 @@
                         <a href="#ubicacion-dojo" class="btn btn-light">Ver ubicación</a>
                     </div>
                 </div>
+
+                <!-- Diapositiva 3 -->
+                <div class="carousel-item">
+                    <img src="/img/nosotros_slider_05.png" class="d-block w-100"
+                        alt="Alumnos entrenando karate en la Academia Sunkku Sinchi" loading="lazy" />
+                    <div class="carousel-caption">
+                        <span class="carrusel-etiqueta">Disciplina · Respeto · Superación</span>
+                        <h2>Forma parte de nuestra comunidad</h2>
+                        <p>
+                            Descubre una academia donde el aprendizaje, la disciplina y el espíritu del karate
+                            nos unen para crecer juntos.
+                        </p>
+                        <a href="#formulario-contacto" class="btn btn-light">Contáctanos</a>
+                    </div>
+                </div>
+
             </div>
 
             <button class="carousel-control-prev" type="button" data-bs-target="#carruselCatalogo" data-bs-slide="prev"
@@ -245,7 +269,9 @@
                     <!-- COLUMNA IZQUIERDA: FORMULARIO -->
                     <div class="panel-oscuro">
                         <div class="etiqueta">Te escuchamos</div>
-                        <h2 style="color: #fff; margin-top: 0.35rem; margin-bottom: 0.5rem;">Envíanos un <span>mensaje</span></h2>
+                        <h2 style="color: #fff; margin-top: 0.35rem; margin-bottom: 0.5rem;">Envíanos un
+                            <span>mensaje</span>
+                        </h2>
                         <p style="color: #9ca3af; font-size: 0.9rem; margin-bottom: 1.75rem;">
                             Completa los campos obligatorios (*). No compartas información sensible.
                         </p>
@@ -264,8 +290,8 @@
                                         placeholder="andrea@ejemplo.com" required />
                                 </div>
 
-                               
-                               <!-- SELECTOR DE ESTRELLAS (Oculto hasta que elija Opinión) -->
+
+                                <!-- SELECTOR DE ESTRELLAS (Oculto hasta que elija Opinión) -->
                                 <div id="grupoCalificacion" class="col-12 campo-dojo" style="display: none;">
                                     <label>Calificación de tu experiencia *</label>
                                     <div class="selector-estrellas" aria-label="Calificación del 1 al 5">
@@ -286,14 +312,17 @@
                                     </div>
                                 </div>
 
-                              <div class="col-12 campo-dojo">
+                                <div class="col-12 campo-dojo">
                                     <label for="asunto">Asunto *</label>
                                     <select id="asunto" name="asunto" class="form-select" required>
-                                        <option value="" selected disabled>Selecciona el motivo de tu consulta...</option>
+                                        <option value="" selected disabled>Selecciona el motivo de tu consulta...
+                                        </option>
                                         <option value="Clases y horarios">Clases y horarios de entrenamiento</option>
                                         <option value="Clase de prueba gratuita">Solicitar clase de prueba</option>
-                                        <option value="Matrícula y mensualidades">Información de matrícula y mensualidades</option>
-                                        <option value="Uniformes y equipamiento">Equipamiento, karategi y protecciones</option>
+                                        <option value="Matrícula y mensualidades">Información de matrícula y
+                                            mensualidades</option>
+                                        <option value="Uniformes y equipamiento">Equipamiento, karategi y protecciones
+                                        </option>
                                         <option value="Exámenes de grado / Torneos">Exámenes de grado o torneos</option>
                                         <option value="Opinión sobre el dojo">Opinión / Experiencia en el dojo</option>
                                         <option value="Otro motivo">Otro motivo</option>
@@ -346,15 +375,18 @@
                             <div class="info-item">
                                 <div class="info-icono">📞</div>
                                 <div>
-                                    <div style="font-weight: 600; color: #fff; font-size: 0.9rem;">Teléfono / WhatsApp</div>
-                                    <div style="color: #9ca3af; font-size: 0.88rem;">+51 992 774 141 · Sensei Marco Ludeña</div>
+                                    <div style="font-weight: 600; color: #fff; font-size: 0.9rem;">Teléfono / WhatsApp
+                                    </div>
+                                    <div style="color: #9ca3af; font-size: 0.88rem;">+51 992 774 141 · Sensei Marco
+                                        Ludeña</div>
                                 </div>
                             </div>
 
                             <div class="info-item">
                                 <div class="info-icono">🕒</div>
                                 <div>
-                                    <div style="font-weight: 600; color: #fff; font-size: 0.9rem;">Horario de atención</div>
+                                    <div style="font-weight: 600; color: #fff; font-size: 0.9rem;">Horario de atención
+                                    </div>
                                     <div style="color: #9ca3af; font-size: 0.88rem;">Lun – Sab · 16:00 – 21:30</div>
                                 </div>
                             </div>
@@ -363,7 +395,8 @@
                                 <div class="info-icono">📍</div>
                                 <div>
                                     <div style="font-weight: 600; color: #fff; font-size: 0.9rem;">Dirección</div>
-                                    <div style="color: #9ca3af; font-size: 0.88rem;">Calle Leoncio Prado Mz. D1 Lt. 39, San Juan de Miraflores</div>
+                                    <div style="color: #9ca3af; font-size: 0.88rem;">Calle Leoncio Prado Mz. D1 Lt. 39,
+                                        San Juan de Miraflores</div>
                                 </div>
                             </div>
                         </div>
@@ -374,7 +407,8 @@
                                 Antes de visitarnos
                             </div>
                             <p style="color: #d1d5db; font-size: 0.84rem; margin: 0; line-height: 1.5;">
-                                Te recomendamos escribirnos o llamarnos previamente para coordinar tu clase de prueba y confirmar disponibilidad de horarios.
+                                Te recomendamos escribirnos o llamarnos previamente para coordinar tu clase de prueba y
+                                confirmar disponibilidad de horarios.
                             </p>
                         </div>
                     </div>
@@ -403,15 +437,16 @@
 
             <!-- SECCIÓN 3: VOCES DE NUESTRA COMUNIDAD (TESTIMONIOS + NUEVOS MENSAJES) -->
             <section class="seccion">
-                <div class="cabecera-seccion" style="display: flex; justify-content: space-between; align-items: flex-end; flex-wrap: wrap; gap: 1rem;">
+                <div class="cabecera-seccion"
+                    style="display: flex; justify-content: space-between; align-items: flex-end; flex-wrap: wrap; gap: 1rem;">
                     <div>
                         <div class="etiqueta">La experiencia de aprender juntos</div>
                         <h2>Voces de nuestra <span>comunidad</span></h2>
                     </div>
 
                     <a href="https://www.google.com/maps/search/?api=1&query=Academia+De+Karate+Sunkku+Sinchi"
-                        target="_blank" rel="noopener noreferrer"
-                        class="boton boton-secundario text-decoration-none" style="font-size: 0.85rem;">
+                        target="_blank" rel="noopener noreferrer" class="boton boton-secundario text-decoration-none"
+                        style="font-size: 0.85rem;">
                         ⭐ Ver opiniones en Google Maps
                     </a>
                 </div>
@@ -422,7 +457,7 @@
 
         </main>
 
-     
+
 
         <!-- PIE DE PÁGINA (Idéntico al de tu compañero) -->
         <footer id="footer" class="home-footer">

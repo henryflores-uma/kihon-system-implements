@@ -113,6 +113,11 @@
         <a th:href="@{/}">INICIO</a>
         <a th:href="@{/catalogo#productos}">PRODUCTOS</a>
         <a th:href="@{/catalogo#servicios}">SERVICIOS</a>
+        <a href="#productos" class="carrito-nav" id="abrirCompraProductos" aria-haspopup="dialog">
+          CARRITO <span class="carrito-contador">0</span>
+        </a>
+
+        <a th:href="@{/seguimiento}">SEGUIMIENTO DE PEDIDO</a>
         <a th:href="@{/nosotros}">NOSOTROS</a>
         <a th:href="@{/contacto}">CONTACTO</a>
         <a th:href="@{/login}">INICIAR SESIÓN</a>
@@ -134,8 +139,8 @@
           <div class="row g-3">
             <div class="col-md-6">
               <label for="ventaIdSeguimiento">Código de pedido *</label>
-              <input type="text" id="ventaIdSeguimiento" class="form-control" autocapitalize="characters" spellcheck="false"
-                placeholder="Ej. SK-001" required />
+              <input type="text" id="ventaIdSeguimiento" class="form-control" autocapitalize="characters"
+                spellcheck="false" placeholder="Ej. SK-001" required />
             </div>
 
             <div class="col-md-6">
@@ -208,8 +213,8 @@
     crossorigin="anonymous"></script>
 
   <script src="https://cdn.jsdelivr.net/npm/html2pdf.js@0.14.0/dist/html2pdf.bundle.min.js"
-    integrity="sha384-EaWTV/aVUkLz3tfwg3+5ycX7Q/d9ET9ruOKUgUuFIRUCfzHO1eo2J62a844iWPmY"
-    crossorigin="anonymous" defer></script>
+    integrity="sha384-EaWTV/aVUkLz3tfwg3+5ycX7Q/d9ET9ruOKUgUuFIRUCfzHO1eo2J62a844iWPmY" crossorigin="anonymous"
+    defer></script>
   <script th:src="@{/js/boleta-pedido.js(v=2)}" defer></script>
   <script th:src="@{/js/codigo-venta.js(v=1)}" defer></script>
   <script th:src="@{/js/seguimiento.js(v=4)}" defer></script>
